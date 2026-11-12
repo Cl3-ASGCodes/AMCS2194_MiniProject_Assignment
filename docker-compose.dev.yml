@@ -1,0 +1,166 @@
+# Development: hot reload, local stand-ins for S3 (RustFS) and email (Mailpit).
+# Run:            docker compose -f docker-compose.dev.yml up --build
+# + Stripe CLI:   docker compose -f docker-compose.dev.yml --profile stripe up --build
+# After changing package.json: add -V to renew the anonymous node_modules volumes.
+
+x-backend: &backend-common
+  image: acg-backend:dev
+  build:
+    context: ./backend
+    target: dev
+  environment:
+    NODE_ENV: development
+    PORT: 5000
+    DB_HOST: mysql
+    DB_PORT: 3306
+    DB_NAME: ${MYSQL_DATABASE:-acg_platform}
+    DB_USER: ${MYSQL_USER:-acg_user}
+    DB_PASSWORD: ${MYSQL_PASSWORD:-dev_password}
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+    REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis}
+    JWT_SECRET: ${JWT_SECRET:-dev_only_secret_change_me}
+    CORS_ORIGIN: http://localhost:3000
+    # Object storage -> RustFS (S3-compatible). Console: http://localhost:9001
+    S3_BUCKET: acg-dev
+    S3_REGION: us-east-1
+    S3_ENDPOINT: http://rustfs:9000              # server-to-server (inside Docker)
+    S3_PUBLIC_ENDPOINT: http://localhost:9000    # use when signing URLs the BROWSER will call
+    S3_FORCE_PATH_STYLE: "true"
+    S3_ACCESS_KEY_ID: ${S3_DEV_ACCESS_KEY:-acgdevkey}
+    S3_SECRET_ACCESS_KEY: ${S3_DEV_SECRET_KEY:-acgdevsecret123}
+    # Email -> Mailpit (UI at http://localhost:8025)
+    SMTP_HOST: mailpit
+    SMTP_PORT: 1025
+    MAIL_FROM: "ACG Dev <no-reply@acg.local>"
+    # Payments / integrations
+    STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+    STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    STRIPE_PLATFORM_FEE_PERCENT: ${STRIPE_PLATFORM_FEE_PERCENT:-6}
+    DEEPL_API_KEY: ${DEEPL_API_KEY:-}
+    FX_PROVIDER: ${FX_PROVIDER:-frankfurter}
+    OXR_APP_ID: ${OXR_APP_ID:-}
+    FCM_SERVICE_ACCOUNT_JSON: ${FCM_SERVICE_ACCOUNT_JSON:-}
+    IMAGE_MODERATION_PROVIDER: ${IMAGE_MODERATION_PROVIDER:-}
+  volumes:
+    - ./backend:/usr/src/app
+    - /usr/src/app/node_modules   # keep the container's node_modules (native builds)
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    rustfs-init:
+      condition: service_completed_successfully
+
+services:
+  mysql:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-dev_root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-acg_platform}
+      MYSQL_USER: ${MYSQL_USER:-acg_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-dev_password}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql_data_dev:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # noeviction is required by BullMQ so queued jobs are never dropped
+  redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass ${REDIS_PASSWORD:-dev_redis} --maxmemory-policy noeviction
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a ${REDIS_PASSWORD:-dev_redis} ping | grep PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # S3 stand-in (MinIO's images were removed from Docker Hub and Quay).
+  # API: http://localhost:9000   Console: http://localhost:9001
+  rustfs:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CORS_ALLOWED_ORIGINS: "*"
+      RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS: "*"
+      RUSTFS_ACCESS_KEY: ${S3_DEV_ACCESS_KEY:-acgdevkey}
+      RUSTFS_SECRET_KEY: ${S3_DEV_SECRET_KEY:-acgdevsecret123}
+      RUSTFS_LOG_LEVEL: info
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - rustfs_data_dev:/data
+
+  # One-shot: waits for RustFS, then creates the dev bucket (RustFS ships no client tools)
+  rustfs-init:
+    image: amazon/aws-cli:latest
+    depends_on:
+      - rustfs
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_DEV_ACCESS_KEY:-acgdevkey}
+      AWS_SECRET_ACCESS_KEY: ${S3_DEV_SECRET_KEY:-acgdevsecret123}
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: >
+      /bin/sh -c "
+      until aws --endpoint-url http://rustfs:9000 s3api list-buckets >/dev/null 2>&1; do sleep 2; done;
+      aws --endpoint-url http://rustfs:9000 s3api head-bucket --bucket acg-dev >/dev/null 2>&1 ||
+      aws --endpoint-url http://rustfs:9000 s3api create-bucket --bucket acg-dev;
+      exit 0;
+      "
+
+  # Captures all outgoing email. UI: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
+  backend:
+    <<: *backend-common
+    ports:
+      - "127.0.0.1:5000:5000"
+
+  # BullMQ worker: sharp image jobs, translation, emails, scheduled FX refresh
+  worker:
+    <<: *backend-common
+    command: ["npm", "run", "dev:worker"]
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      REACT_APP_STRIPE_PUBLIC_KEY: ${REACT_APP_STRIPE_PUBLIC_KEY:-}
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+  # Forwards Stripe test webhooks to the local backend (only with --profile stripe)
+  stripe-cli:
+    image: stripe/stripe-cli:latest
+    profiles: ["stripe"]
+    command: listen --api-key ${STRIPE_SECRET_KEY:-sk_test_missing} --forward-to http://backend:5000/api/v1/webhooks/stripe
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data_dev:
+  rustfs_data_dev:

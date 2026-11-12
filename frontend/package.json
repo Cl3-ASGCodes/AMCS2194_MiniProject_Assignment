@@ -1,0 +1,58 @@
+{
+  "name": "acg-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "proxy": "http://backend:5000",
+  "dependencies": {
+    "@hookform/resolvers": "^3.3.4",
+    "@stripe/react-stripe-js": "^2.6.0",
+    "@stripe/stripe-js": "^3.0.7",
+    "@tanstack/react-query": "^5.28.4",
+    "@tiptap/react": "^2.2.4",
+    "@tiptap/starter-kit": "^2.2.4",
+    "axios": "^1.6.8",
+    "blurhash": "^2.0.5",
+    "chart.js": "^4.4.2",
+    "dayjs": "^1.11.10",
+    "dompurify": "^3.0.9",
+    "emoji-picker-react": "^4.9.2",
+    "i18next": "^23.10.0",
+    "i18next-browser-languagedetector": "^7.2.0",
+    "i18next-http-backend": "^2.5.0",
+    "lucide-react": "^0.359.0",
+    "react": "^18.2.0",
+    "react-chartjs-2": "^5.2.0",
+    "react-dom": "^18.2.0",
+    "react-dropzone": "^14.2.3",
+    "react-hook-form": "^7.51.1",
+    "react-i18next": "^14.1.0",
+    "react-masonry-css": "^1.0.16",
+    "react-pageflip": "^2.0.3",
+    "react-router-dom": "^6.22.3",
+    "react-scripts": "5.0.1",
+    "react-virtuoso": "^4.7.5",
+    "react-zoom-pan-pinch": "^3.4.4",
+    "socket.io-client": "^4.7.5",
+    "swiper": "^11.0.7",
+    "yet-another-react-lightbox": "^3.17.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.4.2",
+    "@testing-library/react": "^14.2.2",
+    "autoprefixer": "^10.4.19",
+    "eslint": "^8.57.0",
+    "postcss": "^8.4.38",
+    "prettier": "^3.2.5",
+    "tailwindcss": "^3.4.1"
+  },
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test"
+  },
+  "browserslist": {
+    "production": [">0.2%", "not dead", "not op_mini all"],
+    "development": ["last 1 chrome version", "last 1 firefox version", "last 1 safari version"]
+  }
+}
