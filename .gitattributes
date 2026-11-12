@@ -1,0 +1,12 @@
+# Force LF everywhere. CRLF breaks shell scripts and container entrypoints.
+* text=auto eol=lf
+*.sh text eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.zip binary

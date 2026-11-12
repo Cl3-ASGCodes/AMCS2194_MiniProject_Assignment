@@ -1,0 +1,18 @@
+# Copy to  C:\Users\<YourName>\.wslconfig   (Windows side, NOT inside Linux)
+# Then in PowerShell:  wsl --shutdown   and restart Docker Desktop.
+
+[wsl2]
+# Roughly half your RAM. This stack (MySQL + Redis + Node x3 + RustFS + Mailpit) is comfortable at 6-8 GB.
+memory=6GB
+# Roughly half your CPU threads
+processors=4
+swap=2GB
+
+# Windows 11 22H2+ only: lets a phone on your LAN reach Windows-published ports more reliably.
+# networkingMode=mirrored
+
+[experimental]
+# Give memory back to Windows when containers go idle
+autoMemoryReclaim=gradual
+# Let the WSL disk shrink when files are deleted
+sparseVhd=true

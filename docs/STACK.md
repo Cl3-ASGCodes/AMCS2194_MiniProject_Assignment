@@ -125,11 +125,11 @@ The backend carries over unchanged. The frontend needs a different approach beca
 | `jest`, `supertest`, `@testing-library/react` | 🆕 | Unit, API and component tests |
 | `@faker-js/faker` | 🆕 | Seed users, posts and threads |
 | `eslint`, `prettier` | 🆕 | Code quality |
-| MinIO | 🆕 in dev compose | Local S3 (console: localhost:9001) |
+| RustFS | 🆕 in dev compose | Local S3 (console: localhost:9001). Replaces MinIO, whose Docker images were removed in Sept 2026. |
 | Mailpit | 🆕 in dev compose | Captures email (UI: localhost:8025) |
 | Stripe CLI | 🆕 in dev compose (`--profile stripe`) | Forwards test webhooks to `/api/v1/webhooks/stripe` |
 
-Free local testing: Stripe test mode and PayPal sandbox for payments, GeoLite2 for GeoIP, MinIO for storage, Mailpit for email.
+Free local testing: Stripe test mode and PayPal sandbox for payments, GeoLite2 for GeoIP, RustFS for storage, Mailpit for email.
 
 ---
 
@@ -177,7 +177,7 @@ Smaller MVP: ship modules 1, 3, 5 and 7 first, then add the rest.
 | New and replaced packages | `backend/package.json`, `frontend/package.json` |
 | BullMQ worker (same image, different command) | `worker` service in both compose files |
 | Redis `noeviction` policy (BullMQ requirement) | `redis` service in both compose files |
-| MinIO and bucket creation | `minio`, `minio-init` in dev compose |
+| Local S3 and bucket creation | `rustfs`, `rustfs-init` (AWS CLI) in dev compose |
 | Email capture | `mailpit` in dev compose |
 | Stripe webhook forwarding | `stripe-cli` in dev compose (`--profile stripe`) |
 | S3/R2 settings (`S3_*`, replacing `AWS_*`) | both compose files, `.env.example` |
@@ -185,4 +185,4 @@ Smaller MVP: ship modules 1, 3, 5 and 7 first, then add the rest.
 | Local uploads volume removed in prod | storage is external (S3/R2) |
 | Migrations | `npm run migrate` (umzug), command in the prod compose header |
 
-You still need to write `backend/src/worker.js`, `backend/src/db/migrate.js`, and add Tailwind config files in `frontend/`.
+The zip ships placeholder starter files (`backend/src/index.js`, `worker.js`, `db/migrate.js`, `frontend/src/index.js`, `public/index.html`) so the stack boots and shows a status page. Replace them with your real code, and add the Tailwind config files in `frontend/`.

@@ -20,12 +20,12 @@ x-backend: &backend-common
     REDIS_PORT: 6379
     REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis}
     JWT_SECRET: ${JWT_SECRET:-dev_only_secret_change_me}
-    CORS_ORIGIN: http://localhost:3000
+    CORS_ORIGIN: http://localhost:${FRONTEND_HOST_PORT:-3000}
     # Object storage -> RustFS (S3-compatible). Console: http://localhost:9001
     S3_BUCKET: acg-dev
     S3_REGION: us-east-1
     S3_ENDPOINT: http://rustfs:9000              # server-to-server (inside Docker)
-    S3_PUBLIC_ENDPOINT: http://localhost:9000    # use when signing URLs the BROWSER will call
+    S3_PUBLIC_ENDPOINT: http://localhost:${S3_HOST_PORT:-9000}    # use when signing URLs the BROWSER will call
     S3_FORCE_PATH_STYLE: "true"
     S3_ACCESS_KEY_ID: ${S3_DEV_ACCESS_KEY:-acgdevkey}
     S3_SECRET_ACCESS_KEY: ${S3_DEV_SECRET_KEY:-acgdevsecret123}
@@ -42,6 +42,8 @@ x-backend: &backend-common
     OXR_APP_ID: ${OXR_APP_ID:-}
     FCM_SERVICE_ACCOUNT_JSON: ${FCM_SERVICE_ACCOUNT_JSON:-}
     IMAGE_MODERATION_PROVIDER: ${IMAGE_MODERATION_PROVIDER:-}
+    # File watching: leave empty on the Linux/WSL filesystem, set -L when polling is needed
+    NODEMON_FLAGS: ${NODEMON_FLAGS:-}
   volumes:
     - ./backend:/usr/src/app
     - /usr/src/app/node_modules   # keep the container's node_modules (native builds)
@@ -63,7 +65,7 @@ services:
       MYSQL_USER: ${MYSQL_USER:-acg_user}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-dev_password}
     ports:
-      - "127.0.0.1:3306:3306"
+      - "127.0.0.1:${MYSQL_HOST_PORT:-3306}:3306"
     volumes:
       - mysql_data_dev:/var/lib/mysql
     healthcheck:
@@ -78,7 +80,7 @@ services:
     image: redis:7-alpine
     command: redis-server --requirepass ${REDIS_PASSWORD:-dev_redis} --maxmemory-policy noeviction
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD-SHELL", "redis-cli --no-auth-warning -a ${REDIS_PASSWORD:-dev_redis} ping | grep PONG"]
       interval: 10s
@@ -100,8 +102,8 @@ services:
       RUSTFS_SECRET_KEY: ${S3_DEV_SECRET_KEY:-acgdevsecret123}
       RUSTFS_LOG_LEVEL: info
     ports:
-      - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9001:9001"
+      - "127.0.0.1:${S3_HOST_PORT:-9000}:9000"
+      - "127.0.0.1:${S3_CONSOLE_HOST_PORT:-9001}:9001"
     volumes:
       - rustfs_data_dev:/data
 
@@ -126,13 +128,13 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports:
-      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:${MAILPIT_UI_HOST_PORT:-8025}:8025"
       - "127.0.0.1:1025:1025"
 
   backend:
     <<: *backend-common
     ports:
-      - "127.0.0.1:5000:5000"
+      - "${BACKEND_BIND:-127.0.0.1}:${BACKEND_HOST_PORT:-5000}:5000"
 
   # BullMQ worker: sharp image jobs, translation, emails, scheduled FX refresh
   worker:
@@ -145,8 +147,11 @@ services:
       target: dev
     environment:
       REACT_APP_STRIPE_PUBLIC_KEY: ${REACT_APP_STRIPE_PUBLIC_KEY:-}
+      # Polling is only needed when the project is NOT on the WSL (Linux) filesystem
+      CHOKIDAR_USEPOLLING: ${WATCH_POLLING:-false}
+      WATCHPACK_POLLING: ${WATCH_POLLING:-false}
     ports:
-      - "3000:3000"
+      - "${FRONTEND_HOST_PORT:-3000}:3000"
     volumes:
       - ./frontend:/app
       - /app/node_modules
