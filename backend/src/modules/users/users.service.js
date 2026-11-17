@@ -1,0 +1,82 @@
+const { User, sequelize } = require('../../db/models');
+const storage = require('../../services/storage');
+const events = require('../../services/events');
+const audit = require('../../services/audit');
+const tokens = require('../../utils/tokens');
+const password = require('../../utils/password');
+const sanitize = require('../../utils/sanitize');
+const AppError = require('../../utils/AppError');
+const logger = require('../../utils/logger');
+const { invalidateAccount } = require('../../middleware/guards');
+const uploads = require('../uploads/uploads.service');
+
+const VISIBLE = ['active', 'pending'];
+
+exports.getMe = async (userId) => {
+  const u = await User.findByPk(userId);
+  if (!u) throw AppError.notFound('User not found');
+  return u;
+};
+
+exports.getPublic = async (username) => {
+  const u = await User.findOne({ where: { username } });
+  if (!u || !VISIBLE.includes(u.accountStatus)) throw AppError.notFound('User not found');
+  return u;
+};
+
+exports.updateProfile = async (userId, input) => {
+  const u = await exports.getMe(userId);
+  const patch = {};
+  if ('displayName' in input) patch.displayName = input.displayName === null ? null : sanitize.plain(input.displayName, 100);
+  if ('bio' in input) patch.bio = input.bio === null ? null : sanitize.plain(input.bio, 1000);
+  if ('profileSkin' in input) patch.profileSkin = input.profileSkin === null ? null : sanitize.plain(input.profileSkin, 100);
+  if ('landingPageConfig' in input) patch.landingPageConfig = input.landingPageConfig;
+  return u.update(patch);
+};
+
+exports.updateSettings = async (userId, input) => {
+  const u = await exports.getMe(userId);
+  await u.update(input);
+  await invalidateAccount(userId); // guards cache birth date and country
+  return u;
+};
+
+// key comes from POST /uploads/presign (kind 'avatar'); assertOwnedKey proves it is the caller's own uploaded file.
+exports.setAvatar = async (user, key) => {
+  await uploads.assertOwnedKey(user, key, 'avatar');
+  const u = await exports.getMe(user.id);
+  const old = u.avatarUrl;
+  await u.update({ avatarUrl: key });
+  if (old && old !== key) storage.remove(old).catch((e) => logger.warn('old avatar cleanup failed', { err: e.message }));
+  return u;
+};
+
+// Marks the account deleted and starts the retention window. Data is erased later by the retention job (finalizePurge).
+exports.deleteAccount = async (req, userId, plainPassword) => {
+  const u = await User.unscoped().findByPk(userId);
+  if (!u || !(await password.verify(plainPassword, u.passwordHash))) throw AppError.forbidden('Incorrect password');
+  await u.update({ accountStatus: 'deleted', deletedAt: new Date() });
+  await tokens.revokeAllForUser(userId);
+  await invalidateAccount(userId);
+  await audit.record(req, 'user.delete', 'user', userId);
+  events.emit(events.EVENTS.USER_DELETED, { userId });
+};
+
+// Runs when the retention window has passed (listener on user.purge).
+// Try a real delete (cascades to the user's content). Purchases, tips, commissions and subscriptions use
+// ON DELETE RESTRICT so financial records survive: then the account is anonymised instead.
+exports.finalizePurge = async (userId) => {
+  const u = await User.unscoped().findByPk(userId);
+  if (!u) return;
+  if (u.avatarUrl) await storage.remove(u.avatarUrl).catch(() => {});
+  try {
+    await sequelize.transaction((transaction) => u.destroy({ transaction }));
+    return;
+  } catch (e) {
+    if (e.name !== 'SequelizeForeignKeyConstraintError') throw e;
+  }
+  await u.update({
+    username: `deleted_${u.id}`, email: `deleted+${u.id}@acg.invalid`, passwordHash: 'x', displayName: null, bio: null,
+    profileSkin: null, landingPageConfig: null, avatarUrl: null, birthDate: null, country: null,
+  });
+};
