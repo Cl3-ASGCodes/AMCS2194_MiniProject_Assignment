@@ -83,7 +83,7 @@ Every new module must pass this sheet before it is merged into `dev`. The review
 | F2 | Key flows and negative cases are added to the tester smoke suite | Suite shows PASS |
 | F3 | Errors are logged as JSON with the request id; no `console.log` | Read logs |
 | F4 | User-facing strings exist in en, ms, zh and ja (backend locales and frontend) | Switch language |
-| F5 | ERD changes and module notes are committed under `docs/` | Review |
+| F5 | ERD changes and module notes are committed under `backend/docs/` | Review |
 
 ## 3. Standard endpoint test matrix
 

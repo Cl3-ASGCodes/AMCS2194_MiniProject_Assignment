@@ -233,27 +233,26 @@ What happens: Docker downloads and builds everything (several GB the first time)
 
 ```
 frontend-1  | Compiled successfully!
-backend-1   | Backend listening on port 5000
-worker-1    | Worker started (placeholder, no jobs yet)
+backend-1   | api listening on 5000
+worker-1    | worker started
 ```
 
 Now open your web browser (Chrome, Edge...) and go to:
 
 ### 👉 http://localhost:3000
 
-You should see **"ACG Platform is running 🎉"** with ✅ next to **Website**, **API**, **Database (MySQL)** and **Cache (Redis)**.
-If you see that page, **everything works**.
+You should see the ACG Platform home page with a checklist of backend modules marked **Ready** or **Planned**. If the page loads, **everything works**.
 
 Other pages you can open:
 
 | Address | What it is |
 |---|---|
 | http://localhost:3000 | The website |
-| http://localhost:5000/api/v1/health | The API's status |
+| http://localhost:5000/health | The API's status |
 | http://localhost:8025 | **Mailpit**: shows emails the app "sends" while testing (nothing really leaves your PC) |
 | http://localhost:9001 | **File storage console**. Login: `acgdevkey` / `acgdevsecret123` |
 
-> The page you see is a **placeholder** that comes with the project. Your real website code replaces the files in `frontend/src` and `backend/src`.
+> The home page lists which modules exist in this build. Registration, login, profiles, uploads and notifications are implemented; later modules (reader, marketplace, forum, chat) show as **Planned**.
 
 ## A10. Stop, and start again later
 
@@ -319,7 +318,7 @@ More detail for advanced users: **[Documentation/WINDOWS_WSL2.md](Documentation/
 3. Restart: `bash scripts/dev.sh down`, then `bash scripts/dev.sh up`.
 4. If Windows asks about **Firewall**, click **Allow** (private networks).
 5. Find your PC's address: in PowerShell run `ipconfig` and look for **IPv4 Address** under your Wi-Fi adapter (something like `192.168.1.25`).
-6. On your phone, the API is at `http://192.168.1.25:5000/api/v1/health` (use your own address).
+6. On your phone, the API is at `http://192.168.1.25:5000/health` (use your own address).
 
 ---
 
@@ -412,12 +411,17 @@ acg-platform/
 ├── docker-compose.prod.yml    # Caddy HTTPS, internal DB/Redis, backend + worker
 ├── .env.example               # all settings (copy to .env)
 ├── caddy/Caddyfile
-├── scripts/                   # dev.sh (shortcuts), wsl-doctor.sh (environment check)
-├── Documentation/             # STACK.md (libraries, APIs, difficulty), WINDOWS_WSL2.md, wslconfig.example
-├── backend/                   # Express API + worker. src/ holds PLACEHOLDER starter files
-└── frontend/                  # React (CRA) + nginx for prod. src/ holds a PLACEHOLDER page
+├── scripts/                   # dev.sh (stack commands), wsl-doctor.sh (checks + fixes)
+├── Documentation/             # STACK.md, WINDOWS_WSL2.md, validation spec, wslconfig.example
+├── backend/                   # Express API + BullMQ worker
+│   ├── src/                   # app, modules, services, queues, db models/migrations, locales
+│   ├── tests/                 # Jest + supertest
+│   └── docs/                  # ERD changes
+└── frontend/                  # React (CRA) + nginx for prod
+    ├── src/                   # pages, components, auth, i18n, styles
+    └── public/
 ```
-The files in `backend/src` and `frontend/src` are **starters**. They only prove the stack runs. Replace them with your real code. The compose files expect these entry points: `backend/src/index.js` (API), `backend/src/worker.js` (BullMQ worker), `backend/src/db/migrate.js` (umzug migration runner).
+The backend and frontend are working implementations, not empty starters. The compose files expect these entry points: `backend/src/index.js` (API), `backend/src/worker.js` (BullMQ worker), `backend/src/db/migrate.js` (umzug migration runner). Database models, migrations and seeders live under `backend/src/db`.
 
 Full library list, API list and difficulty ratings: **[Documentation/STACK.md](Documentation/STACK.md)**.
 

@@ -136,7 +136,7 @@ cmd_health() {
     fi
   }
   check "frontend" "http://localhost:${web_port}/"
-  check "api" "http://localhost:${api_port}/api/v1/health"
+  check "api" "http://localhost:${api_port}/health"
 
   if [ "$rc" -ne 0 ]; then
     printf '\nIs the stack running? Try: ./scripts/dev.sh status\n'
@@ -167,12 +167,12 @@ cmd_open() {
   target=${1:-web}
   case "$target" in
     web) open_url "http://localhost:${web_port}/" ;;
-    api) open_url "http://localhost:${api_port}/api/v1/health" ;;
+    api) open_url "http://localhost:${api_port}/health" ;;
     mail) open_url "http://localhost:${mail_port}/" ;;
     s3) open_url "http://localhost:${s3_port}/" ;;
     all)
       open_url "http://localhost:${web_port}/"
-      open_url "http://localhost:${api_port}/api/v1/health"
+      open_url "http://localhost:${api_port}/health"
       open_url "http://localhost:${mail_port}/"
       open_url "http://localhost:${s3_port}/"
       ;;

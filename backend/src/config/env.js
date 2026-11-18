@@ -9,6 +9,10 @@ const alias = (target, ...names) => {
 alias('JWT_ACCESS_SECRET', 'JWT_SECRET', 'ACCESS_TOKEN_SECRET');
 alias('S3_ACCESS_KEY', 'S3_ACCESS_KEY_ID', 'AWS_ACCESS_KEY_ID', 'RUSTFS_ACCESS_KEY');
 alias('S3_SECRET_KEY', 'S3_SECRET_ACCESS_KEY', 'AWS_SECRET_ACCESS_KEY', 'RUSTFS_SECRET_KEY');
+alias('S3_PUBLIC_ENDPOINT', 'S3_ENDPOINT');
+alias('FRONTEND_URL', 'CORS_ORIGIN');
+alias('PLATFORM_FEE_PERCENT', 'STRIPE_PLATFORM_FEE_PERCENT');
+alias('FIREBASE_SERVICE_ACCOUNT_JSON', 'FCM_SERVICE_ACCOUNT_JSON');
 
 // Align names with .env.example if they differ. Optional integrations are optional on purpose:
 // the matching service throws a clear 503 only when it is actually used without being configured.
@@ -31,7 +35,7 @@ const schema = z.object({
   REFRESH_TTL_DAYS: z.coerce.number().default(30),
 
   S3_ENDPOINT: z.string(),
-  S3_PUBLIC_ENDPOINT: z.string(),
+  S3_PUBLIC_ENDPOINT: z.string().default(''),
   S3_REGION: z.string().default('us-east-1'),
   S3_BUCKET: z.string(),
   MEDIA_BASE_URL: z.string().optional(), // public CDN/bucket base URL; if empty, presigned GET URLs are used
