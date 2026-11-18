@@ -217,6 +217,8 @@ bash scripts/wsl-doctor.sh
 
 Every line should start with **[ ok ]**. Lines starting with **[warn]** about `.env` or `package-lock.json` can be ignored for now. If you see **[FAIL]**, read the message. It tells you exactly what to fix (usually: start Docker Desktop, or move the project into `~/projects`).
 
+When you run it in a terminal it also offers to fix simple problems (start Docker, create `.env`, fix line endings, free a busy port). Answer **y** to apply a fix or press **Enter** to skip. To only look, never change anything, run `bash scripts/wsl-doctor.sh --no-fix`.
+
 ## A9. Start the project (first time: 5–15 minutes)
 
 Make sure **Docker Desktop is open and shows "Engine running"**, then:
@@ -260,6 +262,8 @@ Other pages you can open:
 ```bash
 bash scripts/dev.sh down
 ```
+
+`down` removes the containers. If you only want to pause them, use `bash scripts/dev.sh stop`; later `bash scripts/dev.sh start` resumes them without rebuilding. `bash scripts/dev.sh status` shows what is running, and `bash scripts/dev.sh health` checks the website and API.
 
 **To start again another day**, do these 4 things:
 1. Open **Docker Desktop** and wait for **Engine running**.
@@ -306,7 +310,7 @@ VS Code opens, connected to Ubuntu (the first time it installs a helper, so wait
 
 **Asking for help?** Run `bash scripts/dev.sh logs`, wait a few seconds, press **Ctrl + C**, then copy the last 50 lines of text and send them along with your question. Also mention the step number where you got stuck.
 
-More detail for advanced users: **[docs/WINDOWS_WSL2.md](docs/WINDOWS_WSL2.md)**.
+More detail for advanced users: **[Documentation/WINDOWS_WSL2.md](Documentation/WINDOWS_WSL2.md)**.
 
 ## A13. Testing the site on your phone (optional)
 
@@ -327,10 +331,24 @@ Run these in the **Ubuntu** window, inside the project folder (`cd ~/projects/ac
 |---|---|
 | Start the project (see the logs live) | `bash scripts/dev.sh up` |
 | Start it in the background | `bash scripts/dev.sh upd` |
-| Stop it | `bash scripts/dev.sh down` |
+| Stop it and remove the containers | `bash scripts/dev.sh down` |
+| Pause it (keep the containers) | `bash scripts/dev.sh stop` |
+| Resume after `stop` | `bash scripts/dev.sh start` |
+| Restart it | `bash scripts/dev.sh restart` |
+| See what is running | `bash scripts/dev.sh status` |
+| Check the website and API respond | `bash scripts/dev.sh health` |
 | Watch the logs | `bash scripts/dev.sh logs` (or `logs backend`) |
-| Open a command line inside the backend | `bash scripts/dev.sh sh` |
-| Restart after changing `package.json` | `bash scripts/dev.sh rebuild` |
+| Print the last 100 log lines and exit | `bash scripts/dev.sh logs --tail 100 --no-follow` |
+| Open a command line inside the backend | `bash scripts/dev.sh sh` (or `sh mysql`) |
+| Open the site, mail or storage console | `bash scripts/dev.sh open` (or `open mail`, `open s3`, `open all`) |
+| Validate the compose file | `bash scripts/dev.sh config` |
+| List the stack's images | `bash scripts/dev.sh images` |
+| Watch CPU / memory use | `bash scripts/dev.sh stats` |
+| Rebuild after changing `package.json` | `bash scripts/dev.sh rebuild` |
+| Build the images | `bash scripts/dev.sh build` |
+| Pull the images | `bash scripts/dev.sh pull` |
+| Remove containers and prune build cache | `bash scripts/dev.sh clean` |
+| Update from git and rebuild | `bash scripts/dev.sh update` |
 | Test Stripe payments webhooks | `bash scripts/dev.sh stripe` |
 | Wipe all test data | `bash scripts/dev.sh reset` |
 | Check my setup for problems | `bash scripts/wsl-doctor.sh` |
@@ -395,13 +413,13 @@ acg-platform/
 ├── .env.example               # all settings (copy to .env)
 ├── caddy/Caddyfile
 ├── scripts/                   # dev.sh (shortcuts), wsl-doctor.sh (environment check)
-├── docs/                      # STACK.md (libraries, APIs, difficulty), WINDOWS_WSL2.md, wslconfig.example
+├── Documentation/             # STACK.md (libraries, APIs, difficulty), WINDOWS_WSL2.md, wslconfig.example
 ├── backend/                   # Express API + worker. src/ holds PLACEHOLDER starter files
 └── frontend/                  # React (CRA) + nginx for prod. src/ holds a PLACEHOLDER page
 ```
 The files in `backend/src` and `frontend/src` are **starters**. They only prove the stack runs. Replace them with your real code. The compose files expect these entry points: `backend/src/index.js` (API), `backend/src/worker.js` (BullMQ worker), `backend/src/db/migrate.js` (umzug migration runner).
 
-Full library list, API list and difficulty ratings: **[docs/STACK.md](docs/STACK.md)**.
+Full library list, API list and difficulty ratings: **[Documentation/STACK.md](Documentation/STACK.md)**.
 
 ## Conventions the compose files assume
 - Routes live under `/api/v1/...` (nginx keeps the prefix). Stripe webhook: `POST /api/v1/webhooks/stripe` (needs the raw body).
