@@ -1,0 +1,106 @@
+import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
+
+// Keep these language codes in step with the backend (src/locales/*.json). Machine-written: have a native speaker review.
+const resources = {
+  en: { translation: {
+    appName: 'ACG Platform', loading: 'Loading…', save: 'Save', saved: 'Saved', skip: 'Skip', delete: 'Delete', language: 'Language',
+    email: 'Email', password: 'Password', username: 'Username',
+    nav: { home: 'Home', profile: 'Profile', settings: 'Settings', login: 'Sign in', register: 'Sign up', logout: 'Sign out' },
+    auth: {
+      loginTitle: 'Sign in', identifier: 'Email or username', loginBtn: 'Sign in', registerTitle: 'Create an account', registerBtn: 'Sign up',
+      forgot: 'Forgot password?', forgotTitle: 'Reset your password', sendLink: 'Send reset link', linkSent: 'If that email exists, a link is on its way.',
+      resetTitle: 'Choose a new password', newPassword: 'New password', resetBtn: 'Set password', resetDone: 'Password updated. You can sign in now.',
+      verifying: 'Verifying your email…', verified: 'Email verified. Welcome!', verifyFailed: 'This link is invalid or has expired.',
+      noAccount: 'No account yet?', haveAccount: 'Already have an account?',
+      verifyBanner: 'Please verify your email to unlock posting.', resend: 'Resend email', resent: 'Verification email sent.',
+    },
+    profile: {
+      title: 'Your profile', displayName: 'Display name', bio: 'Bio', avatar: 'Avatar', uploading: 'Uploading…', role: 'Role',
+      settingsTitle: 'Settings', country: 'Country (2 letters)', birthDate: 'Birth date', tutorial: 'Hide the quick tour',
+      dangerTitle: 'Delete account', dangerText: 'Your account is closed immediately and your data is erased after the retention period.',
+      confirmPassword: 'Confirm with your password', deleteBtn: 'Delete my account', notFound: 'User not found',
+    },
+    tutorial: { text: 'Welcome! Upload art, read comics, follow creators, and join the forum. You can skip this tour any time.' },
+    notifications: { title: 'Notifications', empty: 'Nothing yet', markRead: 'Mark all read' },
+    home: { intro: 'Backend modules available in this build', ready: 'ready', planned: 'planned' },
+  } },
+  ms: { translation: {
+    appName: 'Platform ACG', loading: 'Memuatkan…', save: 'Simpan', saved: 'Disimpan', skip: 'Langkau', delete: 'Padam', language: 'Bahasa',
+    email: 'E-mel', password: 'Kata laluan', username: 'Nama pengguna',
+    nav: { home: 'Utama', profile: 'Profil', settings: 'Tetapan', login: 'Log masuk', register: 'Daftar', logout: 'Log keluar' },
+    auth: {
+      loginTitle: 'Log masuk', identifier: 'E-mel atau nama pengguna', loginBtn: 'Log masuk', registerTitle: 'Cipta akaun', registerBtn: 'Daftar',
+      forgot: 'Lupa kata laluan?', forgotTitle: 'Tetapkan semula kata laluan', sendLink: 'Hantar pautan', linkSent: 'Jika e-mel itu wujud, pautan sedang dihantar.',
+      resetTitle: 'Pilih kata laluan baharu', newPassword: 'Kata laluan baharu', resetBtn: 'Tetapkan', resetDone: 'Kata laluan dikemas kini. Anda boleh log masuk.',
+      verifying: 'Mengesahkan e-mel anda…', verified: 'E-mel disahkan. Selamat datang!', verifyFailed: 'Pautan ini tidak sah atau telah tamat tempoh.',
+      noAccount: 'Belum ada akaun?', haveAccount: 'Sudah ada akaun?',
+      verifyBanner: 'Sila sahkan e-mel anda untuk membuka kunci siaran.', resend: 'Hantar semula', resent: 'E-mel pengesahan dihantar.',
+    },
+    profile: {
+      title: 'Profil anda', displayName: 'Nama paparan', bio: 'Bio', avatar: 'Avatar', uploading: 'Memuat naik…', role: 'Peranan',
+      settingsTitle: 'Tetapan', country: 'Negara (2 huruf)', birthDate: 'Tarikh lahir', tutorial: 'Sembunyikan lawatan ringkas',
+      dangerTitle: 'Padam akaun', dangerText: 'Akaun anda ditutup serta-merta dan data dipadam selepas tempoh pengekalan.',
+      confirmPassword: 'Sahkan dengan kata laluan', deleteBtn: 'Padam akaun saya', notFound: 'Pengguna tidak dijumpai',
+    },
+    tutorial: { text: 'Selamat datang! Muat naik seni, baca komik, ikuti pencipta dan sertai forum. Anda boleh langkau lawatan ini bila-bila masa.' },
+    notifications: { title: 'Pemberitahuan', empty: 'Belum ada', markRead: 'Tandakan semua dibaca' },
+    home: { intro: 'Modul bahagian belakang dalam binaan ini', ready: 'sedia', planned: 'dirancang' },
+  } },
+  zh: { translation: {
+    appName: 'ACG 平台', loading: '加载中…', save: '保存', saved: '已保存', skip: '跳过', delete: '删除', language: '语言',
+    email: '邮箱', password: '密码', username: '用户名',
+    nav: { home: '首页', profile: '个人资料', settings: '设置', login: '登录', register: '注册', logout: '退出' },
+    auth: {
+      loginTitle: '登录', identifier: '邮箱或用户名', loginBtn: '登录', registerTitle: '创建账号', registerBtn: '注册',
+      forgot: '忘记密码？', forgotTitle: '重置密码', sendLink: '发送重置链接', linkSent: '如果该邮箱存在，链接已发送。',
+      resetTitle: '设置新密码', newPassword: '新密码', resetBtn: '设置密码', resetDone: '密码已更新，现在可以登录。',
+      verifying: '正在验证邮箱…', verified: '邮箱已验证，欢迎！', verifyFailed: '链接无效或已过期。',
+      noAccount: '还没有账号？', haveAccount: '已有账号？',
+      verifyBanner: '请验证邮箱以解锁发布功能。', resend: '重新发送', resent: '验证邮件已发送。',
+    },
+    profile: {
+      title: '你的资料', displayName: '显示名称', bio: '简介', avatar: '头像', uploading: '上传中…', role: '角色',
+      settingsTitle: '设置', country: '国家（2 个字母）', birthDate: '出生日期', tutorial: '隐藏新手引导',
+      dangerTitle: '删除账号', dangerText: '账号将立即关闭，数据会在保留期结束后清除。',
+      confirmPassword: '输入密码确认', deleteBtn: '删除我的账号', notFound: '未找到用户',
+    },
+    tutorial: { text: '欢迎！你可以上传作品、阅读漫画、关注创作者并加入论坛。随时可以跳过本引导。' },
+    notifications: { title: '通知', empty: '暂无通知', markRead: '全部标为已读' },
+    home: { intro: '当前版本可用的后端模块', ready: '可用', planned: '计划中' },
+  } },
+  ja: { translation: {
+    appName: 'ACG プラットフォーム', loading: '読み込み中…', save: '保存', saved: '保存しました', skip: 'スキップ', delete: '削除', language: '言語',
+    email: 'メール', password: 'パスワード', username: 'ユーザー名',
+    nav: { home: 'ホーム', profile: 'プロフィール', settings: '設定', login: 'ログイン', register: '新規登録', logout: 'ログアウト' },
+    auth: {
+      loginTitle: 'ログイン', identifier: 'メールまたはユーザー名', loginBtn: 'ログイン', registerTitle: 'アカウント作成', registerBtn: '登録',
+      forgot: 'パスワードをお忘れですか？', forgotTitle: 'パスワードの再設定', sendLink: '再設定リンクを送信', linkSent: 'そのメールが存在する場合、リンクを送信しました。',
+      resetTitle: '新しいパスワード', newPassword: '新しいパスワード', resetBtn: '設定する', resetDone: 'パスワードを更新しました。ログインできます。',
+      verifying: 'メールを確認しています…', verified: 'メールを確認しました。ようこそ！', verifyFailed: 'このリンクは無効か、期限切れです。',
+      noAccount: 'アカウントをお持ちでないですか？', haveAccount: 'すでにアカウントをお持ちですか？',
+      verifyBanner: '投稿を有効にするにはメールを確認してください。', resend: '再送信', resent: '確認メールを送信しました。',
+    },
+    profile: {
+      title: 'プロフィール', displayName: '表示名', bio: '自己紹介', avatar: 'アイコン', uploading: 'アップロード中…', role: '役割',
+      settingsTitle: '設定', country: '国（2文字）', birthDate: '生年月日', tutorial: 'ツアーを非表示',
+      dangerTitle: 'アカウント削除', dangerText: 'アカウントはすぐに閉鎖され、保持期間の後にデータが削除されます。',
+      confirmPassword: 'パスワードで確認', deleteBtn: 'アカウントを削除', notFound: 'ユーザーが見つかりません',
+    },
+    tutorial: { text: 'ようこそ！作品の投稿、漫画の閲覧、クリエイターのフォロー、フォーラムへの参加ができます。このツアーはいつでもスキップできます。' },
+    notifications: { title: '通知', empty: 'まだありません', markRead: 'すべて既読にする' },
+    home: { intro: 'このビルドで利用できるバックエンドモジュール', ready: '利用可能', planned: '予定' },
+  } },
+};
+
+const guess = (navigator.language || 'en').slice(0, 2);
+i18n.use(initReactI18next).init({
+  resources,
+  lng: localStorage.getItem('acg_lang') || (resources[guess] ? guess : 'en'),
+  fallbackLng: 'en',
+  interpolation: { escapeValue: false },
+});
+i18n.on('languageChanged', (l) => localStorage.setItem('acg_lang', l));
+
+export const LANGUAGES = [['en', 'English'], ['ms', 'Bahasa Melayu'], ['zh', '中文'], ['ja', '日本語']];
+export default i18n;
