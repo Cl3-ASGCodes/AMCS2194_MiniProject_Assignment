@@ -1,29 +1,57 @@
-const http = require('http');
-const env = require('./config/env');
-const logger = require('./utils/logger');
-const app = require('./app');
-const { sequelize } = require('./db/models');
-const sockets = require('./sockets');
-const queues = require('./queues');
-const { redis } = require('./services/cache');
-require('./listeners');
+// STARTER PLACEHOLDER: replace with your real API.
+// It only proves the stack works: it checks MySQL and Redis and answers /api/v1/health.
+const express = require('express');
+const mysql = require('mysql2/promise');
+const Redis = require('ioredis');
 
-(async () => {
-  await sequelize.authenticate();
-  logger.info('db connected');
+const app = express();
+const PORT = process.env.PORT || 5000;
 
-  const server = http.createServer(app);
-  sockets.init(server); // chat and other modules plug in with sockets.registerHandler(...)
-  server.listen(env.PORT, () => logger.info(`api listening on ${env.PORT}`));
-
-  const shutdown = async (sig) => {
-    logger.info(`${sig} received, shutting down`);
-    server.close(async () => {
-      await Promise.allSettled([sequelize.close(), queues.closeAll(), redis.quit()]);
-      process.exit(0);
+async function checkMysql() {
+  let conn;
+  try {
+    conn = await mysql.createConnection({
+      host: process.env.DB_HOST,
+      port: Number(process.env.DB_PORT) || 3306,
+      user: process.env.DB_USER,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_NAME,
+      connectTimeout: 3000,
     });
-    setTimeout(() => process.exit(1), 10_000).unref();
-  };
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
-  process.on('SIGINT', () => shutdown('SIGINT'));
-})().catch((e) => { logger.error('startup failed', { err: e.stack }); process.exit(1); });
+    await conn.query('SELECT 1');
+    return 'ok';
+  } catch (e) {
+    return 'error: ' + e.message;
+  } finally {
+    if (conn) await conn.end().catch(() => {});
+  }
+}
+
+async function checkRedis() {
+  const r = new Redis({
+    host: process.env.REDIS_HOST,
+    port: Number(process.env.REDIS_PORT) || 6379,
+    password: process.env.REDIS_PASSWORD,
+    lazyConnect: true,
+    connectTimeout: 3000,
+    maxRetriesPerRequest: 1,
+    retryStrategy: () => null,
+  });
+  r.on('error', () => {});
+  try {
+    await r.connect();
+    await r.ping();
+    return 'ok';
+  } catch (e) {
+    return 'error: ' + e.message;
+  } finally {
+    r.disconnect();
+  }
+}
+
+app.get(['/api/health', '/api/v1/health'], async (req, res) => {
+  const [database, redis] = await Promise.all([checkMysql(), checkRedis()]);
+  res.json({ api: 'ok', database, redis, time: new Date().toISOString() });
+});
+
+app.listen(PORT, '0.0.0.0', () => console.log(`Backend listening on port ${PORT}`));

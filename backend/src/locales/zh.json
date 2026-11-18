@@ -1,8 +1,0 @@
-{
-  "errors": { "unauthorized": "请先登录。", "forbidden": "你没有权限访问。", "notFound": "未找到。", "validation": "请求无效。" },
-  "mail": {
-    "verify": { "subject": "验证你的邮箱", "body": "欢迎！请通过以下链接确认你的邮箱地址：" },
-    "reset": { "subject": "重置密码", "body": "请通过以下链接设置新密码，链接将很快失效：" },
-    "notification": { "subject": "你有一条新通知" }
-  }
-}

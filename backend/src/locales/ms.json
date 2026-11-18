@@ -1,8 +1,0 @@
-{
-  "errors": { "unauthorized": "Sila log masuk.", "forbidden": "Anda tiada akses.", "notFound": "Tidak dijumpai.", "validation": "Permintaan tidak sah." },
-  "mail": {
-    "verify": { "subject": "Sahkan e-mel anda", "body": "Selamat datang! Sahkan alamat e-mel anda melalui pautan ini:" },
-    "reset": { "subject": "Tetapkan semula kata laluan", "body": "Gunakan pautan ini untuk memilih kata laluan baharu. Pautan akan tamat tempoh tidak lama lagi:" },
-    "notification": { "subject": "Anda ada pemberitahuan baharu" }
-  }
-}
