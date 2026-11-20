@@ -46,7 +46,7 @@ export default function NotificationBell() {
           {items.map((n) => (
             <div key={n.id} className={n.readAt ? 'item' : 'item unread'}>
               <small>{n.type}</small>
-              <div>{n.payload?.text || ''}</div>
+              <div className="clamp-two wrap-anywhere" title={typeof n.payload?.text === 'string' ? n.payload.text : undefined}>{n.payload?.text || ''}</div>
             </div>
           ))}
         </div>

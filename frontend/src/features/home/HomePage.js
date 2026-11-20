@@ -1,23 +1,23 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/AuthContext';
-import { PageHeader, Shelf, StatusBadge } from '../../components/ui';
+import { Hero, Shelf, StatusBadge } from '../../components/ui';
 
 const MODULES = [
-  ['modules.auth', null],
-  ['modules.users', '/profile'],
-  ['modules.uploads', null],
-  ['modules.notifications', null],
-  ['modules.marketplace', '/items'],
-  ['modules.postsFeed', '/feed'],
-  ['modules.forum', '/forum'],
-  ['modules.admin', '/admin/ads'],
-  ['modules.skins', '/skins'],
-  ['modules.ads', '/ads/active'],
-  ['modules.artwork', null],
-  ['modules.reader', null],
-  ['modules.reports', null],
-  ['modules.chat', null],
+  ['modules.auth', null, true, null],
+  ['modules.users', '/profile', true, 'user'],
+  ['modules.uploads', null, true, null],
+  ['modules.notifications', null, true, null],
+  ['modules.marketplace', '/items', true, null],
+  ['modules.postsFeed', '/feed', true, null],
+  ['modules.forum', '/forum', true, null],
+  ['modules.admin', '/admin/ads', true, 'admin'],
+  ['modules.skins', '/skins', true, 'user'],
+  ['modules.ads', '/ads/active', true, null],
+  ['modules.artwork', null, false, null],
+  ['modules.reader', null, false, null],
+  ['modules.reports', null, false, null],
+  ['modules.chat', null, false, null],
 ];
 
 export default function HomePage() {
@@ -26,6 +26,8 @@ export default function HomePage() {
   const isCreator = user?.role === 'creator';
   const canManageItems = isCreator || user?.role === 'admin';
   const isAdmin = user?.role === 'admin';
+  const moduleAllowed = (role) => !role || (role === 'user' ? Boolean(user) : user?.role === role);
+  const visibleModules = MODULES.filter(([, , , role]) => moduleAllowed(role));
   const quickLinks = [
     ['/tiers', t('links.tiers'), t('ux.explore')],
     ['/items', t('links.items'), t('ux.explore')],
@@ -37,41 +39,60 @@ export default function HomePage() {
   ];
   return (
     <>
-      <PageHeader
+      <Hero
         eyebrow={t('ux.homeKicker')}
         title={t('ux.homeTitle')}
         description={t('ux.homeText')}
-        actions={user ? <Link className="btn" to="/profile">{t('nav.profile')}</Link> : <Link className="btn" to="/register">{t('nav.register')}</Link>}
+        actions={(
+          <>
+            {user
+              ? <Link className="btn" to="/profile">{t('nav.profile')}</Link>
+              : <Link className="btn" to="/register">{t('nav.register')}</Link>}
+            <StatusBadge tone="success">{t('ux.delivered')}</StatusBadge>
+          </>
+        )}
       />
-      <section className="card profile-hero">
-        <div>
-          <h2>{t('moduleHome.intro')}</h2>
-          <p className="muted">{t('home.intro')}</p>
-        </div>
-        <StatusBadge tone="success">{t('ux.delivered')}</StatusBadge>
-      </section>
-      <Shelf title={t('home.ready')}>
-        <div className="card-grid">
+      <Shelf title={t('ux.quickActions')}>
+        <div className="quick-grid">
           {quickLinks.map(([to, label, category]) => (
-            <Link className="card" key={to} to={to}>
-              <p className="eyebrow">{category}</p>
-              <h3>{label}</h3>
-              <span className="muted">{t('common.view')} →</span>
+            <Link className="quick-card" key={to} to={to}>
+              <span className="quick-icon" aria-hidden="true">{label.slice(0, 1)}</span>
+              <div>
+                <p className="eyebrow">{category}</p>
+                <h3>{label}</h3>
+                <p>{t('common.view')} →</p>
+              </div>
             </Link>
           ))}
         </div>
       </Shelf>
       <Shelf title={t('moduleHome.intro')} description={t('home.intro')}>
-        <div className="card-grid">
-          {MODULES.map(([name, path]) => (
-            <div className="card" key={name}>
-              <StatusBadge tone={path ? 'success' : 'neutral'}>{path ? t('ux.delivered') : t('ux.planned')}</StatusBadge>
-              <h3>{t(name)}</h3>
-              {path && <Link className="link" to={path}>{t('common.view')}</Link>}
-            </div>
-          ))}
-        </div>
+        <table className="module-table">
+          <thead>
+            <tr>
+              <th>{t('common.details')}</th>
+              <th>{t('common.status')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visibleModules.map(([name, path, delivered]) => (
+              <tr key={name}>
+                <td>{path ? <Link to={path}>{t(name)}</Link> : t(name)}</td>
+                <td>
+                  <span className="module-status">
+                    <span className={`module-dot ${delivered ? '' : 'planned'}`} aria-hidden="true" />
+                    <StatusBadge tone={delivered ? 'success' : 'neutral'}>{delivered ? t('ux.delivered') : t('ux.planned')}</StatusBadge>
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </Shelf>
+      <section className="fee-note">
+        <strong>{t('ux.creatorFeeTitle')}</strong>
+        <span>{t('ux.creatorFeeText')}</span>
+      </section>
     </>
   );
 }

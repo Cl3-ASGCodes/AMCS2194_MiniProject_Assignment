@@ -7,9 +7,10 @@ import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
+import { formatDate, InlineAlert, PageHeader, StatusBadge } from '../../components/ui';
 
 export default function SubscriptionListPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const canAct = user?.accountStatus === 'active';
   const [status, setStatus] = useState('');
@@ -60,13 +61,27 @@ export default function SubscriptionListPage() {
     if (value === 'cancelled') return t('subscriptions.cancelled');
     if (value === 'expired') return t('subscriptions.expired');
     if (value === 'past_due') return t('subscriptions.pastDue');
+    if (value === 'inactive') return t('ux.statusInactive');
+    if (value === 'pending') return t('ux.statusPending');
     return value;
+  };
+
+  const statusTone = (value) => {
+    if (value === 'active') return 'success';
+    if (value === 'cancelled') return 'neutral';
+    if (value === 'expired') return 'warning';
+    if (value === 'past_due') return 'error';
+    return 'neutral';
   };
 
   return (
     <>
-      <div className="card">
-        <h1>{t('subscriptions.myTitle')}</h1>
+      <PageHeader
+        eyebrow={t('ux.account')}
+        title={t('subscriptions.myTitle')}
+        description={t('subscriptions.cancelInfo')}
+      />
+      <section className="card">
         <Field as="select" label={t('subscriptions.status')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
           <option value="">{t('common.all')}</option>
           <option value="active">{t('subscriptions.active')}</option>
@@ -74,49 +89,50 @@ export default function SubscriptionListPage() {
           <option value="expired">{t('subscriptions.expired')}</option>
           <option value="past_due">{t('subscriptions.pastDue')}</option>
         </Field>
-        <p className="muted">{t('subscriptions.cancelInfo')}</p>
-        {error && <p className="err">{error}</p>}
-        {msg && <p className="ok">{msg}</p>}
-      </div>
+        {error && <InlineAlert tone="error">{error}</InlineAlert>}
+        {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+      </section>
 
-      <div className="card">
+      <section className="card">
         <PageState loading={loading} error={loadError} empty={!rows.length} onRetry={load}>
-          <table>
-            <thead>
-              <tr>
-                <th>{t('subscriptions.tierId')}</th>
-                <th>{t('subscriptions.status')}</th>
-                <th>{t('subscriptions.startDate')}</th>
-                <th>{t('subscriptions.endDate')}</th>
-                <th>{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>{row.tierId}</td>
-                  <td><span className="pill">{statusLabel(row.status)}</span></td>
-                  <td>{row.startDate}</td>
-                  <td>{row.endDate}</td>
-                  <td>
-                    {canAct && row.status === 'active' && (
-                      <ConfirmButton
-                        message={`${t('subscriptions.cancelConfirm')} ${t('subscriptions.cancelInfo')}`}
-                        disabled={busyId === row.id}
-                        onClick={() => cancel(row.id)}
-                      >
-                        {busyId === row.id ? t('common.saving') : t('subscriptions.cancel')}
-                      </ConfirmButton>
-                    )}
-                    {errors[row.id] && <small className="err">{errors[row.id]}</small>}
-                  </td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('subscriptions.tierId')}</th>
+                  <th>{t('subscriptions.status')}</th>
+                  <th>{t('subscriptions.startDate')}</th>
+                  <th>{t('subscriptions.endDate')}</th>
+                  <th>{t('common.actions')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id}>
+                    <td>{row.tierId}</td>
+                    <td><StatusBadge tone={statusTone(row.status)}>{statusLabel(row.status)}</StatusBadge></td>
+                    <td>{formatDate(row.startDate, i18n.language)}</td>
+                    <td>{formatDate(row.endDate, i18n.language)}</td>
+                    <td>
+                      {canAct && row.status === 'active' && (
+                        <ConfirmButton
+                          message={`${t('subscriptions.cancelConfirm')} ${t('subscriptions.cancelInfo')}`}
+                          disabled={busyId === row.id}
+                          onClick={() => cancel(row.id)}
+                        >
+                          {busyId === row.id ? t('common.saving') : t('subscriptions.cancel')}
+                        </ConfirmButton>
+                      )}
+                      {errors[row.id] && <InlineAlert tone="error">{errors[row.id]}</InlineAlert>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
         </PageState>
-      </div>
+      </section>
     </>
   );
 }

@@ -8,11 +8,12 @@ import { useAuth } from '../../auth/AuthContext';
 import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
+import { formatDate, InlineAlert, LimitedText, PageHeader, StatusBadge } from '../../components/ui';
 
 export default function ForumThreadPage() {
   const { id } = useParams();
   const nav = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const [thread, setThread] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -28,6 +29,10 @@ export default function ForumThreadPage() {
 
   const canWrite = !!user && user.accountStatus === 'active';
   const canManage = !!thread && canWrite && (String(thread.creatorId) === String(user.id) || user.role === 'moderator' || user.role === 'admin');
+  const categoryName = thread
+    ? (categories.find((category) => String(category.id) === String(thread.categoryId))?.categoryName || thread.categoryId)
+    : '';
+  const date = formatDate(thread?.createdAt, i18n.language);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,38 +97,46 @@ export default function ForumThreadPage() {
   };
 
   return (
-    <div className="card">
-      <h1>{t('forum.threadDetailTitle')}</h1>
-      <Link to="/forum/threads">{t('common.back')}</Link>
-      {msg && <p className="ok">{msg}</p>}
-      {categoryError && <p className="err">{categoryError}</p>}
-      <PageState loading={loading} error={error} empty={!thread} onRetry={load}>
-        <>
-          <h2>{thread.title}</h2>
-          <p className="muted">{t('forum.category')}: {categories.find((category) => category.id === thread.categoryId)?.categoryName || thread.categoryId}</p>
-          <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(thread.threadBody || '') }} />
-          {canManage && !editing && (
-            <div className="actions">
-              <button type="button" className="ghost" onClick={startEdit}>{t('forum.editThread')}</button>
-              <ConfirmButton onClick={remove} message={t('forum.confirmDelete')} disabled={busy}>{t('forum.deleteThread')}</ConfirmButton>
+    <>
+      <PageHeader
+        eyebrow={t('ux.community')}
+        title={t('forum.threadDetailTitle')}
+        actions={<Link className="btn ghost" to="/forum/threads">{t('common.back')}</Link>}
+      />
+      {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+      {categoryError && <InlineAlert tone="error">{categoryError}</InlineAlert>}
+      <section className="card">
+        <PageState loading={loading} error={error} empty={!thread} onRetry={load}>
+          <article className="thread-card">
+            <h2><LimitedText>{thread.title}</LimitedText></h2>
+            <div className="thread-meta">
+              <StatusBadge tone="info">{t('forum.category')}: <LimitedText>{categoryName}</LimitedText></StatusBadge>
+              {date && <span>{date}</span>}
             </div>
-          )}
-          {canManage && editing && (
-            <form onSubmit={save}>
-              <Field as="select" label={t('forum.category')} value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} error={errors.categoryId} required>
-                <option value="">{t('forum.category')}</option>
-                {categories.map((category) => <option key={category.id} value={category.id}>{category.categoryName}</option>)}
-              </Field>
-              <Field label={t('forum.titleField')} value={form.title} maxLength={255} onChange={(e) => setForm({ ...form, title: e.target.value })} error={errors.title} required />
-              <Field as="textarea" rows={8} label={t('forum.body')} value={form.threadBody} onChange={(e) => setForm({ ...form, threadBody: e.target.value })} error={errors.threadBody} required />
-              {formError && <p className="err">{formError}</p>}
-              <button disabled={busy}>{busy ? t('common.saving') : t('common.save')}</button>
-              <button type="button" className="ghost" disabled={busy} onClick={() => setEditing(false)}>{t('common.cancel')}</button>
-            </form>
-          )}
-          {formError && !editing && <p className="err">{formError}</p>}
-        </>
-      </PageState>
-    </div>
+            <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(thread.threadBody || '') }} />
+            {canManage && !editing && (
+              <div className="actions">
+                <button type="button" className="ghost" onClick={startEdit}>{t('forum.editThread')}</button>
+                <ConfirmButton onClick={remove} message={t('forum.confirmDelete')} disabled={busy}>{t('forum.deleteThread')}</ConfirmButton>
+              </div>
+            )}
+            {canManage && editing && (
+              <form onSubmit={save}>
+                <Field as="select" label={t('forum.category')} value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} error={errors.categoryId} required>
+                  <option value="">{t('forum.category')}</option>
+                  {categories.map((category) => <option key={category.id} value={category.id}>{category.categoryName}</option>)}
+                </Field>
+                <Field label={t('forum.titleField')} value={form.title} maxLength={255} onChange={(e) => setForm({ ...form, title: e.target.value })} error={errors.title} required />
+                <Field as="textarea" rows={8} label={t('forum.body')} value={form.threadBody} onChange={(e) => setForm({ ...form, threadBody: e.target.value })} error={errors.threadBody} required />
+                {formError && <InlineAlert tone="error">{formError}</InlineAlert>}
+                <button disabled={busy}>{busy ? t('common.saving') : t('common.save')}</button>
+                <button type="button" className="ghost" disabled={busy} onClick={() => setEditing(false)}>{t('common.cancel')}</button>
+              </form>
+            )}
+            {formError && !editing && <InlineAlert tone="error">{formError}</InlineAlert>}
+          </article>
+        </PageState>
+      </section>
+    </>
   );
 }

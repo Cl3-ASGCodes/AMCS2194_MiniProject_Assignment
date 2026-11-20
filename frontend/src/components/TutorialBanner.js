@@ -2,15 +2,24 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { InlineAlert } from './ui';
 
 export default function TutorialBanner() {
   const { user, setUser } = useAuth();
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   if (!user || user.tutorialDismissed) return null;
   const skip = async () => {
     setBusy(true);
-    try { setUser((await api.patch('/users/me/settings', { tutorialDismissed: true })).data.data); } finally { setBusy(false); }
+    setError('');
+    try {
+      setUser((await api.patch('/users/me/settings', { tutorialDismissed: true })).data.data);
+    } catch {
+      setError(t('common.error'));
+    } finally {
+      setBusy(false);
+    }
   };
   const steps = [
     [t('ux.explore'), t('ux.tourOne')],
@@ -27,6 +36,7 @@ export default function TutorialBanner() {
         </div>
         <button className="ghost" disabled={busy} onClick={skip}>{t('skip')}</button>
       </div>
+      {error && <InlineAlert tone="error">{error}</InlineAlert>}
       <ol className="tour-list">
         {steps.map(([title, text], index) => (
           <li key={title}>

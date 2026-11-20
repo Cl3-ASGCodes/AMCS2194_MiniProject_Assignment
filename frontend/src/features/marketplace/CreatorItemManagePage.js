@@ -7,6 +7,7 @@ import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
+import { InlineAlert, Money, PageHeader, StatusBadge } from '../../components/ui';
 
 const emptyForm = { itemName: '', description: '', price: '', itemType: 'other', mediaUrl: '' };
 
@@ -127,9 +128,14 @@ export default function CreatorItemManagePage() {
 
   return (
     <>
+      <PageHeader
+        eyebrow={t('ux.manage')}
+        title={t('items.manageTitle')}
+        description={t('checkout.ownershipNote')}
+      />
       {canAct && (
         <form className="card" onSubmit={submit}>
-          <h1>{t('items.manageTitle')}</h1>
+          <p className="eyebrow">{editingId ? t('items.edit') : t('items.create')}</p>
           <Field label={t('items.itemName')} value={form.itemName} maxLength={255} required onChange={(e) => setForm({ ...form, itemName: e.target.value })} error={errors.itemName} />
           <Field as="textarea" rows={3} label={t('items.description')} value={form.description} maxLength={5000} onChange={(e) => setForm({ ...form, description: e.target.value })} error={errors.description} />
           <Field label={t('items.price')} type="number" min="0" step="0.01" value={form.price} required onChange={(e) => setForm({ ...form, price: e.target.value })} error={errors.price} />
@@ -140,50 +146,51 @@ export default function CreatorItemManagePage() {
             <option value="other">{t('items.other')}</option>
           </Field>
           <Field label={t('items.mediaUrl')} value={form.mediaUrl} maxLength={500} onChange={(e) => setForm({ ...form, mediaUrl: e.target.value })} error={errors.mediaUrl} />
-          {error && <p className="err">{error}</p>}
-          {msg && <p className="ok">{msg}</p>}
+          {error && <InlineAlert tone="error">{error}</InlineAlert>}
+          {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
           <button type="submit" disabled={busy}>{busy ? t('common.saving') : editingId ? t('common.save') : t('items.create')}</button>
           {editingId && <button type="button" className="ghost" onClick={cancelEdit}>{t('common.cancel')}</button>}
         </form>
       )}
 
-      <div className="card">
-        {!canAct && <h1>{t('items.manageTitle')}</h1>}
+      <section className="card">
         <PageState loading={loading} error={loadError} empty={!rows.length} onRetry={load}>
-          <table>
-            <thead>
-              <tr>
-                <th>{t('items.itemName')}</th>
-                <th>{t('items.itemType')}</th>
-                <th>{t('items.price')}</th>
-                <th>{t('items.creatorId')}</th>
-                <th>{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.itemName}</td>
-                  <td><span className="pill">{typeLabel(item.itemType)}</span></td>
-                  <td>{item.price}</td>
-                  <td>{item.creatorId}</td>
-                  <td>
-                    {canAct && (
-                      <>
-                        <button type="button" className="ghost" onClick={() => startEdit(item)}>{t('common.edit')}</button>{' '}
-                        <ConfirmButton message={t('common.confirmDelete')} disabled={busyId === item.id} onClick={() => remove(item.id)}>
-                          {busyId === item.id ? t('common.saving') : t('items.delete')}
-                        </ConfirmButton>
-                      </>
-                    )}
-                  </td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('items.itemName')}</th>
+                  <th>{t('items.itemType')}</th>
+                  <th>{t('items.price')}</th>
+                  <th>{t('items.creatorId')}</th>
+                  <th>{t('common.actions')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.itemName}</td>
+                    <td><StatusBadge tone="info">{typeLabel(item.itemType)}</StatusBadge></td>
+                    <td><Money value={item.price} currency="MYR" /></td>
+                    <td>{item.creatorId}</td>
+                    <td>
+                      {canAct && (
+                        <>
+                          <button type="button" className="ghost" onClick={() => startEdit(item)}>{t('common.edit')}</button>{' '}
+                          <ConfirmButton message={t('common.confirmDelete')} disabled={busyId === item.id} onClick={() => remove(item.id)}>
+                            {busyId === item.id ? t('common.saving') : t('items.delete')}
+                          </ConfirmButton>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
         </PageState>
-      </div>
+      </section>
     </>
   );
 }

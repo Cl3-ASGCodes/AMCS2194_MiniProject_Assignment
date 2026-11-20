@@ -7,6 +7,7 @@ import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
+import { InlineAlert, Money, PageHeader, StatusBadge } from '../../components/ui';
 
 const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 const emptyForm = { tierName: '', price: '', benefits: '', billingCycle: 'monthly', currency: 'MYR' };
@@ -119,9 +120,14 @@ export default function CreatorTierManagePage() {
 
   return (
     <>
+      <PageHeader
+        eyebrow={t('ux.manage')}
+        title={t('tiers.manageTitle')}
+        description={t('ux.creatorFeeText')}
+      />
       {canAct && (
         <form className="card" onSubmit={submit}>
-          <h1>{t('tiers.manageTitle')}</h1>
+          <p className="eyebrow">{editingId ? t('tiers.edit') : t('tiers.create')}</p>
           <Field label={t('tiers.tierName')} value={form.tierName} maxLength={100} required onChange={(e) => setForm({ ...form, tierName: e.target.value })} error={errors.tierName} />
           <Field label={t('tiers.price')} type="number" min="0" step="0.01" value={form.price} required onChange={(e) => setForm({ ...form, price: e.target.value })} error={errors.price} />
           <Field as="textarea" rows={3} label={t('tiers.benefits')} value={form.benefits} maxLength={5000} onChange={(e) => setForm({ ...form, benefits: e.target.value })} error={errors.benefits} />
@@ -132,50 +138,51 @@ export default function CreatorTierManagePage() {
           <Field as="select" label={t('common.currency')} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} error={errors.currency}>
             {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
           </Field>
-          {error && <p className="err">{error}</p>}
-          {msg && <p className="ok">{msg}</p>}
+          {error && <InlineAlert tone="error">{error}</InlineAlert>}
+          {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
           <button type="submit" disabled={busy}>{busy ? t('common.saving') : editingId ? t('common.save') : t('tiers.create')}</button>
           {editingId && <button type="button" className="ghost" onClick={cancelEdit}>{t('common.cancel')}</button>}
         </form>
       )}
 
-      <div className="card">
-        {!canAct && <h1>{t('tiers.manageTitle')}</h1>}
+      <section className="card">
         <PageState loading={loading} error={loadError} empty={!rows.length} onRetry={load}>
-          <table>
-            <thead>
-              <tr>
-                <th>{t('tiers.tierName')}</th>
-                <th>{t('tiers.billingCycle')}</th>
-                <th>{t('tiers.price')}</th>
-                <th>{t('tiers.benefits')}</th>
-                <th>{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((tier) => (
-                <tr key={tier.id}>
-                  <td>{tier.tierName}</td>
-                  <td>{t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}</td>
-                  <td>{tier.price}</td>
-                  <td>{tier.benefits}</td>
-                  <td>
-                    {canAct && (
-                      <>
-                        <button type="button" className="ghost" onClick={() => startEdit(tier)}>{t('common.edit')}</button>{' '}
-                        <ConfirmButton message={t('common.confirmDelete')} disabled={busyId === tier.id} onClick={() => remove(tier.id)}>
-                          {busyId === tier.id ? t('common.saving') : t('tiers.delete')}
-                        </ConfirmButton>
-                      </>
-                    )}
-                  </td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('tiers.tierName')}</th>
+                  <th>{t('tiers.billingCycle')}</th>
+                  <th>{t('tiers.price')}</th>
+                  <th>{t('tiers.benefits')}</th>
+                  <th>{t('common.actions')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((tier) => (
+                  <tr key={tier.id}>
+                    <td>{tier.tierName}</td>
+                    <td><StatusBadge tone="info">{t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}</StatusBadge></td>
+                    <td><Money value={tier.price} currency="MYR" /></td>
+                    <td>{tier.benefits}</td>
+                    <td>
+                      {canAct && (
+                        <>
+                          <button type="button" className="ghost" onClick={() => startEdit(tier)}>{t('common.edit')}</button>{' '}
+                          <ConfirmButton message={t('common.confirmDelete')} disabled={busyId === tier.id} onClick={() => remove(tier.id)}>
+                            {busyId === tier.id ? t('common.saving') : t('tiers.delete')}
+                          </ConfirmButton>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
         </PageState>
-      </div>
+      </section>
     </>
   );
 }

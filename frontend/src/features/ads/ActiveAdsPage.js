@@ -4,15 +4,10 @@ import { ads } from '../../api/modules';
 import { errorMessage } from '../../api/client';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-
-const displayDate = (value) => {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
-};
+import { formatDate, LimitedText, PageHeader, StatusBadge } from '../../components/ui';
 
 export default function ActiveAdsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [page, setPage] = useState(1);
   const [result, setResult] = useState({ data: [], meta: null });
   const [loading, setLoading] = useState(true);
@@ -35,25 +30,29 @@ export default function ActiveAdsPage() {
 
   return (
     <>
-      <div className="card">
-        <h1>{t('ads.title')}</h1>
-        <PageState loading={loading} error={error} onRetry={load} empty={!result.data.length} emptyText={t('ads.empty')}>
-          <div>
+      <PageHeader eyebrow={t('ux.discover')} title={t('ads.title')} />
+      <PageState loading={loading} error={error} onRetry={load} empty={!result.data.length} emptyText={t('ads.empty')}>
+        <>
+          <div className="quick-grid">
             {result.data.map((ad) => {
-              const period = [displayDate(ad.startDate), displayDate(ad.endDate)].filter(Boolean).join(' – ');
+              const period = [formatDate(ad.startDate, i18n.language), formatDate(ad.endDate, i18n.language)].filter(Boolean).join(' – ');
               return (
-                <div className="item" key={ad.id}>
-                  <strong>{ad.adTitle}</strong>
-                  {ad.adContent && <div>{ad.adContent}</div>}
-                  {ad.mediaUrl && <a href={ad.mediaUrl} target="_blank" rel="noreferrer">{ad.mediaUrl}</a>}
-                  <div className="muted">{t('ads.period')}{period ? `: ${period}` : ''}</div>
-                </div>
+                <article className="card sponsor-card" key={ad.id}>
+                  <div className="status-line">
+                    <StatusBadge tone="info">{t('feed.adLabel')}</StatusBadge>
+                    <StatusBadge tone="success">{t('ux.statusActive')}</StatusBadge>
+                  </div>
+                  <h2><LimitedText>{ad.adTitle}</LimitedText></h2>
+                  {ad.adContent && <p className="clamp-two wrap-anywhere" title={typeof ad.adContent === 'string' ? ad.adContent : undefined}>{ad.adContent}</p>}
+                  {ad.mediaUrl && <a href={ad.mediaUrl} target="_blank" rel="noreferrer"><LimitedText title={ad.mediaUrl}>{ad.mediaUrl}</LimitedText></a>}
+                  <p className="muted">{t('ads.period')}{period ? `: ${period}` : ''}</p>
+                </article>
               );
             })}
-            <Pagination meta={result.meta} onChange={({ page: next }) => setPage(next)} />
           </div>
-        </PageState>
-      </div>
+          <Pagination meta={result.meta} onChange={({ page: next }) => setPage(next)} />
+        </>
+      </PageState>
     </>
   );
 }

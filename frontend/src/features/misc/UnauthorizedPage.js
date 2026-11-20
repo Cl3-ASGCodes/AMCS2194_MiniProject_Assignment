@@ -8,7 +8,7 @@ export default function UnauthorizedPage({ text }) {
   const message = text || (user?.accountStatus === 'pending' ? t('unauthorized.verifyText') : t('unauthorized.text'));
   return (
     <StatePage
-      eyebrow={t('common.status')}
+      eyebrow={`${t('common.status')} · 403`}
       title={t('unauthorized.title')}
       description={message}
       actionLabel={t('unauthorized.home')}

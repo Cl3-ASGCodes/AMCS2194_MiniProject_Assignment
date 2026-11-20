@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../api/client';
 import { items, posts, tiers } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import PageState from '../../components/PageState';
-import { Avatar, ItemCard, PageHeader, PostCard, Shelf, StatePage, StatusBadge, Tabs, TierCard } from '../../components/ui';
+import { Avatar, ItemCard, LimitedText, PageHeader, PostCard, Shelf, StatePage, StatusBadge, Tabs, TierCard } from '../../components/ui';
 
 export default function PublicProfilePage() {
   const { username } = useParams();
@@ -16,6 +16,27 @@ export default function PublicProfilePage() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState('posts');
   const [content, setContent] = useState({ posts: [], tiers: [], items: [] });
+  const roleLabel = (role) => t(
+    role === 'admin' ? 'ux.roleAdmin'
+      : role === 'moderator' ? 'ux.roleModerator'
+        : role === 'creator' ? 'ux.roleCreator'
+          : 'ux.roleUser',
+  );
+  const typeLabel = (value) => t(
+    value === 'commission' ? 'items.commission'
+      : value === 'skin' ? 'items.skin'
+        : value === 'tip' ? 'items.tipType'
+          : 'items.other',
+  );
+  const buyTo = (item) => {
+    const snapshot = new URLSearchParams({
+      name: item.itemName || '',
+      price: item.price == null ? '' : String(item.price),
+      type: item.itemType || '',
+      creatorId: item.creatorId == null ? '' : String(item.creatorId),
+    });
+    return `/checkout/${item.id}?${snapshot.toString()}`;
+  };
 
   useEffect(() => {
     let active = true;
@@ -64,16 +85,19 @@ export default function PublicProfilePage() {
           <div>
             <PageHeader
               eyebrow={t('ux.fromCreator')}
-              title={profile?.displayName || profile?.username || ''}
-              description={`@${profile?.username || ''} · ${profile?.role || ''}`}
+              title={<LimitedText>{profile?.displayName || profile?.username || ''}</LimitedText>}
+              description={<span className="wrap-anywhere">{`@${profile?.username || ''} · ${roleLabel(profile?.role)}`}</span>}
             />
           </div>
         </div>
-        <StatusBadge tone="success">{profile?.role}</StatusBadge>
+        <div className="status-line">
+          <StatusBadge tone="success">{roleLabel(profile?.role)}</StatusBadge>
+          {profile?.profileSkin && <StatusBadge tone="info">{t('skins.current')}: <LimitedText title={typeof profile.profileSkin === 'string' ? profile.profileSkin : undefined}>{profile.profileSkin}</LimitedText></StatusBadge>}
+        </div>
       </section>
       <section className="card">
         <p className="eyebrow">{t('ux.about')}</p>
-        <p>{profile?.bio || t('common.empty')}</p>
+        <p className="wrap-anywhere">{profile?.bio || t('common.empty')}</p>
         <div className="stat-row">
           <span><strong>{content.posts.length}</strong> {t('links.posts')}</span>
           <span><strong>{content.tiers.length}</strong> {t('links.tiers')}</span>
@@ -91,8 +115,11 @@ export default function PublicProfilePage() {
         ]}
       />
       {tab === 'posts' && (
-        <Shelf title={t('ux.latestPost')}>
-          <div className="feed-list">
+        <Shelf
+          title={t('ux.latestPost')}
+          actions={content.posts.length ? <Link className="link" to={`/posts?authorId=${profile.id}`}>{t('common.view')}</Link> : null}
+        >
+          <div className="feed-list feed-card">
             {content.posts.length ? content.posts.map((post) => (
               <PostCard
                 key={post.id}
@@ -107,12 +134,15 @@ export default function PublicProfilePage() {
         </Shelf>
       )}
       {tab === 'tiers' && (
-        <Shelf title={t('tiers.browseTitle')}>
+        <Shelf
+          title={t('tiers.browseTitle')}
+          actions={<Link className="link" to={`/tiers?creatorId=${profile.id}`}>{t('common.view')}</Link>}
+        >
           <div className="tier-grid">
             {content.tiers.length ? content.tiers.map((tier) => (
               <TierCard
                 key={tier.id}
-                tier={tier}
+                tier={{ ...tier, tierName: <LimitedText>{tier.tierName}</LimitedText>, benefits: <span className="wrap-anywhere">{tier.benefits}</span> }}
                 cycleLabel={t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}
                 benefitsLabel={t('tiers.benefits')}
                 accessLabel={t('tiers.noAccess')}
@@ -121,27 +151,36 @@ export default function PublicProfilePage() {
                 currencies={['MYR']}
                 currency="MYR"
                 onCurrencyChange={() => {}}
-                subscribeLabel={t('tiers.subscribe')}
-                onSubscribe={() => {}}
-                canSubscribe={false}
-              />
+                  subscribeLabel={t('tiers.subscribe')}
+                  onSubscribe={() => {}}
+                  canSubscribe={false}
+                  tipTo={`/tips?creatorId=${profile.id}`}
+                  tipLabel={t('links.tips')}
+                  hideCurrency
+                />
             )) : <p className="muted">{t('common.empty')}</p>}
           </div>
         </Shelf>
       )}
       {tab === 'items' && (
-        <Shelf title={t('items.title')}>
+        <Shelf
+          title={t('items.title')}
+          actions={<Link className="link" to={`/items?creatorId=${profile.id}`}>{t('common.view')}</Link>}
+        >
           <div className="item-grid">
             {content.items.length ? content.items.map((item) => (
               <ItemCard
                 key={item.id}
-                item={item}
-                badge={item.itemType}
+                item={{ ...item, itemName: <LimitedText>{item.itemName}</LimitedText>, description: <span className="wrap-anywhere">{item.description}</span> }}
+                badge={typeLabel(item.itemType)}
                 creatorLabel={t('ux.fromCreator')}
                 priceLabel={t('common.amount')}
                 buyLabel={t('items.buy')}
-                buyTo={`/checkout/${item.id}`}
+                buyTo={buyTo(item)}
                 canBuy={Boolean(user) && user.accountStatus === 'active'}
+                typeLabel={typeLabel(item.itemType)}
+                freeLabel={t('items.free')}
+                artIcon={typeLabel(item.itemType).charAt(0).toUpperCase()}
               />
             )) : <p className="muted">{t('common.empty')}</p>}
           </div>

@@ -15,8 +15,8 @@ export default function Field({ label, error, help, as: Tag = 'input', ...props 
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={describedBy}
       />
-      {help && <small className="muted" id={helpId}>{help}</small>}
-      {error && <small className="err" id={errorId} role="alert">{error}</small>}
+      {help && <small className="muted wrap-anywhere" id={helpId}>{help}</small>}
+      {error && <small className="err wrap-anywhere" id={errorId} role="alert">{error}</small>}
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { feed } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { PageHeader, PostCard, StatusBadge, Tabs } from '../../components/ui';
+import { LimitedText, PageHeader, PostCard, StatusBadge, Tabs } from '../../components/ui';
 
 const LIMIT = 20;
 
@@ -60,9 +61,15 @@ export default function FeedPage() {
           />
         )}
       />
+      <div className="card signin-prompt">
+        <span>{user ? t('ux.composer') : t('ux.signInToPost')}</span>
+        {user
+          ? <Link className="btn" to="/posts">{t('posts.create')}</Link>
+          : <Link className="btn" to="/login">{t('nav.login')}</Link>}
+      </div>
       <PageState loading={loading} error={error} empty={!items.length} emptyText={t('feed.empty')} onRetry={load}>
         <>
-          <div className="feed-list">
+          <div className="feed-list feed-card">
             {items.map((item, index) => (
               item.type === 'post' ? (
                 <PostCard
@@ -70,15 +77,18 @@ export default function FeedPage() {
                   post={item.post || {}}
                   badge={t('feed.postLabel')}
                   authorLabel={t('posts.author')}
-                  mediaLabel={t('posts.mediaUrl')}
+                  mediaLabel={<LimitedText title={item.post?.mediaUrl}>{t('posts.mediaUrl')}</LimitedText>}
                   viewLabel={t('ux.viewPost')}
                   detailTo={`/posts/${item.post?.id}`}
                 />
               ) : (
-                <article className="card" key={`ad-${item.ad?.id || index}`}>
-                  <StatusBadge tone="info">{t('feed.adLabel')}</StatusBadge>
-                  <h2>{item.ad?.adTitle}</h2>
-                  {item.ad?.adContent && <p className="muted">{item.ad.adContent}</p>}
+                <article className="card sponsor-card" key={`ad-${item.ad?.id || index}`}>
+                  <div className="status-line">
+                    <StatusBadge tone="info">{t('feed.adLabel')}</StatusBadge>
+                    <StatusBadge tone="success">{t('ux.statusActive')}</StatusBadge>
+                  </div>
+                  <h2><LimitedText>{item.ad?.adTitle}</LimitedText></h2>
+                  {item.ad?.adContent && <p className="muted clamp-two wrap-anywhere" title={typeof item.ad.adContent === 'string' ? item.ad.adContent : undefined}>{item.ad.adContent}</p>}
                 </article>
               )
             ))}

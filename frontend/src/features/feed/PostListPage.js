@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { posts } from '../../api/modules';
@@ -142,6 +142,12 @@ export default function PostListPage() {
       />
       {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
       {rowError && <InlineAlert tone="error">{rowError}</InlineAlert>}
+      {!user && (
+        <div className="card signin-prompt">
+          <span>{t('ux.signInToPost')}</span>
+          <Link className="btn" to="/login">{t('nav.login')}</Link>
+        </div>
+      )}
       {canWrite && (
         <form className="card composer-card" onSubmit={create}>
           <div className="shelf-head">
@@ -164,7 +170,7 @@ export default function PostListPage() {
       <Shelf title={t('posts.title')}>
         <PageState loading={loading} error={error} empty={!rows.length} emptyText={t('posts.empty')} onRetry={load}>
           <>
-            <div className="feed-list">
+            <div className="feed-list feed-card">
               {rows.map((row) => (
                 <PostCard
                   key={row.id}

@@ -83,7 +83,7 @@ export default function Layout() {
               <div className="nav-group" key={group.label}>
                 <span className="nav-label">{group.label}</span>
                 {group.links.map(([to, label]) => (
-                  <NavLink key={to} to={to} className={activeClass} onClick={closeMenu}>{label}</NavLink>
+                  <NavLink key={to} to={to} end={to === '/'} className={activeClass} onClick={closeMenu}>{label}</NavLink>
                 ))}
               </div>
             ))}

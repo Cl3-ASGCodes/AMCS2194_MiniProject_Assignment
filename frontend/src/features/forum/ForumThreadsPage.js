@@ -8,12 +8,13 @@ import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
+import { ChipFilter, formatDate, InlineAlert, LimitedText, PageHeader, StatusBadge } from '../../components/ui';
 
 const LIMIT = 20;
 const EMPTY_THREAD = { categoryId: '', title: '', threadBody: '' };
 
 export default function ForumThreadsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryId = searchParams.get('category_id') || '';
@@ -159,23 +160,31 @@ export default function ForumThreadsPage() {
   const categoryOptions = categories.map((category) => (
     <option key={category.id} value={category.id}>{category.categoryName}</option>
   ));
+  const categoryChips = [
+    { value: 'all', label: t('forum.allCategories') },
+    ...categories.map((category) => ({ value: String(category.id), label: <LimitedText>{category.categoryName}</LimitedText> })),
+  ];
 
   return (
     <>
-      <div className="card">
-        <h1>{t('forum.threadTitle')}</h1>
+      <PageHeader eyebrow={t('ux.community')} title={t('forum.threadTitle')} />
+      <section className="card">
         <form onSubmit={applyFilters}>
-          <Field as="select" label={t('forum.category')} value={filters.categoryId} onChange={(e) => setFilters({ ...filters, categoryId: e.target.value })}>
-            <option value="">{t('forum.allCategories')}</option>
-            {categoryOptions}
-          </Field>
+          <ChipFilter
+            label={t('forum.category')}
+            options={categoryChips}
+            value={filters.categoryId || 'all'}
+            onChange={(value) => setFilters({ ...filters, categoryId: value === 'all' ? '' : value })}
+          />
           <Field label={t('forum.search')} value={filters.q} maxLength={200} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
-          <button type="submit" disabled={loading}>{t('common.apply')}</button>
-          <button type="button" className="ghost" disabled={loading} onClick={resetFilters}>{t('common.reset')}</button>
+          <div className="actions">
+            <button type="submit" disabled={loading}>{t('common.apply')}</button>
+            <button type="button" className="ghost" disabled={loading} onClick={resetFilters}>{t('common.reset')}</button>
+          </div>
         </form>
-        {categoryError && <p className="err">{categoryError}</p>}
-      </div>
-      {msg && <p className="ok">{msg}</p>}
+        {categoryError && <InlineAlert tone="error">{categoryError}</InlineAlert>}
+      </section>
+      {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
       {canWrite && (
         <form className="card" onSubmit={create}>
           <h2>{t('forum.createThread')}</h2>
@@ -185,50 +194,57 @@ export default function ForumThreadsPage() {
           </Field>
           <Field label={t('forum.titleField')} value={form.title} maxLength={255} onChange={(e) => setForm({ ...form, title: e.target.value })} error={errors.title} required />
           <Field as="textarea" rows={5} label={t('forum.body')} value={form.threadBody} onChange={(e) => setForm({ ...form, threadBody: e.target.value })} error={errors.threadBody} required />
-          {formError && <p className="err">{formError}</p>}
+          {formError && <InlineAlert tone="error">{formError}</InlineAlert>}
           <button disabled={busy}>{busy ? t('common.saving') : t('forum.createThread')}</button>
         </form>
       )}
-      <div className="card">
+      <section className="card">
         <PageState loading={loading} error={error} empty={!rows.length} emptyText={t('forum.emptyThreads')} onRetry={load}>
           <>
-            <ul className="list">
-              {rows.map((row) => (
-                <li key={row.id}>
-                  <div>
-                    <Link to={`/forum/threads/${row.id}`}>{row.title}</Link>
-                    <span className="muted"> {categories.find((category) => category.id === row.categoryId)?.categoryName || row.categoryId}</span>
-                  </div>
-                  {canManage(row) && (
-                    <div className="actions">
-                      {editing === row.id ? (
-                        <form onSubmit={saveEdit}>
-                          <Field as="select" label={t('forum.category')} value={edit.categoryId} onChange={(e) => setEdit({ ...edit, categoryId: e.target.value })} error={editErrors.categoryId} required>
-                            <option value="">{t('forum.category')}</option>
-                            {categoryOptions}
-                          </Field>
-                          <Field label={t('forum.titleField')} value={edit.title} maxLength={255} onChange={(e) => setEdit({ ...edit, title: e.target.value })} error={editErrors.title} required />
-                          <Field as="textarea" rows={5} label={t('forum.body')} value={edit.threadBody} onChange={(e) => setEdit({ ...edit, threadBody: e.target.value })} error={editErrors.threadBody} required />
-                          {editError && <p className="err">{editError}</p>}
-                          <button disabled={busy}>{busy ? t('common.saving') : t('common.save')}</button>
-                          <button type="button" className="ghost" disabled={busy} onClick={() => setEditing(null)}>{t('common.cancel')}</button>
-                        </form>
-                      ) : (
-                        <>
-                          <button type="button" className="ghost" onClick={() => startEdit(row)}>{t('common.edit')}</button>
-                          <ConfirmButton onClick={() => remove(row.id)} message={t('forum.confirmDelete')} disabled={busy}>{t('common.delete')}</ConfirmButton>
-                        </>
-                      )}
+            <div className="quick-grid">
+                {rows.map((row) => {
+                  const date = formatDate(row.createdAt, i18n.language);
+                  const preview = String(row.threadBody).replace(/<[^>]*>/g, ' ');
+                  return (
+                    <article className="thread-card" key={row.id}>
+                      <h3><Link to={`/forum/threads/${row.id}`}><LimitedText>{row.title}</LimitedText></Link></h3>
+                      {row.threadBody && <p className="clamp-two wrap-anywhere" title={typeof preview === 'string' ? preview : undefined}>{preview}</p>}
+                    <div className="thread-meta">
+                      <span>{t('forum.category')}: {categories.find((category) => String(category.id) === String(row.categoryId))?.categoryName || row.categoryId}</span>
+                      {date && <span>{date}</span>}
+                      <Link to={`/forum/threads/${row.id}`}><StatusBadge tone="info">{t('ux.openThread')}</StatusBadge></Link>
                     </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+                    {canManage(row) && (
+                      <div className="actions">
+                        {editing === row.id ? (
+                          <form onSubmit={saveEdit}>
+                            <Field as="select" label={t('forum.category')} value={edit.categoryId} onChange={(e) => setEdit({ ...edit, categoryId: e.target.value })} error={editErrors.categoryId} required>
+                              <option value="">{t('forum.category')}</option>
+                              {categoryOptions}
+                            </Field>
+                            <Field label={t('forum.titleField')} value={edit.title} maxLength={255} onChange={(e) => setEdit({ ...edit, title: e.target.value })} error={editErrors.title} required />
+                            <Field as="textarea" rows={5} label={t('forum.body')} value={edit.threadBody} onChange={(e) => setEdit({ ...edit, threadBody: e.target.value })} error={editErrors.threadBody} required />
+                            {editError && <InlineAlert tone="error">{editError}</InlineAlert>}
+                            <button disabled={busy}>{busy ? t('common.saving') : t('common.save')}</button>
+                            <button type="button" className="ghost" disabled={busy} onClick={() => setEditing(null)}>{t('common.cancel')}</button>
+                          </form>
+                        ) : (
+                          <>
+                            <button type="button" className="ghost" onClick={() => startEdit(row)}>{t('common.edit')}</button>
+                            <ConfirmButton onClick={() => remove(row.id)} message={t('forum.confirmDelete')} disabled={busy}>{t('common.delete')}</ConfirmButton>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
             <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
           </>
         </PageState>
-        {rowError && <p className="err">{rowError}</p>}
-      </div>
+        {rowError && <InlineAlert tone="error">{rowError}</InlineAlert>}
+      </section>
     </>
   );
 }

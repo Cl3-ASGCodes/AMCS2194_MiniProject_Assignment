@@ -7,7 +7,7 @@ export default function PageState({ loading, error, empty, onRetry, emptyText, c
     return (
       <div className="state-block" role="status">
         <span className="spinner" aria-hidden="true" />
-        <p className="muted">{t('common.loading')}</p>
+        <p className="muted wrap-anywhere">{t('common.loading')}</p>
       </div>
     );
   }
@@ -23,7 +23,7 @@ export default function PageState({ loading, error, empty, onRetry, emptyText, c
     return (
       <div className="state-block">
         <div className="empty-art" aria-hidden="true">ACG</div>
-        <p className="muted">{emptyText || t('common.empty')}</p>
+        <p className="muted wrap-anywhere">{emptyText || t('common.empty')}</p>
       </div>
     );
   }

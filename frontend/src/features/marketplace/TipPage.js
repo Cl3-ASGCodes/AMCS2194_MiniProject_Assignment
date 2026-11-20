@@ -4,7 +4,7 @@ import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { tips } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
-import { Avatar, InlineAlert, PageHeader, ReceiptCard } from '../../components/ui';
+import { Avatar, InlineAlert, Money, PageHeader, ReceiptCard } from '../../components/ui';
 
 const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 const PRESETS = [5, 10, 25, 50];
@@ -37,10 +37,16 @@ export default function TipPage() {
         },
         { failPayment: form.failPayment },
       );
-      const charge = data.data?.charge || {};
+      const charge = data.data?.charge || null;
       const tip = data.data?.tip || {};
-      const status = tip.paymentStatus || charge.status || '';
-      setResult({ ref: charge.ref || '', amount: charge.amountCharged, status });
+      const status = tip.paymentStatus || charge?.status || '';
+      setResult({
+        ref: charge?.ref || '',
+        amount: charge?.amountCharged,
+        status,
+        charge,
+        currency: form.currency,
+      });
       if (status === 'paid') setMsg(t('tips.success'));
       else setError(`${t('tips.failed')} ${t('tips.failedText')}`);
     } catch (err) {
@@ -72,6 +78,7 @@ export default function TipPage() {
           <Avatar name={form.creatorId || '?'} size="large" />
           <h2>{t('ux.supportTitle')}</h2>
           <p className="muted">{t('ux.supportNote')}</p>
+          <p className="fee-note"><strong>{t('ux.creatorFeeTitle')}</strong> {t('ux.creatorFeeText')}</p>
         </section>
         <form className="card" onSubmit={send}>
           <p className="eyebrow">{t('ux.chooseAmount')}</p>
@@ -99,7 +106,7 @@ export default function TipPage() {
               <input type="checkbox" checked={form.failPayment} onChange={(e) => setForm({ ...form, failPayment: e.target.checked })} /> {t('tips.forceFail')}
             </label>
           )}
-          {!canAct && <InlineAlert tone="warning">{t('unauthorized.text')}</InlineAlert>}
+          {!canAct && <InlineAlert tone="warning">{t('ux.signInToSupport')}</InlineAlert>}
           {error && <InlineAlert tone="error">{error}</InlineAlert>}
           {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
           {canAct && <button type="submit" className="block" disabled={busy}>{busy ? t('common.saving') : t('tips.send')}</button>}
@@ -107,12 +114,14 @@ export default function TipPage() {
       </div>
       {result && (
         <ReceiptCard
-          title={t('tips.success')}
+          title={result.status === 'paid' ? t('tips.success') : t('tips.failed')}
           tone={result.status === 'paid' ? 'success' : 'error'}
+          status={statusLabel(result.status)}
+          charge={result.charge}
           rows={[
-            { label: t('common.status'), value: statusLabel(result.status) },
             { label: t('tips.ref'), value: result.ref || t('common.empty') },
-            { label: t('common.amount'), value: result.amount },
+            { label: t('ux.selectedCurrency'), value: result.currency },
+            ...(result.charge ? [] : [{ label: t('checkout.amountCharged'), value: <Money value={result.amount} currency={result.currency} /> }]),
           ]}
         />
       )}

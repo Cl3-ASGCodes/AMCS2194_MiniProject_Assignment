@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { items } from '../../api/modules';
@@ -6,18 +7,19 @@ import { useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { ItemCard, PageHeader } from '../../components/ui';
+import { ChipFilter, ItemCard, PageHeader } from '../../components/ui';
 
 export default function ItemBrowsePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const [creatorId, setCreatorId] = useState('');
-  const [itemType, setItemType] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [creatorId, setCreatorId] = useState(searchParams.get('creatorId') || '');
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const itemType = searchParams.get('type') || '';
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -50,6 +52,41 @@ export default function ItemBrowsePage() {
     return value;
   };
 
+  const typeOptions = [
+    { value: '', label: t('items.allTypes') },
+    { value: 'commission', label: t('items.commission') },
+    { value: 'skin', label: t('items.skin') },
+    { value: 'tip', label: t('items.tipType') },
+    { value: 'other', label: t('items.other') },
+  ];
+
+  const changeCreator = (value) => {
+    setCreatorId(value);
+    setPage(1);
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set('creatorId', value);
+    else next.delete('creatorId');
+    setSearchParams(next, { replace: true });
+  };
+
+  const changeType = (value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set('type', value);
+    else next.delete('type');
+    setSearchParams(next);
+    setPage(1);
+  };
+
+  const buyTo = (item) => {
+    const snapshot = new URLSearchParams({
+      name: item.itemName || '',
+      price: item.price == null ? '' : String(item.price),
+      type: item.itemType || '',
+      creatorId: item.creatorId == null ? '' : String(item.creatorId),
+    });
+    return `/checkout/${item.id}?${snapshot.toString()}`;
+  };
+
   return (
     <>
       <PageHeader
@@ -59,15 +96,9 @@ export default function ItemBrowsePage() {
       />
       <section className="card">
         <div className="filter-grid">
-          <Field label={t('items.creatorId')} type="number" value={creatorId} onChange={(e) => { setCreatorId(e.target.value); setPage(1); }} />
-          <Field as="select" label={t('items.filterType')} value={itemType} onChange={(e) => { setItemType(e.target.value); setPage(1); }}>
-            <option value="">{t('items.allTypes')}</option>
-            <option value="commission">{t('items.commission')}</option>
-            <option value="skin">{t('items.skin')}</option>
-            <option value="tip">{t('items.tipType')}</option>
-            <option value="other">{t('items.other')}</option>
-          </Field>
+          <Field label={t('items.creatorId')} type="number" value={creatorId} onChange={(e) => changeCreator(e.target.value)} />
         </div>
+        <ChipFilter options={typeOptions} value={itemType} onChange={changeType} label={t('items.filterType')} />
       </section>
       <PageState loading={loading} error={loadError} empty={!rows.length} onRetry={load}>
         <>
@@ -80,8 +111,11 @@ export default function ItemBrowsePage() {
                 creatorLabel={t('ux.fromCreator')}
                 priceLabel={t('common.amount')}
                 buyLabel={t('items.buy')}
-                buyTo={`/checkout/${item.id}`}
+                buyTo={buyTo(item)}
                 canBuy={canBuy}
+                typeLabel={typeLabel(item.itemType)}
+                 freeLabel={t('items.free')}
+                artIcon={typeLabel(item.itemType).charAt(0).toUpperCase()}
               />
             ))}
           </div>

@@ -36,6 +36,12 @@ export default {
       notFoundTitle: 'Page not found', notFoundText: 'The page you were looking for is not part of this build.',
       goHome: 'Back to home', statusPaid: 'Paid', statusFailed: 'Failed', statusPending: 'Pending',
       statusActive: 'Active', statusInactive: 'Inactive',
+      roleUser: 'Member', roleCreator: 'Creator', roleModerator: 'Moderator', roleAdmin: 'Admin',
+      quickActions: 'Quick actions', openThread: 'Open thread',
+      creatorFeeTitle: 'Clear creator economics', creatorFeeText: 'The platform fee and payment route are shown before you pay. The base price stays in MYR.',
+      baseMYR: 'Base amount (MYR)', platformFee: 'Platform fee', paymentRoute: 'Payment route',
+      paymentBreakdown: 'Payment breakdown', selectedCurrency: 'Pay in',
+      signInToPost: 'Sign in to post', signInToSubscribe: 'Sign in to subscribe', signInToSupport: 'Sign in to support creators',
     },
     unauthorized: {
       title: 'Not available', text: 'Your current account cannot open this page.',
@@ -58,7 +64,7 @@ export default {
       title: 'Marketplace', manageTitle: 'Manage items', itemName: 'Item name', description: 'Description', price: 'Price (MYR base)',
       itemType: 'Item type', mediaUrl: 'Media URL', creatorId: 'Creator ID', create: 'Create item', edit: 'Edit item', delete: 'Delete item',
       commission: 'Commission', skin: 'Skin', tipType: 'Tip', other: 'Other', created: 'Item created', updated: 'Item updated',
-      deleted: 'Item deleted', buy: 'Buy', filterType: 'Type', allTypes: 'All types',
+      deleted: 'Item deleted', buy: 'Buy', filterType: 'Type', allTypes: 'All types', free: 'Free',
     },
     checkout: {
       title: 'Checkout', item: 'Item', currency: 'Currency', country: 'Country (2 letters)', pay: 'Pay now', success: 'Purchase complete',
@@ -79,7 +85,7 @@ export default {
     skins: {
       title: 'Profile skins', current: 'Current skin', none: 'Default skin', apply: 'Apply skin', applied: 'Skin applied',
       reset: 'Reset skin', resetDone: 'Skin reset to default', notOwned: 'You must buy this skin before applying it.',
-      buySkin: 'Find skins', empty: 'No skins available',
+      buySkin: 'Find skins', empty: 'No skins available', owned: 'Owned', unowned: 'Not owned', preview: 'Preview',
     },
     posts: {
       title: 'Posts', detailTitle: 'Post', postContent: 'Post content', mediaUrl: 'Media URL', contentId: 'Content ID',
@@ -151,6 +157,12 @@ export default {
       notFoundTitle: 'Halaman tidak dijumpai', notFoundText: 'Halaman yang dicari tidak tersedia dalam binaan ini.',
       goHome: 'Kembali ke utama', statusPaid: 'Berbayar', statusFailed: 'Gagal', statusPending: 'Menunggu',
       statusActive: 'Aktif', statusInactive: 'Tidak aktif',
+      roleUser: 'Ahli', roleCreator: 'Pencipta', roleModerator: 'Penyederhana', roleAdmin: 'Pentadbir',
+      quickActions: 'Tindakan pantas', openThread: 'Buka topik',
+      creatorFeeTitle: 'Ekonomi pencipta yang jelas', creatorFeeText: 'Yuran platform dan laluan pembayaran dipaparkan sebelum anda membayar. Harga asas kekal dalam MYR.',
+      baseMYR: 'Jumlah asas (MYR)', platformFee: 'Yuran platform', paymentRoute: 'Laluan pembayaran',
+      paymentBreakdown: 'Butiran pembayaran', selectedCurrency: 'Bayar dalam',
+      signInToPost: 'Log masuk untuk menyiarkan', signInToSubscribe: 'Log masuk untuk melanggan', signInToSupport: 'Log masuk untuk menyokong pencipta',
     },
     unauthorized: {
       title: 'Tidak tersedia', text: 'Akaun semasa anda tidak boleh membuka halaman ini.',
@@ -173,7 +185,7 @@ export default {
       title: 'Pasaran', manageTitle: 'Urus item', itemName: 'Nama item', description: 'Penerangan', price: 'Harga (asio MYR)',
       itemType: 'Jenis item', mediaUrl: 'URL media', creatorId: 'ID pencipta', create: 'Cipta item', edit: 'Sunting item', delete: 'Padam item',
       commission: 'Komisen', skin: 'Kulit', tipType: 'Tip', other: 'Lain', created: 'Item dicipta', updated: 'Item dikemas kini',
-      deleted: 'Item dipadam', buy: 'Beli', filterType: 'Jenis', allTypes: 'Semua jenis',
+      deleted: 'Item dipadam', buy: 'Beli', filterType: 'Jenis', allTypes: 'Semua jenis', free: 'Percuma',
     },
     checkout: {
       title: 'Pembayaran', item: 'Item', currency: 'Mata wang', country: 'Negara (2 huruf)', pay: 'Bayar sekarang', success: 'Pembelian selesai',
@@ -194,7 +206,7 @@ export default {
     skins: {
       title: 'Kulit profil', current: 'Kulit semasa', none: 'Kulit lalai', apply: 'Guna kulit', applied: 'Kulit digunakan',
       reset: 'Tetap semula kulit', resetDone: 'Kulit ditetapkan semula', notOwned: 'Anda mesti membeli kulit ini sebelum menggunakannya.',
-      buySkin: 'Cari kulit', empty: 'Tiada kulit tersedia',
+      buySkin: 'Cari kulit', empty: 'Tiada kulit tersedia', owned: 'Dimiliki', unowned: 'Tidak dimiliki', preview: 'Pratonton',
     },
     posts: {
       title: 'Siaran', detailTitle: 'Siaran', postContent: 'Kandungan siaran', mediaUrl: 'URL media', contentId: 'ID kandungan',
@@ -266,6 +278,12 @@ export default {
       notFoundTitle: '页面不存在', notFoundText: '你要找的页面不属于当前版本。',
       goHome: '返回首页', statusPaid: '已支付', statusFailed: '失败', statusPending: '待处理',
       statusActive: '有效', statusInactive: '无效',
+      roleUser: '会员', roleCreator: '创作者', roleModerator: '版主', roleAdmin: '管理员',
+      quickActions: '快捷操作', openThread: '打开主题',
+      creatorFeeTitle: '创作者收益透明', creatorFeeText: '付款前会显示平台费用和支付路径，基础价格始终以 MYR 计。',
+      baseMYR: '基础金额（MYR）', platformFee: '平台费用', paymentRoute: '支付路径',
+      paymentBreakdown: '支付明细', selectedCurrency: '支付币种',
+      signInToPost: '登录后发布', signInToSubscribe: '登录后订阅', signInToSupport: '登录后支持创作者',
     },
     unauthorized: {
       title: '不可用', text: '当前账号无法打开此页面。',
@@ -288,7 +306,7 @@ export default {
       title: '市场', manageTitle: '管理商品', itemName: '商品名称', description: '描述', price: '价格（MYR 基数）',
       itemType: '商品类型', mediaUrl: '媒体地址', creatorId: '创作者 ID', create: '创建商品', edit: '编辑商品', delete: '删除商品',
       commission: '委托', skin: '皮肤', tipType: '打赏', other: '其他', created: '商品已创建', updated: '商品已更新',
-      deleted: '商品已删除', buy: '购买', filterType: '类型', allTypes: '全部类型',
+      deleted: '商品已删除', buy: '购买', filterType: '类型', allTypes: '全部类型', free: '免费',
     },
     checkout: {
       title: '结算', item: '商品', currency: '货币', country: '国家（2 字母）', pay: '立即支付', success: '购买完成',
@@ -309,7 +327,7 @@ export default {
     skins: {
       title: '个人皮肤', current: '当前皮肤', none: '默认皮肤', apply: '应用皮肤', applied: '皮肤已应用',
       reset: '重置皮肤', resetDone: '皮肤已重置', notOwned: '必须先购买该皮肤才能使用。',
-      buySkin: '寻找皮肤', empty: '暂无皮肤',
+      buySkin: '寻找皮肤', empty: '暂无皮肤', owned: '已拥有', unowned: '未拥有', preview: '预览',
     },
     posts: {
       title: '动态', detailTitle: '动态详情', postContent: '动态内容', mediaUrl: '媒体地址', contentId: '内容 ID',
@@ -381,6 +399,12 @@ export default {
       notFoundTitle: 'ページが見つかりません', notFoundText: 'お探しのページはこのビルドに含まれていません。',
       goHome: 'ホームへ戻る', statusPaid: '支払い済み', statusFailed: '失敗', statusPending: '保留中',
       statusActive: '有効', statusInactive: '無効',
+      roleUser: 'メンバー', roleCreator: 'クリエイター', roleModerator: 'モデレーター', roleAdmin: '管理者',
+      quickActions: 'クイック操作', openThread: 'スレッドを開く',
+      creatorFeeTitle: 'クリエイター報酬を明確に', creatorFeeText: '支払い前にプラットフォーム手数料と決済ルートを表示します。基準価格は MYR のままです。',
+      baseMYR: '基準金額（MYR）', platformFee: 'プラットフォーム手数料', paymentRoute: '決済ルート',
+      paymentBreakdown: '決済内訳', selectedCurrency: '支払通貨',
+      signInToPost: 'ログインして投稿', signInToSubscribe: 'ログインして購読', signInToSupport: 'ログインしてクリエイターを応援',
     },
     unauthorized: {
       title: '利用できません', text: '現在のアカウントではこのページを開けません。',
@@ -403,7 +427,7 @@ export default {
       title: 'マーケット', manageTitle: '商品管理', itemName: '商品名', description: '説明', price: '価格（MYR 基準）',
       itemType: '商品種別', mediaUrl: 'メディア URL', creatorId: 'クリエイター ID', create: '商品作成', edit: '商品編集', delete: '商品削除',
       commission: '依頼', skin: 'スキン', tipType: 'チップ', other: 'その他', created: '商品を作成しました', updated: '商品を更新しました',
-      deleted: '商品を削除しました', buy: '購入', filterType: '種別', allTypes: 'すべて',
+      deleted: '商品を削除しました', buy: '購入', filterType: '種別', allTypes: 'すべて', free: '無料',
     },
     checkout: {
       title: '購入', item: '商品', currency: '通貨', country: '国（2 文字）', pay: '支払う', success: '購入完了',
@@ -424,7 +448,7 @@ export default {
     skins: {
       title: 'プロフィールスキン', current: '現在のスキン', none: 'デフォルト', apply: 'スキンを適用', applied: 'スキンを適用しました',
       reset: 'スキンをリセット', resetDone: 'デフォルトに戻しました', notOwned: '適用前にこのスキンを購入してください。',
-      buySkin: 'スキンを探す', empty: 'スキンはありません',
+      buySkin: 'スキンを探す', empty: 'スキンはありません', owned: '所持済み', unowned: '未所持', preview: 'プレビュー',
     },
     posts: {
       title: '投稿', detailTitle: '投稿詳細', postContent: '投稿内容', mediaUrl: 'メディア URL', contentId: 'コンテンツ ID',

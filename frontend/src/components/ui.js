@@ -1,16 +1,100 @@
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import Field from './Field';
+
+export const formatMoney = (value, currency = 'MYR', language = 'en') => {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return String(value ?? '');
+  try {
+    return new Intl.NumberFormat(language, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: currency === 'JPY' ? 0 : 2,
+    }).format(amount);
+  } catch {
+    return `${amount.toFixed(currency === 'JPY' ? 0 : 2)} ${currency}`;
+  }
+};
+
+export const formatDate = (value, language = 'en') => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+};
+
+export function LimitedText({ as: Tag = 'span', children, className = '', title, ...props }) {
+  if (typeof children !== 'string' && typeof children !== 'number') {
+    return <Tag className={className} title={title} {...props}>{children}</Tag>;
+  }
+  const text = String(children);
+  return <Tag className={`truncate ${className}`.trim()} title={title ?? text} {...props}>{text}</Tag>;
+}
+
+export function Money({ value, currency = 'MYR' }) {
+  const { i18n } = useTranslation();
+  return <>{formatMoney(value, currency, i18n.language)}</>;
+}
+
+export function FeeBreakdown({ charge, compact = false }) {
+  const { t } = useTranslation();
+  if (!charge) return null;
+  return (
+    <div className="fee-breakdown">
+      {!compact && <h3>{t('ux.paymentBreakdown')}</h3>}
+      <div className="payment-summary">
+        <div className="summary-row"><span>{t('ux.baseMYR')}</span><strong><Money value={charge.amountBaseMYR} currency="MYR" /></strong></div>
+        <div className="summary-row"><span>{t('ux.platformFee')}</span><strong><Money value={charge.platformFeeMYR} currency="MYR" /></strong></div>
+        {charge.route && <div className="summary-row"><span>{t('ux.paymentRoute')}</span><strong className="route-pill" title={charge.route}>{charge.route}</strong></div>}
+        <div className="summary-row"><span>{t('checkout.amountCharged')}</span><strong><Money value={charge.amountCharged} currency={charge.currency || 'MYR'} /></strong></div>
+      </div>
+    </div>
+  );
+}
 
 export function PageHeader({ eyebrow, title, description, actions }) {
   return (
     <header className="page-header">
       <div>
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1>{title}</h1>
-        {description && <p className="muted page-description">{description}</p>}
+        {eyebrow && <p className="eyebrow wrap-anywhere">{eyebrow}</p>}
+        <LimitedText as="h1">{title}</LimitedText>
+        {description && <p className="muted page-description wrap-anywhere">{description}</p>}
       </div>
       {actions && <div className="actions">{actions}</div>}
     </header>
+  );
+}
+
+export function Hero({ eyebrow, title, description, actions, children }) {
+  return (
+    <section className="hero">
+      {eyebrow && <p className="eyebrow wrap-anywhere">{eyebrow}</p>}
+      <LimitedText as="h1">{title}</LimitedText>
+      {description && <p className="wrap-anywhere">{description}</p>}
+      {(actions || children) && <div className="hero-actions">{actions}{children}</div>}
+    </section>
+  );
+}
+
+export function ChipFilter({ options, value, onChange, label }) {
+  return (
+    <div className="chip-row" role="group" aria-label={label}>
+      {options.map((option) => {
+        const optionValue = typeof option === 'string' ? option : option.value;
+        const optionLabel = typeof option === 'string' ? option : option.label;
+        return (
+          <button
+            key={optionValue}
+            type="button"
+            className={value === optionValue ? 'chip active' : 'chip'}
+            aria-pressed={value === optionValue}
+            onClick={() => onChange(optionValue)}
+          >
+            <LimitedText>{optionLabel}</LimitedText>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -19,8 +103,8 @@ export function Shelf({ title, description, actions, children }) {
     <section className="shelf">
       <div className="shelf-head">
         <div>
-          {title && <h2>{title}</h2>}
-          {description && <p className="muted">{description}</p>}
+          {title && <LimitedText as="h2">{title}</LimitedText>}
+          {description && <p className="muted wrap-anywhere">{description}</p>}
         </div>
         {actions && <div className="actions">{actions}</div>}
       </div>
@@ -41,7 +125,7 @@ export function Tabs({ tabs, value, onChange, label }) {
           className={value === tab.value ? 'tab active' : 'tab'}
           onClick={() => onChange(tab.value)}
         >
-          {tab.label}
+          <LimitedText>{tab.label}</LimitedText>
         </button>
       ))}
     </div>
@@ -50,12 +134,12 @@ export function Tabs({ tabs, value, onChange, label }) {
 
 export function InlineAlert({ tone = 'info', children }) {
   const resolved = ['info', 'success', 'warning', 'error'].includes(tone) ? tone : 'info';
-  return <div className={`alert ${resolved}`} role={resolved === 'error' ? 'alert' : 'status'}>{children}</div>;
+  return <div className={`alert ${resolved} wrap-anywhere`} role={resolved === 'error' ? 'alert' : 'status'}>{children}</div>;
 }
 
 export function StatusBadge({ tone = 'neutral', children }) {
   const resolved = ['neutral', 'info', 'success', 'warning', 'error'].includes(tone) ? tone : 'neutral';
-  return <span className={`status-badge ${resolved}`}>{children}</span>;
+  return <span className={`status-badge ${resolved}`}><LimitedText>{children}</LimitedText></span>;
 }
 
 export function Avatar({ name = '', src, size = '' }) {
@@ -72,14 +156,16 @@ export function PostCard({ post, badge, authorLabel, mediaLabel, viewLabel, deta
       <div className="post-head">
         <Avatar name={author || post.username || post.authorId} src={post.avatarUrl} />
         <div className="post-identity">
-          <strong>{author}</strong>
-          <span className="muted">@{post.username || post.authorId}</span>
+          <strong><LimitedText>{author}</LimitedText></strong>
+          <LimitedText className="muted">@{post.username || post.authorId}</LimitedText>
         </div>
         {badge && <StatusBadge>{badge}</StatusBadge>}
       </div>
-      <p className="post-content">{post.postContent}</p>
+      <p className="post-content wrap-anywhere">{post.postContent}</p>
       {post.mediaUrl && (
-        <a className="post-media-link" href={post.mediaUrl} target="_blank" rel="noreferrer">{mediaLabel}</a>
+        <a className="post-media-link" href={post.mediaUrl} target="_blank" rel="noreferrer">
+          <LimitedText title={post.mediaUrl}>{mediaLabel}</LimitedText>
+        </a>
       )}
       <div className="post-foot">
         {detailTo && <Link to={detailTo}>{viewLabel}</Link>}
@@ -90,22 +176,25 @@ export function PostCard({ post, badge, authorLabel, mediaLabel, viewLabel, deta
   );
 }
 
-export function ItemCard({ item, badge, creatorLabel, priceLabel, buyLabel, buyTo, canBuy }) {
-  const type = item.itemType || 'other';
+export function ItemCard({ item, badge, badgeTone = 'neutral', creatorLabel, priceLabel, buyLabel, buyTo, canBuy, typeLabel, freeLabel, artIcon }) {
+  const type = String(item.itemType || 'other').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'other';
+  const isFree = Number(item.price) === 0;
+  const descriptionTitle = typeof item.description === 'string' ? item.description : undefined;
   return (
     <article className="item-card">
       <div className={`item-art type-${type}`}>
-        <span>{String(item.itemName || '?').trim().charAt(0).toUpperCase()}</span>
-        {badge && <StatusBadge>{badge}</StatusBadge>}
+        <span><LimitedText>{artIcon || String(item.itemName || '?').trim().charAt(0).toUpperCase()}</LimitedText></span>
+        {badge && <StatusBadge tone={badgeTone}>{badge}</StatusBadge>}
       </div>
       <div className="item-card-body">
-        <h3>{item.itemName}</h3>
-        <p className="muted clamp-two">{item.description}</p>
-        <div className="item-card-meta">
+        <LimitedText as="h3">{item.itemName}</LimitedText>
+        <p className="muted clamp-two wrap-anywhere" title={descriptionTitle}>{item.description}</p>
+        <div className="item-card-meta wrap-anywhere">
           <span>{creatorLabel}: {item.creatorId}</span>
-          <strong>{priceLabel}: {item.price}</strong>
+          <span>{typeLabel || type}</span>
+          <strong className={isFree ? 'free-label' : ''}>{isFree && freeLabel ? freeLabel : <>{priceLabel}: <Money value={item.price} currency="MYR" /></>}</strong>
         </div>
-        {canBuy && buyTo && <Link className="btn block" to={buyTo}>{buyLabel}</Link>}
+        {canBuy && buyTo && <Link className="btn block" to={buyTo}><LimitedText>{buyLabel}</LimitedText></Link>}
       </div>
     </article>
   );
@@ -126,29 +215,40 @@ export function TierCard({
   busy,
   canSubscribe,
   error,
+  baseLabel,
+  selectedCurrencyLabel,
+  tipTo,
+  tipLabel,
+  hideCurrency = false,
 }) {
+  const { t } = useTranslation();
+  const benefitsTitle = typeof tier.benefits === 'string' ? tier.benefits : undefined;
   return (
     <article className="tier-card">
       <div className="tier-head">
         <div>
-          <p className="eyebrow">{cycleLabel}</p>
-          <h3>{tier.tierName}</h3>
+          <p className="eyebrow wrap-anywhere">{cycleLabel}</p>
+          <LimitedText as="h3">{tier.tierName}</LimitedText>
         </div>
         <StatusBadge tone={hasAccess ? 'success' : 'neutral'}>{accessLabel}</StatusBadge>
       </div>
-      <div className="tier-price"><strong>{tier.price}</strong><span>{currency}</span></div>
-      <p className="muted">{benefitsLabel}</p>
-      <p className="tier-benefits">{tier.benefits}</p>
+      <div className="tier-price"><strong><Money value={tier.price} currency="MYR" /></strong></div>
+      <p className="muted wrap-anywhere">{baseLabel || t('ux.baseMYR')} · {selectedCurrencyLabel || t('ux.selectedCurrency')} {currency}</p>
+      <p className="muted wrap-anywhere">{benefitsLabel}</p>
+      <p className="tier-benefits clamp-three" title={benefitsTitle}>{tier.benefits}</p>
+      {tipTo && <Link className="btn ghost" to={tipTo}>{tipLabel || t('links.tips')}</Link>}
       {canSubscribe && (
         <div className="tier-actions">
-          <Field
-            as="select"
-            label={currencyLabel}
-            value={currency}
-            onChange={(event) => onCurrencyChange(event.target.value)}
-          >
-            {currencies.map((option) => <option key={option} value={option}>{option}</option>)}
-          </Field>
+          {!hideCurrency && (
+            <Field
+              as="select"
+              label={currencyLabel}
+              value={currency}
+              onChange={(event) => onCurrencyChange(event.target.value)}
+            >
+              {currencies.map((option) => <option key={option} value={option}>{option}</option>)}
+            </Field>
+          )}
           <button type="button" className="block" disabled={busy} onClick={onSubscribe}>
             {busy ? '…' : subscribeLabel}
           </button>
@@ -159,21 +259,25 @@ export function TierCard({
   );
 }
 
-export function ReceiptCard({ title, rows, tone = 'success' }) {
+export function ReceiptCard({ title, rows = [], tone = 'success', status, charge, footer }) {
+  const badgeLabel = status !== undefined ? status : rows[0]?.value;
+  const shownRows = status !== undefined ? rows : rows.slice(1);
   return (
-    <section className="card receipt-card">
+    <section className={`card receipt-card ${tone}`}>
       <div className="receipt-head">
-        <h2>{title}</h2>
-        <StatusBadge tone={tone}>{rows[0]?.value}</StatusBadge>
+        <LimitedText as="h2">{title}</LimitedText>
+        <StatusBadge tone={tone}>{badgeLabel}</StatusBadge>
       </div>
+      {charge && <FeeBreakdown charge={charge} compact />}
       <dl className="receipt-grid">
-        {rows.slice(1).map((row) => (
+        {shownRows.map((row) => (
           <div key={row.label}>
             <dt>{row.label}</dt>
             <dd>{row.value}</dd>
           </div>
         ))}
       </dl>
+      {footer && <div className="receipt-footer wrap-anywhere">{footer}</div>}
     </section>
   );
 }
@@ -182,9 +286,9 @@ export function StatePage({ eyebrow, title, description, actionLabel, actionTo =
   return (
     <section className="card narrow state-page">
       <div className="state-mark" aria-hidden="true">ACG</div>
-      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-      <h1>{title}</h1>
-      <p className="muted">{description}</p>
+      {eyebrow && <p className="eyebrow wrap-anywhere">{eyebrow}</p>}
+      <LimitedText as="h1">{title}</LimitedText>
+      <p className="muted wrap-anywhere">{description}</p>
       {children}
       {actionLabel && <Link className="btn block" to={actionTo}>{actionLabel}</Link>}
     </section>

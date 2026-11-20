@@ -4,10 +4,10 @@ import { errorMessage } from '../../api/client';
 import { purchases } from '../../api/modules';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { PageHeader, ReceiptCard } from '../../components/ui';
+import { formatDate, Money, PageHeader, ReceiptCard, StatusBadge } from '../../components/ui';
 
 export default function PurchaseHistoryPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState(null);
@@ -36,6 +36,12 @@ export default function PurchaseHistoryPage() {
     return t('ux.statusPending');
   };
 
+  const statusTone = (value) => {
+    if (value === 'paid') return 'success';
+    if (value === 'failed') return 'error';
+    return 'warning';
+  };
+
   return (
     <>
       <PageHeader
@@ -50,11 +56,12 @@ export default function PurchaseHistoryPage() {
               <ReceiptCard
                 key={row.id}
                 title={`${t('purchases.itemId')}: ${row.itemId}`}
-                tone={row.paymentStatus === 'paid' ? 'success' : 'error'}
+                tone={statusTone(row.paymentStatus)}
                 rows={[
-                  { label: t('common.status'), value: statusLabel(row.paymentStatus) },
-                  { label: t('purchases.amount'), value: `${row.amount} ${row.currency || ''}`.trim() },
-                  { label: t('purchases.purchasedAt'), value: row.purchasedAt },
+                  { label: t('common.status'), value: <StatusBadge tone={statusTone(row.paymentStatus)}>{statusLabel(row.paymentStatus)}</StatusBadge> },
+                  { label: t('purchases.amount'), value: <Money value={row.amount} currency={row.currency || 'MYR'} /> },
+                  ...(row.platformFee != null ? [{ label: t('ux.platformFee'), value: <Money value={row.platformFee} currency="MYR" /> }] : []),
+                  { label: t('purchases.purchasedAt'), value: formatDate(row.purchasedAt, i18n.language) },
                   { label: t('purchases.ref'), value: row.externalGatewayRef || t('common.empty') },
                 ]}
               />

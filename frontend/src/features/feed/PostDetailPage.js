@@ -26,6 +26,13 @@ export default function PostDetailPage() {
 
   const canWrite = !!user && user.accountStatus === 'active';
   const canManage = !!post && canWrite && (String(post.authorId) === String(user.id) || user.role === 'moderator' || user.role === 'admin');
+  const isOwner = !!post && !!user && String(user.id) === String(post.authorId);
+  const roleLabel = (role) => t(
+    role === 'admin' ? 'ux.roleAdmin'
+      : role === 'moderator' ? 'ux.roleModerator'
+        : role === 'creator' ? 'ux.roleCreator'
+          : 'ux.roleUser',
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -86,7 +93,12 @@ export default function PostDetailPage() {
       <PageHeader
         eyebrow={t('ux.community')}
         title={t('posts.detailTitle')}
-        actions={<Link className="btn ghost" to="/posts">{t('common.back')}</Link>}
+        actions={(
+          <div className="status-line">
+            {post && <StatusBadge tone="info">{t('feed.postLabel')}</StatusBadge>}
+            <Link className="btn ghost" to="/posts">{t('common.back')}</Link>
+          </div>
+        )}
       />
       {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
       <PageState loading={loading} error={error} empty={!post} emptyText={t('posts.notFound')} onRetry={load}>
@@ -121,7 +133,9 @@ export default function PostDetailPage() {
             <p className="eyebrow">{t('ux.account')}</p>
             <h2>{t('posts.author')}</h2>
             <p className="muted">{post.authorId}</p>
-            <StatusBadge>{user && String(user.id) === String(post.authorId) ? user.role : t('ux.fromCreator')}</StatusBadge>
+            <StatusBadge tone={isOwner ? 'info' : 'neutral'}>
+              {isOwner ? roleLabel(user.role) : t('ux.fromCreator')}
+            </StatusBadge>
           </aside>
         </div>
       </PageState>

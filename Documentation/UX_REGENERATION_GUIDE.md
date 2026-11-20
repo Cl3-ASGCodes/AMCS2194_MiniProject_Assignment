@@ -212,22 +212,26 @@ Decision rules:
 | Items | Creator/type filters, active-user buy gate, pagination. | `ItemCard` grid with art, metadata, buy button. |
 | Checkout | Verified-only route, mock failure toggle, receipt result. | Two-column order/payment layout, `ReceiptCard`, no raw table. |
 | Tips | Verified-only route, self-tip error, mock failure toggle. | Support card, preset amounts, `ReceiptCard`, no no-op `PageState`. |
-| Purchases | Auth-required history, pagination. | `ReceiptCard` cards with status tone. |
+| Purchases | Auth-required history, pagination. | `ReceiptCard` cards with status, fee, and date detail. |
+| Forum | Category filters, thread CRUD, pagination. | Category chips, `thread-card` list, localized dates. |
+| Skins | Apply/reset ownership checks and pagination. | Preview grid with owned/current/applied states and purchase link. |
+| Admin ads/users | CRUD, validation, self-status protection. | Status badges, status chips, dense `admin-table`. |
+| Active ads | Public active-ad pagination. | Sponsored cards with localized date windows. |
 | Unauthorized/404 | Pending account uses verification message. | `StatePage` with status eyebrow and home CTA. |
 
 ## 6. Known improvement backlog
 
-Do not fix these automatically unless the request includes them; report them if noticed.
+Items marked fixed were covered by the prototype-inspired UX pass; remaining items are still backlog.
 
-1. Mobile nav Home link lacks `end={to === '/'}` while desktop has it at [Layout.js:70](../frontend/src/components/Layout.js#L70); mobile link is at line 86.
-2. `ItemCard` emits `.item-art.type-${itemType}` with `commission|skin|tip|other` at [ui.js:97](../frontend/src/components/ui.js#L97), but `app.css` styles `.type-comic/.type-manga/.type-novel` at lines 135–137.
-3. `CheckoutPage` resolves an item by scanning `items.list({ limit: 100 })` at lines 29–32; a direct by-id lookup is preferred.
-4. `TierCard` has a large prop contract and display-only pages pass no-op callbacks; consider splitting display vs actionable variants.
-5. `ui.js`, `Field`, `Layout`, `TutorialBanner`, and scoped pages have little/no direct test coverage.
-6. i18n has four full copies and shallow merge; there is no automated key-parity check.
-7. Legacy pages still use raw `.err`/`.ok` text and older classes such as `.avatar.ph`; [ProfilePage.js:40](../frontend/src/features/profile/ProfilePage.js#L40) is one example.
-8. `package.json` lists unused Tailwind/React Query/etc.; docs say the delivered pattern does not use them.
-9. `PostDetailPage` does not reset `busy` on the successful delete path because it navigates immediately.
+1. Fixed: mobile nav Home link now uses `end={to === '/'}` in [Layout.js](../frontend/src/components/Layout.js).
+2. Fixed: `ItemCard` emits item type art classes/styles through [app.css](../frontend/src/styles/app.css).
+3. Mitigated: checkout supports query snapshot fallback; a direct by-id lookup is still absent.
+4. Partially addressed: `TierCard` supports `hideCurrency`; display-only pages still pass no-op callbacks.
+5. Partially addressed: shared primitives now have [ui.test.js](../frontend/src/components/ui.test.js); `Field`, `Layout`, and scoped page coverage remain thin/nonexistent.
+6. Open: i18n has four full copies and shallow merge; there is no automated key-parity check.
+7. Open: Legacy pages still use raw `.err`/`.ok` text and older classes such as `.avatar.ph`; [ProfilePage.js:40](../frontend/src/features/profile/ProfilePage.js#L40) is one example.
+8. Open: `package.json` lists unused Tailwind/React Query/etc.; docs say the delivered pattern does not use them.
+9. Open: `PostDetailPage` does not reset `busy` on the successful delete path because it navigates immediately.
 
 ## 7. Verification
 
@@ -253,7 +257,7 @@ Last known baseline results:
 
 | Check | Expected baseline |
 |---|---|
-| Frontend tests | `2 suites, 6 tests passed` |
+| Frontend tests | `3 suites, 14 tests passed` |
 | Production build | `Compiled successfully` |
 | Deliverables smoke | `7 passed, 0 failed, 0 skipped` |
 | `git diff --check` | No output |
@@ -294,7 +298,20 @@ Backlog items noticed but not fixed:
 Blockers/questions:
 ```
 
-## 9. Appendix — prompt-ready instruction
+## 9. Prototype-inspired pass coverage
+
+This pass ported the visual/UX patterns from `ACG Hub — UX Prototype.html` without copying its fake data, fake roles, hash routing, alerts, hardcoded fee text, or near-term feature claims.
+
+- Shell: ACG purple/pink tokens, safe-area sticky header, pill nav, hero, quick actions, solid focus ring, reduced-motion and responsive rules.
+- Community: feed/post/forum/profile/home pages use card grids, chips, status tones, sponsor treatments, and localized dates.
+- Marketplace: tiers/items/checkout/tips/purchases show base MYR, platform fee, charge, currency, route, and status from backend charge data where available.
+- Skins/admin: preview grid and dense tables use shared card/status treatments; owned/current/applied states are derived from purchase history where possible.
+- Shared primitives: `Money`, `FeeBreakdown`, `Hero`, `ChipFilter`, `LimitedText`, and enhanced `ItemCard`/`TierCard`/`ReceiptCard`; receipts avoid duplicate status/amount rows.
+- Overflow containment: `.truncate`, `.wrap-anywhere`, `.clamp-one`/`.clamp-two`/`.clamp-three`, and shrink-safe containers keep long names, badges, notifications, posts, ads, forum text, profiles, and table cells inside their layouts while preserving full text in the DOM and native titles.
+- Localization: new shell, role, fee, payment, and skin strings exist in `en`, `ms`, `zh`, and `ja`.
+- Tests: shared formatting, chip filter behavior, receipt breakdown, and overflow-containment coverage added in `ui.test.js`.
+
+## 10. Appendix — prompt-ready instruction
 
 ```text
 Regenerate or improve the scoped ACG frontend UX in this repository.
