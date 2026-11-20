@@ -6,7 +6,19 @@ const env = require('./config/env');
 router.use('/uploads', require('./modules/uploads/uploads.routes'));
 router.use('/notifications', require('./modules/notifications/notifications.routes'));
 router.use('/auth', require('./modules/auth/auth.routes'));
+router.use('/skins', require('./modules/skins/skins.routes'));
+router.use('/users/me/skin', require('./modules/skins/skins.routes'));
 router.use('/users', require('./modules/users/users.routes'));
+router.use('/tiers', require('./modules/tiers/tiers.routes'));
+router.use('/subscriptions', require('./modules/subscriptions/subscriptions.routes'));
+router.use('/items', require('./modules/items/items.routes'));
+router.use('/purchases', require('./modules/purchases/purchases.routes'));
+router.use('/tips', require('./modules/tips/tips.routes'));
+router.use('/posts', require('./modules/posts/posts.routes'));
+router.use('/feed', require('./modules/feed/feed.routes'));
+router.use('/forum', require('./modules/forum/forum.routes'));
+router.use('/admin', require('./modules/admin/admin.routes'));
+router.use('/ads', require('./modules/ads/ads.routes'));
 
 if (env.NODE_ENV !== 'production') router.use('/dev', require('./modules/devtools/devtools.routes')); // tester API
 

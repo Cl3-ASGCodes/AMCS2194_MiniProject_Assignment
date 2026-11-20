@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import i18n from '../i18n';
-import api, { refreshSession, setAccessToken, setAuthLostHandler } from '../api/client';
+import api, { refreshSession, setAccessToken, setAuthLostHandler, setDevBypass } from '../api/client';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -10,13 +10,14 @@ export function AuthProvider({ children }) {
   const [status, setStatus] = useState('loading'); // 'loading' | 'authed' | 'anon'
 
   const apply = useCallback(({ accessToken, user: u }) => {
+    setDevBypass(false);
     setAccessToken(accessToken);
     setUser(u);
     setStatus('authed');
     if (u.language) i18n.changeLanguage(u.language); // the saved preference wins over the browser guess
   }, []);
 
-  const clear = useCallback(() => { setAccessToken(null); setUser(null); setStatus('anon'); }, []);
+  const clear = useCallback(() => { setDevBypass(false); setAccessToken(null); setUser(null); setStatus('anon'); }, []);
 
   useEffect(() => {
     setAuthLostHandler(clear);

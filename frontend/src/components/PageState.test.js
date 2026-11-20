@@ -1,0 +1,40 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import PageState from './PageState';
+import Pagination from './Pagination';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key, options) => (options ? `${key}:${options.page}/${options.pages}` : key),
+  }),
+}));
+
+describe('shared list state components', () => {
+  it('renders loading, empty and error states', () => {
+    const { rerender } = render(<PageState loading />);
+    expect(screen.getByText('common.loading')).toBeTruthy();
+
+    rerender(<PageState empty emptyText="custom.empty" />);
+    expect(screen.getByText('custom.empty')).toBeTruthy();
+
+    rerender(<PageState error="boom" />);
+    expect(screen.getByText('boom')).toBeTruthy();
+  });
+
+  it('calls retry from the error state', () => {
+    const onRetry = jest.fn();
+    render(<PageState error="boom" onRetry={onRetry} />);
+    fireEvent.click(screen.getByText('common.retry'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables pagination edges from meta', () => {
+    const first = { page: 1, limit: 20, total: 45, hasMore: true };
+    const { rerender } = render(<Pagination meta={first} onChange={jest.fn()} />);
+    expect(screen.getByText('common.pageOf:1/3')).toBeTruthy();
+    expect(screen.getByText('common.prev').disabled).toBe(true);
+    expect(screen.getByText('common.next').disabled).toBe(false);
+
+    rerender(<Pagination meta={{ ...first, page: 3, hasMore: false }} onChange={jest.fn()} />);
+    expect(screen.getByText('common.next').disabled).toBe(true);
+  });
+});

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ACG Hub — UX Prototype</title>
+<style>
+:root{--bg:#f6f5fb;--fg:#1d1b2e;--mut:#6b6880;--card:#fff;--line:#e3e0f0;--acc:#5b4bdb;--accs:#ebe8ff;--ok:#12805c;--oks:#dcf5ec;--bad:#c9304a;--bads:#fde4e8;--warn:#9a6700;--warns:#fff3d1;--shadow:0 2px 10px rgba(40,30,90,.08);--r:14px;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14121f;--fg:#ece9ff;--mut:#a29fbd;--card:#1e1b2e;--line:#35314d;--acc:#9d90ff;--accs:#2c2750;--ok:#5fd6a8;--oks:#12332a;--bad:#ff8097;--bads:#3b1722;--warn:#f0c15a;--warns:#3a2e10;--shadow:none}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14121f;--fg:#ece9ff;--mut:#a29fbd;--card:#1e1b2e;--line:#35314d;--acc:#9d90ff;--accs:#2c2750;--ok:#5fd6a8;--oks:#12332a;--bad:#ff8097;--bads:#3b1722;--warn:#f0c15a;--warns:#3a2e10;--shadow:none}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans JP","Noto Sans SC",sans-serif}
+a{color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+.skip{position:absolute;left:-999px;top:0;background:var(--acc);color:#fff;padding:8px 12px;z-index:50}.skip:focus{left:8px;top:8px}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
+.bar{max-width:1100px;margin:auto;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:800;font-size:1.15rem;color:var(--fg);text-decoration:none}
+nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav a{padding:6px 12px;border-radius:999px;text-decoration:none;color:var(--mut);font-weight:600;font-size:.92rem}
+nav a:hover{background:var(--accs)}nav a[aria-current=page]{background:var(--acc);color:#fff}
+.tools{display:flex;gap:8px;align-items:center}
+select,input,textarea,button{font:inherit;color:var(--fg)}
+select,input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+.tools select{width:auto}
+.proto{background:var(--warns);color:var(--warn);font-size:.82rem;text-align:center;padding:4px 8px}
+main{max-width:1100px;margin:auto;padding:20px 16px 60px}
+h1{font-size:1.7rem;margin:.1em 0}h2{font-size:1.2rem;margin:0 0 8px}
+.eyebrow{color:var(--acc);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.lead{color:var(--mut);margin:.2em 0 16px;max-width:60ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.stack{display:grid;gap:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.btn{border:0;border-radius:10px;padding:9px 16px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
+.btn.danger{background:var(--bad)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.75rem;font-weight:700;background:var(--accs);color:var(--acc)}
+.badge.ok{background:var(--oks);color:var(--ok)}.badge.warn{background:var(--warns);color:var(--warn)}.badge.bad{background:var(--bads);color:var(--bad)}
+.alert{padding:10px 12px;border-radius:10px;background:var(--accs);margin:8px 0}.alert.err{background:var(--bads);color:var(--bad)}.alert.okk{background:var(--oks);color:var(--ok)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{background:none;border:0;padding:8px 14px;font-weight:700;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--acc);border-color:var(--acc)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:600;color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.av{width:40px;height:40px;border-radius:50%;background:var(--accs);color:var(--acc);display:grid;place-items:center;font-weight:800;flex:none}
+.post.ad{border-style:dashed;border-color:var(--warn)}
+.art{height:90px;border-radius:10px;margin-bottom:10px;display:grid;place-items:center;font-size:2rem;background:linear-gradient(135deg,var(--accs),var(--line))}
+.price{font-size:1.3rem;font-weight:800}.mut{color:var(--mut);font-size:.9rem}
+.hero{background:linear-gradient(120deg,var(--acc),#d34fb0);color:#fff;border-radius:var(--r);padding:28px 22px;margin-bottom:18px}
+.hero h1{font-size:2rem}.hero .lead{color:#fff;opacity:.92}.hero .btn{background:#fff;color:#5b4bdb}
+label{font-weight:600;font-size:.9rem;display:block;margin-bottom:4px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:.92rem}
+.tw{overflow-x:auto}
+.banner{height:70px;border-radius:12px 12px 0 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}dt{color:var(--mut)}dd{margin:0;text-align:right;font-weight:600}
+#modal{position:fixed;inset:0;background:rgba(10,8,25,.55);display:none;place-items:center;z-index:40;padding:16px}
+#modal.on{display:grid}#modal .card{width:100%;max-width:440px;max-height:90vh;overflow:auto}
+.state{text-align:center;padding:40px 16px}.state .big{font-size:2.4rem}
+@media (max-width:640px){.hero h1{font-size:1.5rem}nav{order:3;width:100%;flex:none;overflow-x:auto;flex-wrap:nowrap}}
+@media (prefers-reduced-motion:no-preference){.card{transition:transform .15s}.grid>.card:hover{transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header>
+ <div class="bar">
+  <a class="brand" href="#home">🎌 ACG Hub</a>
+  <nav id="nav" aria-label="Main"></nav>
+  <div class="tools">
+   <select id="role" aria-label="Prototype role"></select>
+   <select id="lang" aria-label="Language"><option value="en">EN</option><option value="ms">MS</option><option value="zh">中文</option><option value="ja">日本語</option></select>
+  </div>
+ </div>
+ <div class="proto">Prototype: all data is sample data. Role switcher stands in for real sign-in.</div>
+</header>
+<main id="app" tabindex="-1"></main>
+<div id="modal" role="dialog" aria-modal="true" aria-label="Checkout"></div>
+<script>
+const T={
+en:{home:'Home',feed:'Feed',forum:'Forum',tiers:'Memberships',items:'Marketplace',skins:'Skins',admin:'Admin',signin:'Sign in to continue',subscribe:'Subscribe',buy:'Buy',tip:'Send a tip',sponsored:'Sponsored',newest:'Newest',relevance:'Relevance',post:'Post',search:'Search threads',apply:'Apply',planned:'Planned',delivered:'Delivered',cancel:'Cancel',pay:'Pay now',del:'Delete',sure:'Tap again to confirm',empty:'Nothing here yet.',all:'All',owned:'Owned',active:'Applied',heroT:'One home for anime, comics and games',heroD:'Share art and posts, join forum threads, back your favourite creators and personalise your profile, all in one safe place.',write:'Share something with the community…',denied:'You don’t have access to this page.',fee:'Platform fee (6%)',base:'Base price (MYR)',charged:'You pay',route:'Payment route',status:'Status',paid:'Paid',failed:'Payment failed. You were not charged. Try again.',newThread:'Start a thread',title:'Title',body:'Body',creatorsFirst:'Creators keep more: 6% platform fee vs 8–12.9% elsewhere.'},
+ms:{home:'Utama',feed:'Suapan',forum:'Forum',tiers:'Keahlian',items:'Pasaran',skins:'Kulit',admin:'Admin',signin:'Log masuk untuk teruskan',subscribe:'Langgan',buy:'Beli',tip:'Hantar tip',sponsored:'Ditaja',newest:'Terbaru',relevance:'Relevan',post:'Hantar',search:'Cari thread',apply:'Guna',planned:'Dirancang',delivered:'Siap',cancel:'Batal',pay:'Bayar sekarang',del:'Padam',sure:'Tekan lagi untuk sahkan',empty:'Belum ada apa-apa.',all:'Semua',owned:'Dimiliki',active:'Digunakan',heroT:'Satu rumah untuk anime, komik dan permainan',heroD:'Kongsi seni dan hantaran, sertai forum, sokong pencipta kegemaran anda dan peribadikan profil, semuanya di satu tempat selamat.',write:'Kongsi sesuatu dengan komuniti…',denied:'Anda tiada akses ke halaman ini.',fee:'Yuran platform (6%)',base:'Harga asas (MYR)',charged:'Anda bayar',route:'Laluan bayaran',status:'Status',paid:'Dibayar',failed:'Pembayaran gagal. Anda tidak dicaj. Cuba lagi.',newThread:'Mulakan thread',title:'Tajuk',body:'Kandungan',creatorsFirst:'Pencipta untung lebih: yuran 6% berbanding 8–12.9% di tempat lain.'},
+zh:{home:'首页',feed:'动态',forum:'论坛',tiers:'会员',items:'市集',skins:'皮肤',admin:'管理',signin:'请登录后继续',subscribe:'订阅',buy:'购买',tip:'打赏',sponsored:'赞助',newest:'最新',relevance:'相关',post:'发布',search:'搜索主题',apply:'应用',planned:'规划中',delivered:'已上线',cancel:'取消',pay:'立即支付',del:'删除',sure:'再点一次确认',empty:'暂无内容。',all:'全部',owned:'已拥有',active:'使用中',heroT:'动漫、漫画与游戏的共同家园',heroD:'分享作品与动态，加入论坛讨论，支持喜爱的创作者，并个性化你的主页，一切都在安全的社区里。',write:'和社区分享点什么…',denied:'你没有访问此页面的权限。',fee:'平台费用 (6%)',base:'基础价格 (MYR)',charged:'你需支付',route:'支付通道',status:'状态',paid:'已支付',failed:'支付失败，未扣款，请重试。',newThread:'发起主题',title:'标题',body:'内容',creatorsFirst:'创作者收益更高：平台费 6%，其他平台为 8–12.9%。'},
+ja:{home:'ホーム',feed:'フィード',forum:'フォーラム',tiers:'メンバーシップ',items:'マーケット',skins:'スキン',admin:'管理',signin:'続けるにはログインしてください',subscribe:'購読',buy:'購入',tip:'チップを送る',sponsored:'スポンサー',newest:'新着',relevance:'関連順',post:'投稿',search:'スレッド検索',apply:'適用',planned:'計画中',delivered:'提供中',cancel:'キャンセル',pay:'今すぐ支払う',del:'削除',sure:'もう一度押して確定',empty:'まだ何もありません。',all:'すべて',owned:'所有済み',active:'適用中',heroT:'アニメ・漫画・ゲームのひとつの拠点',heroD:'作品や投稿を共有し、フォーラムに参加し、好きなクリエイターを応援し、プロフィールを自分らしく。すべて安心の場所で。',write:'コミュニティに共有しよう…',denied:'このページへのアクセス権がありません。',fee:'プラットフォーム手数料 (6%)',base:'基本価格 (MYR)',charged:'お支払い額',route:'決済ルート',status:'状態',paid:'支払い済み',failed:'支払いに失敗しました。請求はありません。もう一度お試しください。',newThread:'スレッドを作成',title:'タイトル',body:'本文',creatorsFirst:'クリエイターの取り分が増加：手数料6%（他は8〜12.9%）。'}};
+const S={role:'guest',lang:'en',sort:'newest',cat:0,q:'',type:'all',cur:'MYR',armed:'',skin:'default',owned:['default','sakura'],co:null,fail:false,
+ posts:[{id:1,a:'Mika',t:'Finished chapter 12 of my doujinshi, page-flip reader soon!',rel:9,own:false},{id:2,a:'Haru',t:'Sketch dump: cyberpunk shrine maiden 🎨',rel:6,own:false},{id:3,a:'Dev Creator',t:'New membership tier is live. Thank you all!',rel:4,own:false}],
+ ads:[{id:1,t:'Starfall Online — pre-register now',st:'active',from:'2026-11-01',to:'2026-12-31'},{id:2,t:'Indie jam: Pixel Quest',st:'draft',from:'2026-12-01',to:'2027-01-15'}],
+ cats:['General','Anime','Games','Creator Corner'],
+ threads:[{id:1,c:1,t:'Best isekai of the year?',b:'Share your picks.',a:'Haru'},{id:2,c:2,t:'Raid team recruiting (SEA)',b:'Weekly Friday runs.',a:'Mika'},{id:3,c:3,t:'How do you price commissions?',b:'Looking for tips.',a:'Dev Creator'}],
+ users:[{id:1,n:'Mika',st:'active'},{id:2,n:'Haru',st:'active'},{id:3,n:'Dev Creator',st:'active'}],
+ subs:[]};
+const RATE={MYR:1,USD:.21,SGD:.28,JPY:32,EUR:.2},ROUTE={MYR:'local-my',SGD:'apac',JPY:'apac',USD:'global',EUR:'global'};
+const TIERS=[{id:1,n:'Supporter',p:9,cy:'monthly',b:'Early chapters, supporter badge'},{id:2,n:'Inker',p:25,cy:'monthly',b:'Sketch files, monthly Q&A'},{id:3,n:'Patron',p:60,cy:'monthly',b:'Name in credits, commission discount'}];
+const ITEMS=[{id:1,n:'Chibi commission slot',p:80,ty:'commission',i:'🖌️'},{id:2,n:'Sakura profile skin',p:0,ty:'skin',i:'🌸'},{id:3,n:'Neon profile skin',p:12,ty:'skin',i:'🌃'},{id:4,n:'Brush pack vol.1',p:30,ty:'other',i:'🎨'},{id:5,n:'Character sheet request',p:45,ty:'commission',i:'📝'}];
+const SKINS=[{id:'default',n:'Classic',c:'#5b4bdb',p:0},{id:'sakura',n:'Sakura',c:'#e11d74',p:0},{id:'neon',n:'Neon',c:'#06b6d4',p:12},{id:'ember',n:'Ember',c:'#f97316',p:15}];
+const NAV=[['home'],['feed'],['forum'],['tiers'],['items'],['skins','user'],['admin','admin']];
+const MODS=[['M1 Profile & localization','Delivered'],['M2 Comic & novel reader','Planned'],['M3 Artwork gallery','Planned'],['M4 Memberships & marketplace','Delivered'],['M5 Social feed','Delivered'],['M6 Game & anime forum','Delivered'],['M7 Reporting','Planned'],['M8 Admin & ads','Delivered']];
+const t=k=>(T[S.lang][k]??T.en[k]??k);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const R={guest:0,user:1,creator:2,admin:3},has=m=>R[S.role]>=R[m];
+const fmt=(n,c)=>new Intl.NumberFormat(S.lang==='zh'?'zh-CN':S.lang==='ja'?'ja-JP':S.lang==='ms'?'ms-MY':'en',{style:'currency',currency:c,maximumFractionDigits:c==='JPY'?0:2}).format(n);
+const av=n=>`<span class="av" aria-hidden="true">${esc(n[0])}</span>`;
+const delBtn=(k,l)=>`<button class="btn ${S.armed===k?'danger':'ghost'}" data-act="del" data-k="${k}">${S.armed===k?t('sure'):t('del')}</button>`;
+const gate=h=>S.role==='guest'?`<div class="card state"><div class="big">🔒</div><p>${t('signin')}</p></div>`:h;
+const denied=()=>`<div class="card state" role="alert"><div class="big">⛔</div><h2>403</h2><p>${t('denied')}</p><a class="btn" href="#home">${t('home')}</a></div>`;
+
+const V={
+home(){return `<section class="hero"><div class="eyebrow" style="color:#fff">ACG Hub</div><h1>${t('heroT')}</h1><p class="lead">${t('heroD')}</p><div class="row"><a class="btn" href="#feed">${t('feed')}</a><a class="btn" href="#tiers" style="background:transparent;color:#fff;border:1px solid #fff">${t('tiers')}</a></div></section>
+<div class="grid">${[['feed','💬'],['forum','🗨️'],['tiers','💎'],['items','🛒']].map(([k,i])=>`<a class="card" href="#${k}" style="text-decoration:none;color:inherit"><div class="art">${i}</div><h2>${t(k)}</h2></a>`).join('')}</div>
+<h2 style="margin-top:22px">Modules</h2><div class="card tw"><table><tbody>${MODS.map(([n,s])=>`<tr><td>${n}</td><td><span class="badge ${s==='Delivered'?'ok':'warn'}">${t(s.toLowerCase())}</span></td></tr>`).join('')}</tbody></table></div>
+<p class="mut" style="margin-top:12px">${t('creatorsFirst')}</p>`},
+feed(){const ps=[...S.posts].sort((a,b)=>S.sort==='newest'?b.id-a.id:b.rel-a.rel);const ad=S.ads.find(a=>a.st==='active');
+ const list=ps.map((p,i)=>`<article class="card"><div class="row">${av(p.a)}<strong>${esc(p.a)}</strong></div><p>${esc(p.t)}</p>${p.own||S.role==='admin'&&has('admin')?`<div class="row">${delBtn('post'+p.id)}</div>`:''}</article>${i===1&&ad?`<article class="card post ad"><span class="badge warn">${t('sponsored')}</span><p><strong>${esc(ad.t)}</strong></p></article>`:''}`).join('');
+ return `<div class="eyebrow">M5</div><h1>${t('feed')}</h1><div class="tabs" role="tablist">${['newest','relevance'].map(k=>`<button role="tab" aria-selected="${S.sort===k}" data-act="sort" data-k="${k}">${t(k)}</button>`).join('')}</div>
+ ${has('user')?`<div class="card stack" style="margin-bottom:12px"><label for="np" class="mut">${t('write')}</label><textarea id="np" rows="2" maxlength="280"></textarea><div class="row"><span class="sp"></span><button class="btn" data-act="post">${t('post')}</button></div></div>`:`<div class="alert">${t('signin')}</div>`}
+ <div class="stack">${list||`<div class="state">${t('empty')}</div>`}</div>`},
+forum(){const th=S.threads.filter(x=>(!S.cat||x.c===S.cat)&&(!S.q||(x.t+x.b).toLowerCase().includes(S.q.toLowerCase())));
+ return `<div class="eyebrow">M6</div><h1>${t('forum')}</h1><div class="chips">${['all',...S.cats].map((c,i)=>`<button class="chip" aria-pressed="${S.cat===i}" data-act="cat" data-k="${i}">${i?esc(c):t('all')}</button>`).join('')}</div>
+ <label for="q" class="mut">${t('search')}</label><input id="q" type="search" value="${esc(S.q)}" style="margin-bottom:12px">
+ <div class="stack">${th.map(x=>`<article class="card"><div class="row"><span class="badge">${esc(S.cats[x.c-1])}</span><span class="mut">${esc(x.a)}</span></div><h2>${esc(x.t)}</h2><p class="mut">${esc(x.b)}</p>${x.a==='You'||has('admin')?delBtn('th'+x.id):''}</article>`).join('')||`<div class="state">${t('empty')}</div>`}</div>
+ ${has('user')?`<div class="card stack" style="margin-top:14px"><h2>${t('newThread')}</h2><div><label for="tt">${t('title')}</label><input id="tt"></div><div><label for="tb">${t('body')}</label><textarea id="tb" rows="2"></textarea></div><div id="terr"></div><div class="row"><select id="tc" aria-label="Category" style="width:auto">${S.cats.map((c,i)=>`<option value="${i+1}">${esc(c)}</option>`).join('')}</select><span class="sp"></span><button class="btn" data-act="thread">${t('post')}</button></div></div>`:`<div class="alert" style="margin-top:12px">${t('signin')}</div>`}`},
+tiers(){return `<div class="eyebrow">M4</div><h1>${t('tiers')}</h1><div class="row" style="margin-bottom:14px"><label for="cur" class="mut" style="margin:0">Currency</label><select id="cur" style="width:auto">${Object.keys(RATE).map(c=>`<option ${S.cur===c?'selected':''}>${c}</option>`).join('')}</select><span class="sp"></span><button class="btn ghost" data-act="tip">💝 ${t('tip')}</button></div>
+ <div class="grid">${TIERS.map(x=>{const on=S.subs.includes(x.id);return `<article class="card stack"><div class="row"><h2 class="sp">${x.n}</h2>${on?`<span class="badge ok">✓</span>`:''}</div><div class="price">${fmt(x.p*RATE[S.cur],S.cur)}<span class="mut"> / ${x.cy}</span></div><p class="mut">${x.b}</p><button class="btn" data-act="buy" data-k="tier${x.id}" ${on?'disabled':''}>${on?t('active'):t('subscribe')}</button></article>`}).join('')}</div>`},
+items(){const l=ITEMS.filter(i=>S.type==='all'||i.ty===S.type);
+ return `<div class="eyebrow">M4</div><h1>${t('items')}</h1><div class="chips">${['all','commission','skin','other'].map(k=>`<button class="chip" aria-pressed="${S.type===k}" data-act="type" data-k="${k}">${k==='all'?t('all'):k}</button>`).join('')}</div>
+ <div class="grid">${l.map(i=>`<article class="card stack"><div class="art">${i.i}</div><h2>${i.n}</h2><div class="row"><span class="badge">${i.ty}</span><span class="sp"></span><span class="price">${i.p?fmt(i.p*RATE[S.cur],S.cur):'Free'}</span></div><button class="btn" data-act="buy" data-k="item${i.id}">${t('buy')}</button></article>`).join('')}</div>`},
+skins(){const cur=SKINS.find(s=>s.id===S.skin);
+ return `<div class="eyebrow">Extras</div><h1>${t('skins')}</h1><div class="card" style="padding:0;margin-bottom:14px;max-width:420px"><div class="banner" style="background:linear-gradient(120deg,${cur.c},#222)"></div><div class="row" style="padding:12px 16px">${av('Y')}<strong>You</strong><span class="badge">${cur.n}</span></div></div>
+ <div class="grid">${SKINS.map(s=>{const o=S.owned.includes(s.id);return `<article class="card stack"><div class="banner" style="background:${s.c};border-radius:10px;height:46px"></div><strong>${s.n}</strong>${o?`<button class="btn ${S.skin===s.id?'':'ghost'}" data-act="skin" data-k="${s.id}" ${S.skin===s.id?'disabled':''}>${S.skin===s.id?t('active'):t('apply')}</button>`:`<button class="btn" data-act="buy" data-k="skin${s.id}">${t('buy')} · ${fmt(s.p*RATE[S.cur],S.cur)}</button>`}</article>`}).join('')}</div>`},
+admin(){if(!has('admin'))return denied();
+ return `<div class="eyebrow">M8</div><h1>${t('admin')}</h1><h2>Ads</h2><div class="card tw"><table><thead><tr><th>Title</th><th>Status</th><th>Window</th><th></th></tr></thead><tbody>${S.ads.map(a=>`<tr><td>${esc(a.t)}</td><td><span class="badge ${a.st==='active'?'ok':'warn'}">${a.st}</span></td><td class="mut">${a.from} → ${a.to}</td><td>${delBtn('ad'+a.id)}</td></tr>`).join('')}</tbody></table></div>
+ <div class="card stack" style="margin:12px 0"><div class="row"><input id="at" placeholder="Ad title" aria-label="Ad title" style="flex:2;min-width:160px"><select id="as" aria-label="Status" style="flex:1"><option>draft</option><option>active</option><option>paused</option><option>ended</option></select><button class="btn" data-act="ad">+ Ad</button></div><div id="aerr"></div></div>
+ <h2>Users</h2><div class="card tw"><table><tbody>${S.users.map(u=>`<tr><td>${esc(u.n)}</td><td><select data-act="ust" data-k="${u.id}" aria-label="Status for ${esc(u.n)}" style="width:auto">${['active','suspended','banned'].map(s=>`<option ${u.st===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`}
+};
+function render(){
+ const r=(location.hash||'#home').slice(1);const key=V[r]?r:'home';
+ $('#nav').innerHTML=NAV.filter(([k,m])=>!m||has(m)).map(([k])=>`<a href="#${k}" ${k===key?'aria-current="page"':''}>${t(k)}</a>`).join('');
+ $('#app').innerHTML=V[key]();document.documentElement.lang=S.lang;
+}
+const $=s=>document.querySelector(s);
+function openCo(title,base,key){S.co={title,base,key,done:false,err:false};drawCo()}
+function drawCo(){const c=S.co,m=$('#modal');if(!c){m.className='';m.innerHTML='';return}
+ const fee=c.base*.06,tot=(c.base+fee)*RATE[S.cur];
+ m.className='on';
+ m.innerHTML=c.done?`<div class="card stack"><h2>✅ ${t('paid')}</h2><dl><dt>${esc(c.title)}</dt><dd>${fmt(c.base,'MYR')}</dd><dt>${t('fee')}</dt><dd>${fmt(fee,'MYR')}</dd><dt>${t('route')}</dt><dd>${ROUTE[S.cur]}</dd><dt>${t('charged')}</dt><dd>${fmt(tot,S.cur)}</dd><dt>${t('status')}</dt><dd><span class="badge ok">${t('paid')}</span></dd></dl><button class="btn" data-act="close">OK</button></div>`
+ :`<div class="card stack"><h2>${esc(c.title)}</h2><dl><dt>${t('base')}</dt><dd>${fmt(c.base,'MYR')}</dd><dt>${t('fee')}</dt><dd>${fmt(fee,'MYR')}</dd><dt>${t('route')}</dt><dd>${ROUTE[S.cur]}</dd><dt>${t('charged')}</dt><dd>${fmt(tot,S.cur)}</dd></dl>${c.tip?`<div class="chips">${[5,10,20].map(a=>`<button class="chip" data-act="preset" data-k="${a}">RM ${a}</button>`).join('')}</div>`:''}${c.err?`<div class="alert err" role="alert">${t('failed')}</div>`:''}<label class="row mut"><input type="checkbox" id="fl" style="width:auto" ${S.fail?'checked':''}> Simulate failure (prototype)</label><div class="row"><button class="btn ghost" data-act="close">${t('cancel')}</button><span class="sp"></span><button class="btn" data-act="pay">${t('pay')}</button></div></div>`;
+ const f=m.querySelector('button');f&&f.focus()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,k=b.dataset.k;
+ if(b.tagName==='SELECT')return;
+ if(a==='sort'){S.sort=k}
+ else if(a==='cat'){S.cat=+k}else if(a==='type'){S.type=k}
+ else if(a==='skin'){S.skin=k}
+ else if(a==='post'){const v=$('#np').value.trim();if(!v)return;S.posts.unshift({id:Date.now(),a:'You',t:v,rel:3,own:true})}
+ else if(a==='thread'){const ti=$('#tt').value.trim(),bo=$('#tb').value.trim();if(!ti||!bo){$('#terr').innerHTML=`<div class="alert err" role="alert">${t('title')} / ${t('body')}?</div>`;return}S.threads.unshift({id:Date.now(),c:+$('#tc').value,t:ti,b:bo,a:'You'})}
+ else if(a==='ad'){const v=$('#at').value.trim();if(!v){$('#aerr').innerHTML=`<div class="alert err" role="alert">Title required</div>`;return}S.ads.push({id:Date.now(),t:v,st:$('#as').value,from:'2026-11-20',to:'2027-01-31'})}
+ else if(a==='del'){if(S.armed!==k){S.armed=k}else{S.armed='';const n=+k.replace(/\D/g,'');if(k.startsWith('post'))S.posts=S.posts.filter(x=>x.id!==n);if(k.startsWith('th'))S.threads=S.threads.filter(x=>x.id!==n);if(k.startsWith('ad'))S.ads=S.ads.filter(x=>x.id!==n)}}
+ else if(a==='buy'){const id=+k.replace(/\D/g,'');let o;if(k.startsWith('tier'))o=TIERS.find(x=>x.id===id);else if(k.startsWith('item'))o=ITEMS.find(x=>x.id===id);else o=SKINS.find(x=>'skin'+x.id===k);
+  if(S.role==='guest'){S.co=null;alert(t('signin'));return}if(!o)return;const price=o.p??0;openCo(o.n,price,k);return}
+ else if(a==='tip'){if(S.role==='guest'){alert(t('signin'));return}openCo(t('tip'),10,'tip');S.co.tip=true;drawCo();return}
+ else if(a==='preset'){S.co.base=+k;drawCo();return}
+ else if(a==='close'){S.co=null;drawCo();return}
+ else if(a==='pay'){S.fail=$('#fl').checked;if(S.fail){S.co.err=true;drawCo();return}const k2=S.co.key;if(k2.startsWith('tier'))S.subs.push(+k2.slice(4));if(k2.startsWith('skin')){const id=k2.slice(4);S.owned.push(id);S.skin=id}S.co.done=true;drawCo();render();return}
+ S.armed=(a==='del')?S.armed:'';render()});
+document.addEventListener('change',e=>{const el=e.target;
+ if(el.id==='cur'){S.cur=el.value;render()}
+ else if(el.dataset.act==='ust'){S.users.find(u=>u.id===+el.dataset.k).st=el.value}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.co){S.co=null;drawCo()}});
+$('#role').innerHTML=['guest','user','creator','admin'].map(r=>`<option>${r}</option>`).join('');
+$('#role').onchange=e=>{S.role=e.target.value;render()};
+$('#lang').onchange=e=>{S.lang=e.target.value;render()};
+addEventListener('hashchange',()=>{render();$('#app').focus()});
+render();
+</script>
+</body>
+</html>

@@ -147,6 +147,7 @@ services:
       target: dev
     environment:
       REACT_APP_STRIPE_PUBLIC_KEY: ${REACT_APP_STRIPE_PUBLIC_KEY:-}
+      REACT_APP_ENABLE_DEV_ROLE_SWITCHER: ${REACT_APP_ENABLE_DEV_ROLE_SWITCHER:-0}
       # Polling is only needed when the project is NOT on the WSL (Linux) filesystem
       CHOKIDAR_USEPOLLING: ${WATCH_POLLING:-false}
       WATCHPACK_POLLING: ${WATCH_POLLING:-false}

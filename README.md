@@ -252,7 +252,7 @@ Other pages you can open:
 | http://localhost:8025 | **Mailpit**: shows emails the app "sends" while testing (nothing really leaves your PC) |
 | http://localhost:9001 | **File storage console**. Login: `acgdevkey` / `acgdevsecret123` |
 
-> The home page lists which modules exist in this build. Registration, login, profiles, uploads and notifications are implemented; later modules (reader, marketplace, forum, chat) show as **Planned**.
+> The home page links to the delivered module pages: marketplace/tiers, checkout, subscriptions, tips, purchases, skins, posts/feed, forum, admin ads/user status and public ads. Reader, artwork, reports and chat remain **Planned**.
 
 ## A10. Stop, and start again later
 
@@ -412,7 +412,7 @@ acg-platform/
 ├── .env.example               # all settings (copy to .env)
 ├── caddy/Caddyfile
 ├── scripts/                   # dev.sh (stack commands), wsl-doctor.sh (checks + fixes)
-├── Documentation/             # STACK.md, WINDOWS_WSL2.md, validation spec, wslconfig.example
+├── Documentation/             # PRODUCT_AGENT_HANDOFF.md, STACK.md, WINDOWS_WSL2.md, validation spec, wslconfig.example
 ├── backend/                   # Express API + BullMQ worker
 │   ├── src/                   # app, modules, services, queues, db models/migrations, locales
 │   ├── tests/                 # Jest + supertest
@@ -424,6 +424,8 @@ acg-platform/
 The backend and frontend are working implementations, not empty starters. The compose files expect these entry points: `backend/src/index.js` (API), `backend/src/worker.js` (BullMQ worker), `backend/src/db/migrate.js` (umzug migration runner). Database models, migrations and seeders live under `backend/src/db`.
 
 Full library list, API list and difficulty ratings: **[Documentation/STACK.md](Documentation/STACK.md)**.
+
+As-built product/agent handoff: **[Documentation/PRODUCT_AGENT_HANDOFF.md](Documentation/PRODUCT_AGENT_HANDOFF.md)** — current endpoints, conventions, drift/gaps and verification state.
 
 ## Conventions the compose files assume
 - Routes live under `/api/v1/...` (nginx keeps the prefix). Stripe webhook: `POST /api/v1/webhooks/stripe` (needs the raw body).

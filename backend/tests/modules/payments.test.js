@@ -1,0 +1,39 @@
+jest.mock('../../src/services/fx', () => ({
+  convert: jest.fn(async (amount, from, to) => {
+    const rates = { USD: 1, MYR: 4.5, SGD: 1.35, JPY: 150, EUR: 0.9 };
+    return (Number(amount) / rates[from]) * rates[to];
+  }),
+}));
+
+const payments = require('../../src/services/payments');
+
+test('routes are chosen from country and currency', () => {
+  expect(payments.pickRoute({ country: 'MY', currency: 'USD' })).toBe('local-my');
+  expect(payments.pickRoute({ country: 'SG', currency: 'USD' })).toBe('apac');
+  expect(payments.pickRoute({ country: 'US', currency: 'JPY' })).toBe('apac');
+  expect(payments.pickRoute({ country: 'US', currency: 'USD' })).toBe('global');
+});
+
+test('quote converts to MYR and charges a 6% platform fee', async () => {
+  const q = await payments.quote({ amount: 10, sourceCurrency: 'USD', currency: 'MYR', country: 'MY' });
+  expect(q.amountBaseMYR).toBe(45);
+  expect(q.platformFeeMYR).toBe(2.7);
+  expect(q.route).toBe('local-my');
+});
+
+test('quote rejects unsupported currencies with 422', async () => {
+  await expect(payments.quote({ amount: 10, currency: 'BTC' })).rejects.toMatchObject({ status: 422 });
+});
+
+test('a .13 base amount deterministically fails', async () => {
+  const failed = await payments.charge({ amount: 1.13, currency: 'MYR' });
+  const paid = await payments.charge({ amount: 1.12, currency: 'MYR' });
+  expect(failed.status).toBe('failed');
+  expect(paid.status).toBe('paid');
+  expect(failed.ref).toMatch(/^mock_\d+_[a-f0-9]+$/);
+});
+
+test('the explicit fail flag also fails a charge', async () => {
+  const charge = await payments.charge({ amount: 5, currency: 'MYR', fail: true });
+  expect(charge.status).toBe('failed');
+});

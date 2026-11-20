@@ -1,0 +1,12 @@
+{
+  "root": true,
+  "env": { "node": true, "es2021": true },
+  "extends": "eslint:recommended",
+  "parserOptions": { "ecmaVersion": 2021 },
+  "overrides": [
+    { "files": ["src/modules/devtools/public/**/*.js"], "env": { "browser": true, "es2021": true }, "globals": { "io": "readonly" } }
+  ],
+  "rules": {
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }]
+  }
+}

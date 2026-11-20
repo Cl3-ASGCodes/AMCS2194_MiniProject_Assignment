@@ -8,13 +8,18 @@ const api = axios.create({ baseURL: process.env.REACT_APP_API_URL || '/api/v1', 
 let accessToken = null;
 let onAuthLost = () => {};
 let refreshing = null;
+let devBypass = false;
 
 export const setAccessToken = (t) => { accessToken = t; };
 export const getAccessToken = () => accessToken;
 export const setAuthLostHandler = (fn) => { onAuthLost = fn; };
+export const setDevBypass = (enabled) => {
+  devBypass = Boolean(enabled) && process.env.NODE_ENV !== 'production';
+};
 
 api.interceptors.request.use((cfg) => {
   if (accessToken) cfg.headers.Authorization = `Bearer ${accessToken}`;
+  if (devBypass) cfg.headers['X-Dev-Bypass'] = '1';
   return cfg;
 });
 

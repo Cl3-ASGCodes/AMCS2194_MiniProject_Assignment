@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import moduleResources from './modules';
 
 // Keep these language codes in step with the backend (src/locales/*.json). Machine-written: have a native speaker review.
 const resources = {
@@ -93,14 +94,25 @@ const resources = {
   } },
 };
 
+Object.entries(moduleResources).forEach(([lang, translations]) => {
+  resources[lang].translation = { ...resources[lang].translation, ...translations };
+});
+
 const guess = (navigator.language || 'en').slice(0, 2);
+const applyLanguage = (language) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = language;
+};
 i18n.use(initReactI18next).init({
   resources,
   lng: localStorage.getItem('acg_lang') || (resources[guess] ? guess : 'en'),
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 });
-i18n.on('languageChanged', (l) => localStorage.setItem('acg_lang', l));
+i18n.on('languageChanged', (l) => {
+  localStorage.setItem('acg_lang', l);
+  applyLanguage(l);
+});
+applyLanguage(i18n.language);
 
 export const LANGUAGES = [['en', 'English'], ['ms', 'Bahasa Melayu'], ['zh', '中文'], ['ja', '日本語']];
 export default i18n;

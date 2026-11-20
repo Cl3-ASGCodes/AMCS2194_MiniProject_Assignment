@@ -1,0 +1,80 @@
+const { Op } = require('sequelize');
+const { AdPost } = require('../../db/models');
+const { paginate } = require('../../db/helpers');
+const AppError = require('../../utils/AppError');
+const sanitize = require('../../utils/sanitize');
+const cache = require('../../services/cache');
+
+const invalidateAds = async () => {
+  try {
+    const keys = await cache.redis.keys('http:*:*ads/active*');
+    if (keys.length) await cache.del(...keys);
+  } catch (_) { /* cache is best-effort */ }
+};
+
+const create = async (adminId, input) => {
+  const ad = await AdPost.create({
+    adminId,
+    adTitle: sanitize.plain(input.adTitle, 255),
+    adContent: input.adContent ? sanitize.plain(input.adContent, 5000) : null,
+    mediaUrl: input.mediaUrl || null,
+    targetAudience: input.targetAudience ? sanitize.plain(input.targetAudience, 255) : null,
+    frequency: input.frequency,
+    status: input.status,
+    startDate: input.startDate ? new Date(input.startDate) : null,
+    endDate: input.endDate ? new Date(input.endDate) : null,
+  });
+  await invalidateAds();
+  return ad;
+};
+
+const list = (query, page) => paginate(AdPost, { where: query.status ? { status: query.status } : {} }, page);
+
+const find = async (id) => {
+  const ad = await AdPost.findByPk(id);
+  if (!ad) throw AppError.notFound('Ad not found');
+  return ad;
+};
+
+const update = async (id, input) => {
+  const ad = await find(id);
+  const start = 'startDate' in input ? (input.startDate ? new Date(input.startDate) : null) : ad.startDate;
+  const end = 'endDate' in input ? (input.endDate ? new Date(input.endDate) : null) : ad.endDate;
+  if (start && end && end <= start) throw AppError.badRequest('end_date must be after start_date');
+  const patch = {};
+  for (const key of ['adTitle', 'adContent', 'mediaUrl', 'targetAudience', 'frequency', 'status']) {
+    if (!(key in input)) continue;
+    patch[key] = ['adTitle', 'adContent', 'targetAudience'].includes(key) && input[key] !== null
+      ? sanitize.plain(input[key], key === 'adTitle' || key === 'targetAudience' ? 255 : 5000)
+      : input[key];
+  }
+  if ('startDate' in input) patch.startDate = start;
+  if ('endDate' in input) patch.endDate = end;
+  const updated = await ad.update(patch);
+  await invalidateAds();
+  return updated;
+};
+
+const remove = async (id) => {
+  const ad = await find(id);
+  await ad.destroy();
+  await invalidateAds();
+  return { deleted: true };
+};
+
+const active = async () => {
+  const now = new Date();
+  const rows = await AdPost.findAll({
+    where: {
+      status: 'active',
+      [Op.and]: [
+        { [Op.or]: [{ startDate: null }, { startDate: { [Op.lte]: now } }] },
+        { [Op.or]: [{ endDate: null }, { endDate: { [Op.gte]: now } }] },
+      ],
+    },
+    order: [['id', 'ASC']],
+  });
+  return rows.map((a) => a.toJSON());
+};
+
+module.exports = { create, list, find, update, remove, active };

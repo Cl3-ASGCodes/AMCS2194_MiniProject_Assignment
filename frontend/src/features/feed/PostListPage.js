@@ -1,0 +1,203 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { errorMessage, fieldErrors } from '../../api/client';
+import { posts } from '../../api/modules';
+import { useAuth } from '../../auth/AuthContext';
+import ConfirmButton from '../../components/ConfirmButton';
+import Field from '../../components/Field';
+import PageState from '../../components/PageState';
+import Pagination from '../../components/Pagination';
+import { InlineAlert, PageHeader, PostCard, Shelf } from '../../components/ui';
+
+const LIMIT = 20;
+const EMPTY_FORM = { postContent: '', mediaUrl: '', contentId: '', artworkId: '' };
+const EMPTY_EDIT = { postContent: '', mediaUrl: '' };
+
+export default function PostListPage() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const authorId = searchParams.get('authorId') || '';
+  const sort = searchParams.get('sort') || '';
+  const [page, setPage] = useState(1);
+  const [rows, setRows] = useState([]);
+  const [meta, setMeta] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [edit, setEdit] = useState(EMPTY_EDIT);
+  const [editErrors, setEditErrors] = useState({});
+  const [editError, setEditError] = useState('');
+  const [rowError, setRowError] = useState('');
+
+  const canWrite = !!user && user.accountStatus === 'active';
+  const canManage = (row) => canWrite && (String(row.authorId) === String(user.id) || user.role === 'moderator' || user.role === 'admin');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const result = await posts.list({
+        ...(authorId ? { authorId } : {}),
+        ...(sort === 'relevance' ? { sort } : {}),
+        page,
+        limit: LIMIT,
+      });
+      setRows(result.data || []);
+      setMeta(result.meta || null);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [authorId, sort, page]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const refresh = () => {
+    setPage(1);
+    if (page === 1) load();
+  };
+
+  const create = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setMsg('');
+    setFormError('');
+    setErrors({});
+    try {
+      await posts.create({
+        postContent: form.postContent,
+        mediaUrl: form.mediaUrl || undefined,
+        ...(form.contentId ? { contentId: Number(form.contentId) } : {}),
+        ...(form.artworkId ? { artworkId: Number(form.artworkId) } : {}),
+      });
+      setForm(EMPTY_FORM);
+      setMsg(t('posts.created'));
+      refresh();
+    } catch (err) {
+      setErrors(fieldErrors(err));
+      setFormError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startEdit = (row) => {
+    setEditing(row.id);
+    setEdit({ postContent: row.postContent || '', mediaUrl: row.mediaUrl || '' });
+    setEditErrors({});
+    setEditError('');
+    setMsg('');
+    setRowError('');
+  };
+
+  const saveEdit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setEditErrors({});
+    setEditError('');
+    setMsg('');
+    try {
+      const updated = await posts.update(editing, { postContent: edit.postContent, mediaUrl: edit.mediaUrl || null });
+      setRows((current) => current.map((row) => (row.id === editing ? updated : row)));
+      setEditing(null);
+      setMsg(t('posts.updated'));
+    } catch (err) {
+      setEditErrors(fieldErrors(err));
+      setEditError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (id) => {
+    setBusy(true);
+    setMsg('');
+    setRowError('');
+    try {
+      await posts.remove(id);
+      if (editing === id) setEditing(null);
+      setMsg(t('posts.deleted'));
+      refresh();
+    } catch (err) {
+      setRowError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <PageHeader
+        eyebrow={t('ux.community')}
+        title={t('posts.title')}
+        description={t('ux.homeText')}
+      />
+      {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+      {rowError && <InlineAlert tone="error">{rowError}</InlineAlert>}
+      {canWrite && (
+        <form className="card composer-card" onSubmit={create}>
+          <div className="shelf-head">
+            <div>
+              <p className="eyebrow">{t('ux.composer')}</p>
+              <h2>{t('posts.composerTitle')}</h2>
+            </div>
+          </div>
+          <Field as="textarea" rows={4} label={t('posts.postContent')} value={form.postContent} maxLength={500} onChange={(e) => setForm({ ...form, postContent: e.target.value })} error={errors.postContent} required />
+          <Field label={t('posts.mediaUrl')} value={form.mediaUrl} maxLength={500} onChange={(e) => setForm({ ...form, mediaUrl: e.target.value })} error={errors.mediaUrl} />
+          <details>
+            <summary>{t('posts.advanced')}</summary>
+            <Field label={t('posts.contentId')} type="number" value={form.contentId} onChange={(e) => setForm({ ...form, contentId: e.target.value })} error={errors.contentId} />
+            <Field label={t('posts.artworkId')} type="number" value={form.artworkId} onChange={(e) => setForm({ ...form, artworkId: e.target.value })} error={errors.artworkId} />
+          </details>
+          {formError && <InlineAlert tone="error">{formError}</InlineAlert>}
+          <button disabled={busy}>{busy ? t('common.saving') : t('posts.create')}</button>
+        </form>
+      )}
+      <Shelf title={t('posts.title')}>
+        <PageState loading={loading} error={error} empty={!rows.length} emptyText={t('posts.empty')} onRetry={load}>
+          <>
+            <div className="feed-list">
+              {rows.map((row) => (
+                <PostCard
+                  key={row.id}
+                  post={row}
+                  authorLabel={t('posts.author')}
+                  mediaLabel={t('posts.mediaUrl')}
+                  viewLabel={t('ux.viewPost')}
+                  detailTo={`/posts/${row.id}`}
+                  actions={canManage(row) && editing !== row.id ? (
+                    <>
+                      <button type="button" className="link" onClick={() => startEdit(row)}>{t('posts.edit')}</button>
+                      <ConfirmButton onClick={() => remove(row.id)} message={t('posts.confirmDelete')} disabled={busy}>{t('posts.delete')}</ConfirmButton>
+                    </>
+                  ) : null}
+                >
+                  {canManage(row) && editing === row.id && (
+                    <form className="inline-edit" onSubmit={saveEdit}>
+                      <Field as="textarea" rows={3} label={t('posts.postContent')} value={edit.postContent} maxLength={500} onChange={(e) => setEdit({ ...edit, postContent: e.target.value })} error={editErrors.postContent} required />
+                      <Field label={t('posts.mediaUrl')} value={edit.mediaUrl} maxLength={500} onChange={(e) => setEdit({ ...edit, mediaUrl: e.target.value })} error={editErrors.mediaUrl} />
+                      {editError && <InlineAlert tone="error">{editError}</InlineAlert>}
+                      <div className="actions">
+                        <button disabled={busy}>{busy ? t('common.saving') : t('common.save')}</button>
+                        <button type="button" className="ghost" disabled={busy} onClick={() => setEditing(null)}>{t('common.cancel')}</button>
+                      </div>
+                    </form>
+                  )}
+                </PostCard>
+              ))}
+            </div>
+            <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
+          </>
+        </PageState>
+      </Shelf>
+    </>
+  );
+}

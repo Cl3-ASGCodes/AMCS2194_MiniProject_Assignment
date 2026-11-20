@@ -1,0 +1,33 @@
+const { z } = require('zod');
+
+const idParam = z.object({
+  params: z.object({ id: z.string().regex(/^\d+$/, 'id must be a positive integer').transform(Number).refine((n) => n > 0) }),
+});
+
+const create = z.object({
+  body: z.object({
+    postContent: z.string().trim().min(1).max(500),
+    mediaUrl: z.string().max(500).optional(),
+    contentId: z.number().int().positive().optional(),
+    artworkId: z.number().int().positive().optional(),
+    content_id: z.number().int().positive().optional(),
+    artwork_id: z.number().int().positive().optional(),
+  }),
+});
+
+const update = z.object({
+  params: idParam.shape.params,
+  body: z.object({
+    postContent: z.string().trim().min(1).max(500).optional(),
+    mediaUrl: z.string().max(500).nullable().optional(),
+  }).refine((b) => Object.keys(b).length > 0, 'Nothing to update'),
+});
+
+const list = z.object({
+  query: z.object({
+    authorId: z.coerce.number().int().positive().optional(),
+    sort: z.enum(['relevance']).optional(),
+  }).partial(),
+});
+
+module.exports = { create, update, list, idParam };
