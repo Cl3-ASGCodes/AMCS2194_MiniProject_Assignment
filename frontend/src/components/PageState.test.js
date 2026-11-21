@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import PageState from './PageState';
 import Pagination from './Pagination';
 
@@ -36,5 +36,20 @@ describe('shared list state components', () => {
 
     rerender(<Pagination meta={{ ...first, page: 3, hasMore: false }} onChange={jest.fn()} />);
     expect(screen.getByText('common.next').disabled).toBe(true);
+  });
+
+  it('supports first/last controls and normalizes out-of-range pages', async () => {
+    const onChange = jest.fn();
+    const meta = { page: 2, limit: 20, total: 60, hasMore: true };
+    render(<Pagination meta={meta} onChange={onChange} />);
+
+    fireEvent.click(screen.getByLabelText('common.first'));
+    expect(onChange).toHaveBeenCalledWith({ page: 1 });
+    fireEvent.click(screen.getByLabelText('common.last'));
+    expect(onChange).toHaveBeenCalledWith({ page: 3 });
+
+    const normalized = jest.fn();
+    render(<Pagination meta={{ ...meta, page: 9 }} onChange={normalized} />);
+    await waitFor(() => expect(normalized).toHaveBeenCalledWith({ page: 3 }));
   });
 });

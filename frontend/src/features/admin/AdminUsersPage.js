@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { admin, users } from '../../api/modules';
-import { errorMessage, fieldErrors } from '../../api/client';
-import { useAuth } from '../../auth/AuthContext';
+import { errorCode, errorMessage, fieldErrors } from '../../api/client';
+import { admin, forum, users } from '../../api/modules';
+import { ROLE_LABELS, useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import { ChipFilter, InlineAlert, PageHeader, StatusBadge } from '../../components/ui';
@@ -18,6 +18,10 @@ const STATUS_TONES = {
   suspended: 'warning',
   banned: 'error',
 };
+const GRANTABLE_ROLES = ['creator', 'moderator', 'post_moderator', 'forum_moderator', 'forum_owner', 'admin'];
+const FORUM_ROLES = ['forum_moderator', 'forum_owner'];
+const DEFAULT_ELIGIBILITY = { minAgeDays: 30, minApprovedPosts: 50 };
+const EMPTY_ROLE_FORM = { roleName: 'creator', scopeId: '', ...DEFAULT_ELIGIBILITY };
 
 export default function AdminUsersPage() {
   const { t } = useTranslation();
@@ -32,16 +36,38 @@ export default function AdminUsersPage() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [grants, setGrants] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [roleForm, setRoleForm] = useState(EMPTY_ROLE_FORM);
+  const [roleBusy, setRoleBusy] = useState(false);
+  const [roleError, setRoleError] = useState('');
+  const [roleErrorTone, setRoleErrorTone] = useState('error');
+  const [roleMsg, setRoleMsg] = useState('');
+  const [confirmExit, setConfirmExit] = useState(false);
 
   const self = Boolean(resolved && user && String(resolved.id) === String(user.id));
   const statusLabel = (value) => t(STATUS_KEYS[value] || 'common.status');
   const statusTone = (value) => STATUS_TONES[value] || 'neutral';
-  const roleLabel = (value) => t(
-    value === 'admin' ? 'ux.roleAdmin'
-      : value === 'moderator' ? 'ux.roleModerator'
-        : value === 'creator' ? 'ux.roleCreator'
-          : 'ux.roleUser',
-  );
+  const roleLabel = (value) => t(ROLE_LABELS[value] || 'roles.user');
+
+  const loadGrants = useCallback(async (userId) => {
+    try {
+      const result = await admin.listUserRoles(userId);
+      setGrants(result.data || []);
+    } catch (err) {
+      setGrants([]);
+      setRoleError(errorMessage(err));
+      setRoleErrorTone('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    forum.listCategories({ page: 1, limit: 100 })
+      .then((result) => { if (active) setCategories(result.data || []); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const runLookup = async () => {
     setLookupError('');
@@ -50,6 +76,10 @@ export default function AdminUsersPage() {
     setFields({});
     setResolved(null);
     setStatus('');
+    setGrants([]);
+    setRoleError('');
+    setRoleMsg('');
+    setConfirmExit(false);
     setSearched(true);
     if (!username.trim()) {
       setLookupError(t('common.required'));
@@ -64,8 +94,10 @@ export default function AdminUsersPage() {
           id: found.id,
           username: found.username,
           role: found.role,
+          roles: found.roles || [found.role].filter(Boolean),
           accountStatus: found.accountStatus,
         });
+        loadGrants(found.id);
       }
     } catch (err) {
       setLookupError(errorMessage(err));
@@ -103,6 +135,75 @@ export default function AdminUsersPage() {
     }
   };
 
+  const grantRole = async (event) => {
+    event.preventDefault();
+    if (!resolved || self) return;
+    const roleName = roleForm.roleName;
+    const body = { roleName };
+    if (FORUM_ROLES.includes(roleName)) {
+      if (!roleForm.scopeId) {
+        setRoleError(t('admin.forumScopeRequired'));
+        setRoleErrorTone('warning');
+        return;
+      }
+      body.scopeType = 'forum_category';
+      body.scopeId = Number(roleForm.scopeId);
+    }
+    if (roleName === 'post_moderator') {
+      body.eligibility = {
+        minAgeDays: Math.max(DEFAULT_ELIGIBILITY.minAgeDays, Number(roleForm.minAgeDays) || DEFAULT_ELIGIBILITY.minAgeDays),
+        minApprovedPosts: Math.max(DEFAULT_ELIGIBILITY.minApprovedPosts, Number(roleForm.minApprovedPosts) || DEFAULT_ELIGIBILITY.minApprovedPosts),
+      };
+    }
+    setRoleBusy(true);
+    setRoleError('');
+    setRoleMsg('');
+    try {
+      await admin.grantUserRole(resolved.id, body);
+      setRoleMsg(t('admin.roleGranted'));
+      loadGrants(resolved.id);
+    } catch (err) {
+      setRoleError(errorCode(err) === 'ELIGIBILITY_FAILED' ? t('admin.eligibilityFailed') : errorMessage(err));
+      setRoleErrorTone('error');
+    } finally {
+      setRoleBusy(false);
+    }
+  };
+
+  const revokeRole = async (grant) => {
+    if (!resolved || self) return;
+    const body = { roleName: grant.roleName };
+    if (grant.scopeType) {
+      body.scopeType = grant.scopeType;
+      body.scopeId = Number(grant.scopeId);
+    }
+    if (confirmExit) body.confirm = true;
+    setRoleBusy(true);
+    setRoleError('');
+    setRoleMsg('');
+    try {
+      await admin.revokeUserRole(resolved.id, body);
+      setRoleMsg(t('admin.roleRevoked'));
+      setConfirmExit(false);
+      loadGrants(resolved.id);
+    } catch (err) {
+      const code = errorCode(err);
+      if (code === 'LAST_ADMIN_PROTECTED') {
+        setRoleError(t('admin.lastAdminProtected'));
+        setRoleErrorTone('warning');
+      } else if (code === 'FORUM_WITHOUT_OWNER') {
+        setRoleError(t('admin.forumWithoutOwner'));
+        setRoleErrorTone('warning');
+        setConfirmExit(true);
+      } else {
+        setRoleError(errorMessage(err));
+        setRoleErrorTone('error');
+      }
+    } finally {
+      setRoleBusy(false);
+    }
+  };
+
   return (
     <>
       <PageHeader eyebrow={t('ux.manage')} title={t('admin.usersTitle')} />
@@ -113,11 +214,14 @@ export default function AdminUsersPage() {
       {searched && (
         <div className="card">
           <PageState loading={looking} error={lookupError} onRetry={runLookup} empty={!resolved} emptyText={t('admin.userNotFound')}>
-            <form onSubmit={change}>
+          {resolved && (
+            <>
+              <form onSubmit={change}>
               <div className="filter-grid">
                 <Field label={t('admin.userId')} value={resolved.id} readOnly />
                 <Field label={t('admin.lookupUsername')} value={resolved.username || ''} readOnly />
                 <Field label={t('admin.role')} value={resolved.role ? roleLabel(resolved.role) : ''} readOnly />
+                <Field label={t('admin.currentRoles')} value={(resolved.roles || []).map(roleLabel).join(', ')} readOnly />
               </div>
               {STATUS_KEYS[resolved.accountStatus] && (
                 <div className="status-line">
@@ -138,7 +242,88 @@ export default function AdminUsersPage() {
               {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
               <button disabled={busy || looking || self}>{busy ? t('common.saving') : t('admin.changeStatus')}</button>
             </form>
-          </PageState>
+            <section className="role-manager">
+              <h3>{t('admin.roleManagement')}</h3>
+              <form onSubmit={grantRole}>
+                <div className="filter-grid">
+                  <Field
+                    as="select"
+                    label={t('admin.roleName')}
+                    value={roleForm.roleName}
+                    onChange={(event) => setRoleForm({ ...roleForm, roleName: event.target.value })}
+                  >
+                    {GRANTABLE_ROLES.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
+                  </Field>
+                  {FORUM_ROLES.includes(roleForm.roleName) && (
+                    <Field
+                      as="select"
+                      label={t('admin.forumCategory')}
+                      value={roleForm.scopeId}
+                      onChange={(event) => setRoleForm({ ...roleForm, scopeId: event.target.value })}
+                    >
+                      <option value="">{t('forum.category')}</option>
+                      {categories.map((category) => <option key={category.id} value={category.id}>{category.categoryName}</option>)}
+                    </Field>
+                  )}
+                  {roleForm.roleName === 'post_moderator' && (
+                    <>
+                      <Field
+                        label={t('admin.minAgeDays')}
+                        type="number"
+                        min={DEFAULT_ELIGIBILITY.minAgeDays}
+                        value={roleForm.minAgeDays}
+                        onChange={(event) => setRoleForm({ ...roleForm, minAgeDays: event.target.value })}
+                        help={t('admin.eligibilityHelp')}
+                      />
+                      <Field
+                        label={t('admin.minApprovedPosts')}
+                        type="number"
+                        min={DEFAULT_ELIGIBILITY.minApprovedPosts}
+                        value={roleForm.minApprovedPosts}
+                        onChange={(event) => setRoleForm({ ...roleForm, minApprovedPosts: event.target.value })}
+                      />
+                    </>
+                  )}
+                </div>
+                <button disabled={roleBusy || self}>{roleBusy ? t('common.saving') : t('admin.grantRole')}</button>
+              </form>
+              {grants.length ? (
+                <ul className="list">
+                  {grants.map((grant) => (
+                    <li key={grant.id}>
+                      <strong>{roleLabel(grant.roleName)}</strong>
+                      {grant.scopeType && <span className="muted"> · {grant.scopeType}: {grant.scopeId}</span>}
+                      {grant.eligibility && <span className="muted"> · {grant.eligibility.minAgeDays}/{grant.eligibility.minApprovedPosts}</span>}
+                      <div className="actions">
+                        <button
+                          type="button"
+                          className="ghost"
+                          disabled={roleBusy || self || (grant.roleName === 'forum_owner' && !confirmExit)}
+                          onClick={() => revokeRole(grant)}
+                        >
+                          {t('admin.revokeRole')}
+                        </button>
+                      </div>
+                      {grant.roleName === 'admin' && <InlineAlert tone="info">{t('admin.lastAdminWarning')}</InlineAlert>}
+                      {grant.roleName === 'forum_owner' && (
+                        <InlineAlert tone="warning">
+                          {t('admin.forumOwnerRevokeWarning')}
+                          <label className="check">
+                            <input type="checkbox" checked={confirmExit} onChange={(event) => setConfirmExit(event.target.checked)} />
+                            {t('admin.confirmForumExit')}
+                          </label>
+                        </InlineAlert>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="muted">{t('admin.noGrants')}</p>}
+              {roleError && <InlineAlert tone={roleErrorTone}>{roleError}</InlineAlert>}
+              {roleMsg && <InlineAlert tone="success">{roleMsg}</InlineAlert>}
+              </section>
+            </>
+          )}
+        </PageState>
         </div>
       )}
     </>

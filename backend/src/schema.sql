@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
   profile_skin        VARCHAR(100) NULL,
   avatar_url          VARCHAR(500) NULL COMMENT 'storage key',
   landing_page_config JSON NULL,
-  role                ENUM('user','creator','moderator','admin') NOT NULL DEFAULT 'user',
+  role                ENUM('user','admin') NOT NULL DEFAULT 'user',
   account_status      ENUM('pending','active','suspended','banned','deleted') NOT NULL DEFAULT 'pending',
   language            VARCHAR(10) NOT NULL DEFAULT 'en',
   birth_date          DATE NULL COMMENT 'age gate',
@@ -28,6 +28,33 @@ CREATE TABLE IF NOT EXISTS users (
   PRIMARY KEY (user_id),
   UNIQUE KEY uq_users_username (username),
   UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS roles (
+  role_id    TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  role_name  VARCHAR(48) NOT NULL,
+  PRIMARY KEY (role_id),
+  UNIQUE KEY uq_roles_name (role_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_roles (
+  user_role_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id      BIGINT UNSIGNED NOT NULL,
+  role_id      TINYINT UNSIGNED NOT NULL,
+  scope_type   VARCHAR(32) NULL,
+  scope_id     BIGINT UNSIGNED NULL,
+  assigned_by  BIGINT UNSIGNED NULL,
+  assigned_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  revoked_at   DATETIME NULL,
+  eligibility  JSON NULL,
+  PRIMARY KEY (user_role_id),
+  KEY idx_user_roles_user (user_id, revoked_at),
+  KEY idx_user_roles_role (role_id, revoked_at),
+  KEY idx_user_roles_scope (scope_type, scope_id, role_id),
+  UNIQUE KEY uq_user_roles_assignment (user_id, role_id, scope_type, scope_id, revoked_at),
+  CONSTRAINT fk_user_roles_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_roles_role FOREIGN KEY (role_id) REFERENCES roles(role_id),
+  CONSTRAINT fk_user_roles_assigned_by FOREIGN KEY (assigned_by) REFERENCES users(user_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS refresh_tokens (
@@ -202,15 +229,26 @@ CREATE TABLE IF NOT EXISTS feed_posts (
   artwork_id    BIGINT UNSIGNED NULL,
   post_content  TEXT NULL,
   media_url     VARCHAR(500) NULL,
+  moderation_status ENUM('visible','hidden','removed') NOT NULL DEFAULT 'visible',
+  is_pinned     TINYINT(1) NOT NULL DEFAULT 0,
+  is_locked     TINYINT(1) NOT NULL DEFAULT 0,
+  moderated_by  BIGINT UNSIGNED NULL,
+  moderated_at  DATETIME NULL,
+  moderation_reason VARCHAR(500) NULL,
+  forum_thread_id BIGINT UNSIGNED NULL,
+  forum_category_id BIGINT UNSIGNED NULL,
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (post_id),
   KEY idx_feed_author (author_id),
   KEY idx_feed_content (content_id),
   KEY idx_feed_artwork (artwork_id),
+  KEY idx_feed_posts_moderation (moderation_status, is_pinned),
+  KEY idx_feed_posts_forum (forum_category_id, forum_thread_id),
   CONSTRAINT fk_feed_author  FOREIGN KEY (author_id)  REFERENCES users(user_id) ON DELETE CASCADE,
   CONSTRAINT fk_feed_content FOREIGN KEY (content_id) REFERENCES contents(content_id) ON DELETE SET NULL,
-  CONSTRAINT fk_feed_artwork FOREIGN KEY (artwork_id) REFERENCES artwork_posts(artwork_id) ON DELETE SET NULL
+  CONSTRAINT fk_feed_artwork FOREIGN KEY (artwork_id) REFERENCES artwork_posts(artwork_id) ON DELETE SET NULL,
+  CONSTRAINT fk_feed_posts_moderated_by FOREIGN KEY (moderated_by) REFERENCES users(user_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS feed_suggestions (
@@ -249,9 +287,12 @@ CREATE TABLE IF NOT EXISTS forum_categories (
   category_id    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   category_name  VARCHAR(100) NOT NULL,
   description    TEXT NULL,
+  owner_id       BIGINT UNSIGNED NULL,
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (category_id),
-  UNIQUE KEY uq_forum_category_name (category_name)
+  UNIQUE KEY uq_forum_category_name (category_name),
+  KEY idx_forum_categories_owner (owner_id),
+  CONSTRAINT fk_forum_categories_owner FOREIGN KEY (owner_id) REFERENCES users(user_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS forum_threads (
@@ -260,13 +301,21 @@ CREATE TABLE IF NOT EXISTS forum_threads (
   creator_id   BIGINT UNSIGNED NOT NULL,
   title        VARCHAR(255) NOT NULL,
   thread_body  MEDIUMTEXT NOT NULL,
+  moderation_status ENUM('visible','hidden','removed') NOT NULL DEFAULT 'visible',
+  is_pinned    TINYINT(1) NOT NULL DEFAULT 0,
+  is_locked    TINYINT(1) NOT NULL DEFAULT 0,
+  moderated_by BIGINT UNSIGNED NULL,
+  moderated_at DATETIME NULL,
+  moderation_reason VARCHAR(500) NULL,
   created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (thread_id),
   KEY idx_threads_category (category_id),
   KEY idx_threads_creator (creator_id),
+  KEY idx_forum_threads_moderation (moderation_status, is_pinned),
   CONSTRAINT fk_threads_category FOREIGN KEY (category_id) REFERENCES forum_categories(category_id) ON DELETE CASCADE,
-  CONSTRAINT fk_threads_creator  FOREIGN KEY (creator_id)  REFERENCES users(user_id) ON DELETE CASCADE
+  CONSTRAINT fk_threads_creator  FOREIGN KEY (creator_id)  REFERENCES users(user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_forum_threads_moderated_by FOREIGN KEY (moderated_by) REFERENCES users(user_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------- Reports (polymorphic target: target_type + target_id, no FK) ----------
@@ -474,5 +523,9 @@ CREATE TABLE IF NOT EXISTS shares (
   CONSTRAINT fk_shares_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
   CONSTRAINT fk_shares_post FOREIGN KEY (post_id) REFERENCES feed_posts(post_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE feed_posts
+  ADD CONSTRAINT fk_feed_posts_forum_thread FOREIGN KEY (forum_thread_id) REFERENCES forum_threads(thread_id) ON DELETE SET NULL,
+  ADD CONSTRAINT fk_feed_posts_forum_category FOREIGN KEY (forum_category_id) REFERENCES forum_categories(category_id) ON DELETE SET NULL;
 
 SET FOREIGN_KEY_CHECKS = 1;

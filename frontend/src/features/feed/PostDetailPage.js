@@ -3,11 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { posts } from '../../api/modules';
-import { useAuth } from '../../auth/AuthContext';
+import { hasRole, useAuth } from '../../auth/AuthContext';
 import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import { InlineAlert, PageHeader, PostCard, Shelf, StatusBadge } from '../../components/ui';
+import ReportForm from '../moderation/ReportForm';
 
 export default function PostDetailPage() {
   const { id } = useParams();
@@ -25,12 +26,12 @@ export default function PostDetailPage() {
   const [busy, setBusy] = useState(false);
 
   const canWrite = !!user && user.accountStatus === 'active';
-  const canManage = !!post && canWrite && (String(post.authorId) === String(user.id) || user.role === 'moderator' || user.role === 'admin');
+  const canManage = !!post && canWrite && (String(post.authorId) === String(user.id) || hasRole(user, 'moderator') || hasRole(user, 'admin'));
   const isOwner = !!post && !!user && String(user.id) === String(post.authorId);
-  const roleLabel = (role) => t(
-    role === 'admin' ? 'ux.roleAdmin'
-      : role === 'moderator' ? 'ux.roleModerator'
-        : role === 'creator' ? 'ux.roleCreator'
+  const roleLabel = (value) => t(
+    hasRole(value, 'admin') ? 'ux.roleAdmin'
+      : hasRole(value, 'moderator') ? 'ux.roleModerator'
+        : hasRole(value, 'creator') ? 'ux.roleCreator'
           : 'ux.roleUser',
   );
 
@@ -38,7 +39,8 @@ export default function PostDetailPage() {
     setLoading(true);
     setError('');
     try {
-      setPost(await posts.get(id));
+      const result = await posts.get(id);
+      setPost(result?.data || result);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -64,7 +66,7 @@ export default function PostDetailPage() {
     setErrors({});
     try {
       const updated = await posts.update(id, { postContent: form.postContent, mediaUrl: form.mediaUrl || null });
-      setPost(updated);
+      setPost(updated?.data || updated);
       setEditing(false);
       setMsg(t('posts.updated'));
     } catch (err) {
@@ -108,10 +110,17 @@ export default function PostDetailPage() {
               post={post || {}}
               authorLabel={t('posts.author')}
               mediaLabel={t('posts.mediaUrl')}
-              actions={canManage && !editing ? (
+              actions={!editing ? (
                 <>
-                  <button type="button" className="link" onClick={startEdit}>{t('posts.edit')}</button>
-                  <ConfirmButton onClick={remove} message={t('posts.confirmDelete')} disabled={busy}>{t('posts.delete')}</ConfirmButton>
+                  {canManage && (
+                    <>
+                      <button type="button" className="link" onClick={startEdit}>{t('posts.edit')}</button>
+                      <ConfirmButton onClick={remove} message={t('posts.confirmDelete')} disabled={busy}>{t('posts.delete')}</ConfirmButton>
+                    </>
+                  )}
+                  {canWrite && post && !isOwner && (
+                    <ReportForm targetType="feed_post" targetId={post.id} />
+                  )}
                 </>
               ) : null}
             >
@@ -132,9 +141,9 @@ export default function PostDetailPage() {
           <aside className="card">
             <p className="eyebrow">{t('ux.account')}</p>
             <h2>{t('posts.author')}</h2>
-            <p className="muted">{post.authorId}</p>
+            <p className="muted">{post?.authorId}</p>
             <StatusBadge tone={isOwner ? 'info' : 'neutral'}>
-              {isOwner ? roleLabel(user.role) : t('ux.fromCreator')}
+              {isOwner ? roleLabel(user) : t('ux.fromCreator')}
             </StatusBadge>
           </aside>
         </div>

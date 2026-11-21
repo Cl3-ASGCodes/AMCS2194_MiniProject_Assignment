@@ -10,7 +10,7 @@ jest.mock('./client', () => ({
 }));
 
 import api from './client';
-import { admin, purchases, tiers } from './modules';
+import { admin, dev, forum, moderation, purchases, tiers } from './modules';
 
 describe('module API helpers', () => {
   beforeEach(() => {
@@ -43,5 +43,63 @@ describe('module API helpers', () => {
   it('uses the canonical admin status path', async () => {
     await admin.setUserStatus(12, 'banned');
     expect(api.patch).toHaveBeenCalledWith('/admin/users/12/status', { accountStatus: 'banned' });
+  });
+
+  it('requests a dev token for the selected role', async () => {
+    await dev.token('admin');
+    expect(api.post).toHaveBeenCalledWith('/dev/token', { role: 'admin' });
+  });
+
+  it('covers the role grant and revoke endpoints', async () => {
+    await admin.listUserRoles(7);
+    expect(api.get).toHaveBeenCalledWith('/admin/users/7/roles');
+
+    const grant = { roleName: 'post_moderator', eligibility: { minAgeDays: 30, minApprovedPosts: 50 } };
+    await admin.grantUserRole(7, grant);
+    expect(api.post).toHaveBeenCalledWith('/admin/users/7/roles', grant);
+
+    const revoke = { roleName: 'admin', confirm: true };
+    await admin.revokeUserRole(7, revoke);
+    expect(api.delete).toHaveBeenCalledWith('/admin/users/7/roles', { data: revoke });
+
+    await admin.getAd(9);
+    expect(api.get).toHaveBeenCalledWith('/admin/ads/9');
+  });
+
+  it('covers moderation report and post endpoints', async () => {
+    await moderation.createReport({ targetType: 'feed_post', targetId: 3, category: 'other', reason: 'Spam content' });
+    expect(api.post).toHaveBeenCalledWith('/moderation/reports', { targetType: 'feed_post', targetId: 3, category: 'other', reason: 'Spam content' });
+
+    await moderation.listReports({ status: 'open', page: 2 });
+    expect(api.get).toHaveBeenCalledWith('/moderation/reports', { params: { status: 'open', page: 2 } });
+
+    await moderation.updateReport(4, { status: 'resolved', resolutionNote: 'handled' });
+    expect(api.patch).toHaveBeenCalledWith('/moderation/reports/4', { status: 'resolved', resolutionNote: 'handled' });
+
+    await moderation.moderatePost(5, { moderationStatus: 'hidden' });
+    expect(api.patch).toHaveBeenCalledWith('/moderation/posts/5', { moderationStatus: 'hidden' });
+
+    await moderation.listModerators();
+    expect(api.get).toHaveBeenCalledWith('/moderation/moderators');
+  });
+
+  it('covers forum category, moderator and thread moderation endpoints', async () => {
+    await forum.updateCategory(1, { categoryName: 'News' });
+    expect(api.put).toHaveBeenCalledWith('/forum/categories/1', { categoryName: 'News' });
+
+    await forum.leaveCategory(1, false);
+    expect(api.post).toHaveBeenCalledWith('/forum/categories/1/leave', { confirm: false });
+
+    await forum.deleteCategory(1, true);
+    expect(api.delete).toHaveBeenCalledWith('/forum/categories/1', { data: { confirm: true } });
+
+    await forum.assignModerator(1, 8);
+    expect(api.post).toHaveBeenCalledWith('/forum/categories/1/moderators', { userId: 8 });
+
+    await forum.revokeModerator(1, 8);
+    expect(api.delete).toHaveBeenCalledWith('/forum/categories/1/moderators/8');
+
+    await forum.moderateThread(2, { isPinned: true, isLocked: false });
+    expect(api.patch).toHaveBeenCalledWith('/forum/threads/2/moderate', { isPinned: true, isLocked: false });
   });
 });

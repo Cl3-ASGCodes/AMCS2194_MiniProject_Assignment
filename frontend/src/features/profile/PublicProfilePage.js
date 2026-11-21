@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../api/client';
 import { items, posts, tiers } from '../../api/modules';
-import { useAuth } from '../../auth/AuthContext';
+import { hasRole, useAuth } from '../../auth/AuthContext';
 import PageState from '../../components/PageState';
 import { Avatar, ItemCard, LimitedText, PageHeader, PostCard, Shelf, StatePage, StatusBadge, Tabs, TierCard } from '../../components/ui';
 
@@ -16,10 +16,10 @@ export default function PublicProfilePage() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState('posts');
   const [content, setContent] = useState({ posts: [], tiers: [], items: [] });
-  const roleLabel = (role) => t(
-    role === 'admin' ? 'ux.roleAdmin'
-      : role === 'moderator' ? 'ux.roleModerator'
-        : role === 'creator' ? 'ux.roleCreator'
+  const roleLabel = (value) => t(
+    hasRole(value, 'admin') ? 'ux.roleAdmin'
+      : hasRole(value, 'moderator') ? 'ux.roleModerator'
+        : hasRole(value, 'creator') ? 'ux.roleCreator'
           : 'ux.roleUser',
   );
   const typeLabel = (value) => t(
@@ -86,12 +86,12 @@ export default function PublicProfilePage() {
             <PageHeader
               eyebrow={t('ux.fromCreator')}
               title={<LimitedText>{profile?.displayName || profile?.username || ''}</LimitedText>}
-              description={<span className="wrap-anywhere">{`@${profile?.username || ''} · ${roleLabel(profile?.role)}`}</span>}
+              description={<span className="wrap-anywhere">{`@${profile?.username || ''} · ${roleLabel(profile)}`}</span>}
             />
           </div>
         </div>
         <div className="status-line">
-          <StatusBadge tone="success">{roleLabel(profile?.role)}</StatusBadge>
+          <StatusBadge tone="success">{roleLabel(profile)}</StatusBadge>
           {profile?.profileSkin && <StatusBadge tone="info">{t('skins.current')}: <LimitedText title={typeof profile.profileSkin === 'string' ? profile.profileSkin : undefined}>{profile.profileSkin}</LimitedText></StatusBadge>}
         </div>
       </section>

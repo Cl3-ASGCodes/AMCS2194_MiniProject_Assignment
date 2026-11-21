@@ -80,7 +80,6 @@
   const txt = (n, l, v = '') => ({ n, l, t: 'text', v });
   const area = (n, l, v = '') => ({ n, l, t: 'textarea', v });
   const num = (n, l, v) => ({ n, l, t: 'number', v });
-  const ROLES = ['user', 'creator', 'moderator', 'admin'];
 
   const groups = [
     { name: 'System', cards: [

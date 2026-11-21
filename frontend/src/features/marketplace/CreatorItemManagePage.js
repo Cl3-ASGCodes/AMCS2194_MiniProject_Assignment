@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { items } from '../../api/modules';
-import { useAuth } from '../../auth/AuthContext';
+import { hasRole, useAuth } from '../../auth/AuthContext';
 import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
@@ -15,7 +15,7 @@ export default function CreatorItemManagePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const userId = user?.id;
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = hasRole(user, 'admin');
   const canAct = user?.accountStatus === 'active';
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([]);

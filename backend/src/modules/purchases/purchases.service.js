@@ -31,6 +31,13 @@ const buy = (userId, input, opts = {}) => withTransaction(async (transaction) =>
   return { purchase, charge };
 });
 
+const quote = (input) => payments.quote({
+  amount: input.amount,
+  sourceCurrency: input.sourceCurrency || 'MYR',
+  currency: input.currency || 'MYR',
+  country: input.country,
+});
+
 const list = (userId, page) => paginate(Purchase, { where: { userId } }, page);
 
 const ownsPaidItem = async (userId, itemId) => {
@@ -38,4 +45,4 @@ const ownsPaidItem = async (userId, itemId) => {
   return !!row;
 };
 
-module.exports = { buy, list, ownsPaidItem };
+module.exports = { buy, quote, list, ownsPaidItem };

@@ -15,10 +15,11 @@ router.get('/', validate(schema.list), pagination({ sortable: ['createdAt', 'ite
 }));
 
 router.post('/', requireAuth, requireVerifiedEmail, rate.strict, validate(schema.create), asyncHandler(async (req, res) => {
-  if (req.body.itemType === 'skin' && !['admin', 'creator'].includes(req.user.role)) {
+  const roles = req.actor?.roles || [];
+  if (req.body.itemType === 'skin' && !['admin', 'creator'].some((r) => roles.includes(r))) {
     return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Only creators and admins may create skins', requestId: req.id } });
   }
-  if (req.user.role !== 'creator' && req.user.role !== 'admin') {
+  if (!['creator', 'admin'].some((r) => roles.includes(r))) {
     return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Only creators may create items', requestId: req.id } });
   }
   res.status(201).json({ data: await service.create(req.user.id, req.body) });

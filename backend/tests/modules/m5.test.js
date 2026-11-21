@@ -1,9 +1,9 @@
 const request = require('supertest');
-const { QueryTypes } = require('sequelize');
+const { Op, QueryTypes } = require('sequelize');
 const app = require('../../src/app');
 const { describeDb, makeUser, cleanupUsers, sequelize } = require('../helpers/db');
 const { bearer } = require('../helpers/auth');
-const { FeedPost, FeedSuggestion } = require('../../src/db/models');
+const { FeedPost, FeedSuggestion, AdPost } = require('../../src/db/models');
 
 describeDb('M5 posts and feed', () => {
   let author;
@@ -75,18 +75,48 @@ describeDb('M5 posts and feed', () => {
   test('feed pagination is bounded and entries are newest first', async () => {
     const p1 = await createPost(bearer(author));
     const p2 = await createPost(bearer(stranger));
+
+    const activeAds = await AdPost.count({
+      where: {
+        status: 'active',
+        startDate: { [Op.lte]: new Date() },
+        endDate: { [Op.gte]: new Date() },
+      },
+    });
+    const expectedAdSlots = Math.min(activeAds, 1);
+
     const r = await request(app).get('/api/v1/feed?page=1&limit=1');
     expect(r.status).toBe(200);
     expect(r.body.data.length).toBeLessThanOrEqual(1);
+    expect(r.body.data.filter((entry) => entry.type === 'ad')).toHaveLength(0);
     expect(r.body.meta.limit).toBe(1);
+    expect(r.body.meta.total).toBeGreaterThanOrEqual(r.body.data.length);
 
     const huge = await request(app).get('/api/v1/feed?page=0&limit=1000');
     expect(huge.status).toBe(200);
+    expect(huge.body.data.length).toBeLessThanOrEqual(100);
     expect(huge.body.meta.limit).toBe(100);
     expect(huge.body.meta.page).toBe(1);
+    expect(huge.body.meta.total).toBeGreaterThanOrEqual(huge.body.data.length);
+
+    const first = await request(app).get('/api/v1/feed?page=1&limit=2');
+    const second = await request(app).get('/api/v1/feed?page=2&limit=2');
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(first.body.data.length).toBeLessThanOrEqual(2);
+    expect(second.body.data.length).toBeLessThanOrEqual(2);
+    expect(first.body.meta.total).toBe(second.body.meta.total);
+    expect(first.body.data.filter((entry) => entry.type === 'ad')).toHaveLength(expectedAdSlots);
+    expect(second.body.data.filter((entry) => entry.type === 'ad')).toHaveLength(expectedAdSlots);
+
+    const postIds = [...first.body.data, ...second.body.data]
+      .filter((entry) => entry.type === 'post')
+      .map((entry) => entry.post.id);
+    expect(new Set(postIds).size).toBe(postIds.length);
 
     const relevance = await request(app).get('/api/v1/feed?sort=relevance').set('Authorization', bearer(stranger));
     expect(relevance.status).toBe(200);
+    expect(relevance.body.data.length).toBeLessThanOrEqual(relevance.body.meta.limit);
     expect(await FeedSuggestion.count({ where: { userId: stranger.id } })).toBeGreaterThan(0);
     await FeedPost.destroy({ where: { id: [p1.id, p2.id] } });
   });

@@ -18,4 +18,13 @@ const tip = z.object({
   }),
 });
 
-module.exports = { purchase, tip };
+const quote = z.object({
+  query: z.object({
+    amount: z.coerce.number().positive(),
+    sourceCurrency: z.enum(['MYR', 'USD', 'SGD', 'JPY', 'EUR']).default('MYR'),
+    currency: z.enum(['MYR', 'USD', 'SGD', 'JPY', 'EUR']).default('MYR'),
+    country: z.string().length(2).regex(/^[A-Za-z]{2}$/).transform((c) => c.toUpperCase()).optional(),
+  }),
+});
+
+module.exports = { purchase, tip, quote };

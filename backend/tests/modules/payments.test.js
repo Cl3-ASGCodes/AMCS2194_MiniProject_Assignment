@@ -6,6 +6,7 @@ jest.mock('../../src/services/fx', () => ({
 }));
 
 const payments = require('../../src/services/payments');
+const purchases = require('../../src/modules/purchases/purchases.service');
 
 test('routes are chosen from country and currency', () => {
   expect(payments.pickRoute({ country: 'MY', currency: 'USD' })).toBe('local-my');
@@ -36,4 +37,12 @@ test('a .13 base amount deterministically fails', async () => {
 test('the explicit fail flag also fails a charge', async () => {
   const charge = await payments.charge({ amount: 5, currency: 'MYR', fail: true });
   expect(charge.status).toBe('failed');
+});
+
+test('purchase quote preview uses the shared quote helper', async () => {
+  const quote = await purchases.quote({ amount: 10, currency: 'USD', country: 'MY' });
+  expect(quote.amountBaseMYR).toBe(10);
+  expect(quote.amountCharged).toBeLessThan(10);
+  expect(quote.currency).toBe('USD');
+  expect(quote.route).toBe('local-my');
 });

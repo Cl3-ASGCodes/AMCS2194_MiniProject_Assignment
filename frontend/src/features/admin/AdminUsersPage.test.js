@@ -1,0 +1,92 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import AdminUsersPage from './AdminUsersPage';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key) => key, i18n: { language: 'en' } }),
+}));
+jest.mock('../../api/client', () => ({
+  errorCode: (err) => err?.response?.data?.error?.code,
+  errorMessage: (err) => err?.response?.data?.error?.message || err?.message || 'error',
+  fieldErrors: () => ({}),
+}));
+jest.mock('../../api/modules', () => ({
+  admin: {
+    listUserRoles: jest.fn(),
+    setUserStatus: jest.fn(),
+    grantUserRole: jest.fn(),
+    revokeUserRole: jest.fn(),
+  },
+  forum: { listCategories: jest.fn() },
+  users: { getByUsername: jest.fn() },
+}));
+jest.mock('../../auth/AuthContext', () => ({
+  ROLE_LABELS: {
+    user: 'roles.user', creator: 'roles.creator', moderator: 'roles.moderator', admin: 'roles.admin',
+    post_moderator: 'roles.post_moderator', forum_moderator: 'roles.forum_moderator', forum_owner: 'roles.forum_owner',
+  },
+  useAuth: jest.fn(),
+}));
+
+import { admin, forum, users } from '../../api/modules';
+import { useAuth } from '../../auth/AuthContext';
+
+describe('AdminUsersPage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useAuth.mockReturnValue({ user: { id: 1, role: 'admin' } });
+    users.getByUsername.mockResolvedValue({
+      data: { id: 2, username: 'target', role: 'user', roles: ['user'] },
+    });
+    forum.listCategories.mockResolvedValue({ data: [{ id: 7, categoryName: 'Art' }] });
+    admin.listUserRoles.mockResolvedValue({ data: [{ id: 9, roleName: 'admin' }] });
+    admin.grantUserRole.mockResolvedValue({ data: { id: 10, roleName: 'post_moderator' } });
+    admin.setUserStatus.mockResolvedValue({ data: {} });
+  });
+
+  const search = async () => {
+    render(<AdminUsersPage />);
+    fireEvent.change(screen.getByLabelText('admin.lookupUsername'), { target: { value: 'target' } });
+    fireEvent.click(screen.getByRole('button', { name: 'admin.lookup' }));
+    await screen.findByText('admin.roleManagement');
+  };
+
+  it('grants post_moderator with the minimum eligibility floors', async () => {
+    await search();
+
+    fireEvent.change(screen.getByLabelText('admin.roleName'), { target: { value: 'post_moderator' } });
+    fireEvent.click(screen.getByRole('button', { name: 'admin.grantRole' }));
+
+    await waitFor(() => expect(admin.grantUserRole).toHaveBeenCalledWith(2, {
+      roleName: 'post_moderator',
+      eligibility: { minAgeDays: 30, minApprovedPosts: 50 },
+    }));
+    expect(await screen.findByText('admin.roleGranted')).toBeTruthy();
+  });
+
+  it('warns when the last admin cannot be revoked', async () => {
+    admin.revokeUserRole.mockRejectedValue({
+      response: { data: { error: { code: 'LAST_ADMIN_PROTECTED', message: 'Cannot revoke' } } },
+    });
+    await search();
+
+    fireEvent.click(screen.getByRole('button', { name: 'admin.revokeRole' }));
+
+    expect(await screen.findByText('admin.lastAdminProtected')).toBeTruthy();
+  });
+
+  it('renders forum category options for scoped roles', async () => {
+    await search();
+
+    fireEvent.change(screen.getByLabelText('admin.roleName'), { target: { value: 'forum_moderator' } });
+
+    expect(await screen.findByText('Art')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('admin.forumCategory'), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'admin.grantRole' }));
+
+    await waitFor(() => expect(admin.grantUserRole).toHaveBeenCalledWith(2, {
+      roleName: 'forum_moderator',
+      scopeType: 'forum_category',
+      scopeId: 7,
+    }));
+  });
+});

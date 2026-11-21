@@ -163,7 +163,7 @@ services:
   stripe-cli:
     image: stripe/stripe-cli:latest
     profiles: ["stripe"]
-    command: listen --api-key ${STRIPE_SECRET_KEY:-sk_test_missing} --forward-to http://backend:5000/api/v1/webhooks/stripe
+    command: listen --api-key ${STRIPE_SECRET_KEY:-sk_test_missing} --forward-to http://backend:5000/api/v1/payments/webhook
     depends_on:
       - backend
 

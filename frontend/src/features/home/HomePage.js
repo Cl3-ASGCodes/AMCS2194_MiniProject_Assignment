@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../../auth/AuthContext';
+import { hasRole, MODERATION_ROLES, useAuth } from '../../auth/AuthContext';
 import { Hero, Shelf, StatusBadge } from '../../components/ui';
 
 const MODULES = [
@@ -16,17 +16,22 @@ const MODULES = [
   ['modules.ads', '/ads/active', true, null],
   ['modules.artwork', null, false, null],
   ['modules.reader', null, false, null],
-  ['modules.reports', null, false, null],
+  ['modules.reports', '/moderation', true, MODERATION_ROLES],
   ['modules.chat', null, false, null],
 ];
 
 export default function HomePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const isCreator = user?.role === 'creator';
-  const canManageItems = isCreator || user?.role === 'admin';
-  const isAdmin = user?.role === 'admin';
-  const moduleAllowed = (role) => !role || (role === 'user' ? Boolean(user) : user?.role === role);
+  const isCreator = hasRole(user, 'creator');
+  const isAdmin = hasRole(user, 'admin');
+  const canManageItems = isCreator || isAdmin;
+  const moduleAllowed = (role) => {
+    if (!role) return true;
+    const roles = Array.isArray(role) ? role : [role];
+    if (roles.includes('user')) return Boolean(user);
+    return roles.some((name) => hasRole(user, name));
+  };
   const visibleModules = MODULES.filter(([, , , role]) => moduleAllowed(role));
   const quickLinks = [
     ['/tiers', t('links.tiers'), t('ux.explore')],

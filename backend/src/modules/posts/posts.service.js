@@ -1,9 +1,10 @@
-const { QueryTypes } = require('sequelize');
+const { Op, QueryTypes } = require('sequelize');
 const { FeedPost, sequelize } = require('../../db/models');
 const { paginate } = require('../../db/helpers');
 const AppError = require('../../utils/AppError');
 const sanitize = require('../../utils/sanitize');
 const moderation = require('../../services/moderation');
+const roles = require('../roles/roles.service');
 const { assertOwnerOrRole } = require('../../utils/ownership');
 
 const exists = async (table, column, id) => {
@@ -33,8 +34,30 @@ const find = async (id) => {
   return post;
 };
 
-const list = (query, page) => paginate(FeedPost, {
-  where: query.authorId ? { authorId: query.authorId } : {},
+const visiblePostWhere = (actor) => {
+  const where = {};
+  if (roles.isAdmin(actor) || roles.hasRole(actor, 'moderator') || roles.hasRole(actor, 'post_moderator')) return where;
+  const scoped = (actor?.grants || [])
+    .filter((g) => ['forum_moderator', 'forum_owner'].includes(g.role) && g.scopeType === 'forum_category')
+    .map((g) => g.scopeId);
+  where[Op.or] = [
+    { moderationStatus: 'visible' },
+    ...(scoped.length ? [{ forumCategoryId: { [Op.in]: scoped } }] : []),
+  ];
+  return where;
+};
+
+const findVisible = async (id, actor) => {
+  const post = await FeedPost.findOne({ where: { id, ...visiblePostWhere(actor) } });
+  if (!post) throw AppError.notFound('Post not found');
+  return post;
+};
+
+const list = (query, page, actor) => paginate(FeedPost, {
+  where: {
+    ...(query.authorId && { authorId: query.authorId }),
+    ...visiblePostWhere(actor),
+  },
 }, page);
 
 const update = async (id, user, input) => {
@@ -56,4 +79,4 @@ const remove = async (id, user) => {
   return { deleted: true };
 };
 
-module.exports = { create, find, list, update, remove };
+module.exports = { create, find, findVisible, list, update, remove };

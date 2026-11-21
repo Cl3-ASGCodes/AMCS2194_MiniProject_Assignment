@@ -8,7 +8,7 @@ const schema = require('./feed.schema');
 const service = require('./feed.service');
 
 router.get('/', validate(schema.list), pagination({ sortable: ['createdAt'] }), cacheResponse(30), asyncHandler(async (req, res) => {
-  const result = await service.build(req.user?.id, req.page, req.validated.query.sort);
+  const result = await service.build(req.user?.id, req.page, req.validated.query.sort, req.actor);
   res.json({ data: result.items, meta: result.meta });
 }));
 

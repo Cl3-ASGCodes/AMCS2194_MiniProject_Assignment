@@ -127,7 +127,7 @@ The backend carries over unchanged. The frontend needs a different approach beca
 | `eslint`, `prettier` | 🆕 | Code quality |
 | RustFS | 🆕 in dev compose | Local S3 (console: localhost:9001). Replaces MinIO, whose Docker images were removed in Sept 2026. |
 | Mailpit | 🆕 in dev compose | Captures email (UI: localhost:8025) |
-| Stripe CLI | 🆕 in dev compose (`--profile stripe`) | Forwards test webhooks to `/api/v1/webhooks/stripe` |
+| Stripe CLI | 🆕 in dev compose (`--profile stripe`) | Forwards test webhooks to `/api/v1/payments/webhook` |
 
 Free local testing: Stripe test mode and PayPal sandbox for payments, GeoLite2 for GeoIP, RustFS for storage, Mailpit for email.
 

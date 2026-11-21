@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ads } from '../../api/modules';
 import { errorMessage } from '../../api/client';
@@ -12,6 +12,7 @@ export default function ActiveAdsPage() {
   const [result, setResult] = useState({ data: [], meta: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const tracked = useRef(new Set());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -27,6 +28,16 @@ export default function ActiveAdsPage() {
   }, [page]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    result.data.forEach((ad) => {
+      if (tracked.current.has(ad.id)) return;
+      tracked.current.add(ad.id);
+      ads.recordEvent(ad.id, 'impression').catch(() => {});
+    });
+  }, [result.data]);
+
+  const recordClick = (id) => ads.recordEvent(id, 'click').catch(() => {});
 
   return (
     <>
@@ -44,7 +55,8 @@ export default function ActiveAdsPage() {
                   </div>
                   <h2><LimitedText>{ad.adTitle}</LimitedText></h2>
                   {ad.adContent && <p className="clamp-two wrap-anywhere" title={typeof ad.adContent === 'string' ? ad.adContent : undefined}>{ad.adContent}</p>}
-                  {ad.mediaUrl && <a href={ad.mediaUrl} target="_blank" rel="noreferrer"><LimitedText title={ad.mediaUrl}>{ad.mediaUrl}</LimitedText></a>}
+                  {ad.mediaUrl &&                 <a href={ad.mediaUrl} target="_blank" rel="noreferrer" onClick={() => recordClick(ad.id)}><LimitedText title={ad.mediaUrl}>{ad.mediaUrl}</LimitedText></a>
+}
                   <p className="muted">{t('ads.period')}{period ? `: ${period}` : ''}</p>
                 </article>
               );

@@ -7,4 +7,12 @@ module.exports = (sequelize, DataTypes) =>
     artworkId: DataTypes.BIGINT.UNSIGNED,
     postContent: DataTypes.TEXT,
     mediaUrl: DataTypes.STRING(500),
+    moderationStatus: { type: DataTypes.ENUM('visible', 'hidden', 'removed'), allowNull: false, defaultValue: 'visible' },
+    isPinned: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    isLocked: DataTypes.BOOLEAN,
+    moderatedBy: DataTypes.BIGINT.UNSIGNED,
+    moderatedAt: DataTypes.DATE,
+    moderationReason: DataTypes.STRING(500),
+    forumThreadId: DataTypes.BIGINT.UNSIGNED,
+    forumCategoryId: DataTypes.BIGINT.UNSIGNED,
   }, { tableName: 'feed_posts', pk: 'post_id' });

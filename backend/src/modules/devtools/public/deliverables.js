@@ -14,6 +14,7 @@
   };
   const A = (p) => `/api/v1${p}`;
   const ROLES = ['user', 'creator', 'moderator', 'admin'];
+  const GRANTABLE_ROLES = ['creator', 'moderator', 'post_moderator', 'forum_moderator', 'forum_owner', 'admin'];
   const TOKEN_KEY = 'acg_dev_token';
   const state = { token: localStorage.getItem(TOKEN_KEY) || '', uid: null, ids: {} };
 
@@ -62,6 +63,25 @@
   const area = (n, l, v = '') => ({ n, l, t: 'area', v });
   const sel = (n, l, o, v = '') => ({ n, l, t: 'select', o, v });
   const roleField = (v = 'user') => sel('role', 'token role', ROLES, v);
+  const grantRoleField = (v = 'moderator') => sel('roleName', 'role name', GRANTABLE_ROLES, v);
+  const boolField = (n, l, v = 'false') => sel(n, l, ['false', 'true'], v);
+  const bool = (v) => v === true || v === 'true';
+  const nullable = (v) => (v === '' || v === undefined ? null : v);
+  const idList = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean).map(Number).filter(Number.isInteger);
+  const jsonValue = (v, fallback) => (v === '' || v === undefined || v === null ? fallback : JSON.parse(v));
+  const roleBody = (v, includeConfirm = false) => compact({
+    roleName: v.roleName,
+    scopeType: nullable(v.scopeType),
+    scopeId: v.scopeId === '' ? null : v.scopeId,
+    eligibility: jsonValue(v.eligibility),
+    ...(includeConfirm && { confirm: bool(v.confirm) }),
+  });
+  const moderationBody = (v) => compact({
+    moderationStatus: v.moderationStatus,
+    isPinned: v.isPinned === '' ? undefined : bool(v.isPinned),
+    isLocked: v.isLocked === '' ? undefined : bool(v.isLocked),
+    moderationReason: v.moderationReason,
+  });
   const id = (v) => encodeURIComponent(String(v));
   const save = (key) => (r) => {
     const value = r.body?.data?.id ?? r.body?.data?.itemId
@@ -202,26 +222,43 @@
       expect(gone.status === 404, `deleted post: ${gone.status}`);
     }],
 
-    ['M6 forum: categories, threads, owner/admin', async () => {
+    ['M6 forum + roles: verified owner, scoped moderator, reports, notifications', async () => {
       const admin = await mintAs('admin');
       const owner = await mintAs('user');
-      const other = await mintAs('creator');
-      const category = await api('POST', A('/forum/categories'), { categoryName: `smoke-cat-${Date.now()}` }, { token: admin.token });
+      const moderator = await mintAs('creator');
+      const reporter = await mintAs('moderator');
+      const category = await api('POST', A('/forum/categories'), { categoryName: `smoke-cat-${Date.now()}` }, { token: owner.token });
       expect(category.status === 201, `create category: ${category.status}`);
-      const badCategory = await api('POST', A('/forum/categories'), { categoryName: 'nope' }, { token: owner.token });
-      expect(badCategory.status === 403, `non-admin category: ${badCategory.status}`);
-      const thread = await api('POST', A('/forum/threads'), { categoryId: category.body.data.id, title: 'smoke thread', threadBody: 'body' }, { token: owner.token });
+      const categoryId = category.body.data.id;
+      const ownerGrants = await api('GET', A(`/admin/users/${id(owner.uid)}/roles`), undefined, { token: admin.token });
+      expect(ownerGrants.ok && ownerGrants.body.data.some((g) => g.roleName === 'forum_owner' && String(g.scopeId) === String(categoryId)), 'owner should have scoped forum_owner grant');
+      const assign = await api('POST', A(`/forum/categories/${id(categoryId)}/moderators`), { userId: moderator.uid }, { token: owner.token });
+      expect(assign.status === 201, `assign moderator: ${assign.status}`);
+      const moderatorGrants = await api('GET', A(`/admin/users/${id(moderator.uid)}/roles`), undefined, { token: admin.token });
+      expect(moderatorGrants.ok && moderatorGrants.body.data.some((g) => g.roleName === 'forum_moderator' && String(g.scopeId) === String(categoryId)), 'scoped moderator grant should be listed');
+      const moderatorNotifications = await api('GET', A('/notifications'), undefined, { token: moderator.token });
+      expect(moderatorNotifications.ok && moderatorNotifications.body.data.some((n) => n.type === 'forum.moderator.granted'), 'moderator assignment should notify target');
+      const thread = await api('POST', A('/forum/threads'), { categoryId, title: 'smoke thread', threadBody: 'body' }, { token: owner.token });
       expect(thread.status === 201, `create thread: ${thread.status}`);
       const threadId = thread.body.data.id;
-      const list = await api('GET', A(`/forum/threads?category_id=${category.body.data.id}`));
+      const list = await api('GET', A(`/forum/threads?category_id=${categoryId}`));
       expect(list.ok && list.body.data.some((t) => t.id === threadId), 'thread should appear in list');
-      const updated = await api('PUT', A(`/forum/threads/${id(threadId)}`), { title: 'smoke thread updated' }, { token: owner.token });
-      expect(updated.ok, `update thread: ${updated.status}`);
-      const forbidden = await api('PUT', A(`/forum/threads/${id(threadId)}`), { title: 'hijack' }, { token: other.token });
-      expect(forbidden.status === 403, `other user update: ${forbidden.status}`);
-      const forbiddenDelete = await api('DELETE', A(`/forum/threads/${id(threadId)}`), undefined, { token: other.token });
-      expect(forbiddenDelete.status === 403, `other user delete: ${forbiddenDelete.status}`);
-      const del = await api('DELETE', A(`/forum/threads/${id(threadId)}`), undefined, { token: owner.token });
+      const report = await api('POST', A('/moderation/reports'), { targetType: 'forum_thread', targetId: threadId, category: 'inappropriate', reason: 'smoke report reason' }, { token: reporter.token });
+      expect(report.status === 201, `create report: ${report.status}`);
+      const reportId = report.body.data.id;
+      const reports = await api('GET', A('/moderation/reports'), undefined, { token: moderator.token });
+      expect(reports.ok && reports.body.data.some((r) => r.id === reportId), 'scoped moderator should see forum report');
+      const resolved = await api('PATCH', A(`/moderation/reports/${id(reportId)}`), { status: 'resolved', resolutionNote: 'reviewed' }, { token: owner.token });
+      expect(resolved.ok, `resolve report: ${resolved.status}`);
+      const reporterNotifications = await api('GET', A('/notifications'), undefined, { token: reporter.token });
+      expect(reporterNotifications.ok && reporterNotifications.body.data.some((n) => n.type === 'report.resolved'), 'report resolution should notify reporter');
+      const hidden = await api('PATCH', A(`/forum/threads/${id(threadId)}/moderate`), { moderationStatus: 'hidden', moderationReason: 'smoke moderation' }, { token: owner.token });
+      expect(hidden.ok, `hide thread: ${hidden.status}`);
+      const hiddenRead = await api('GET', A(`/forum/threads/${id(threadId)}`), undefined, { token: moderator.token });
+      expect(hiddenRead.ok, 'scoped moderator should see hidden thread');
+      const exit = await api('POST', A(`/forum/categories/${id(categoryId)}/leave`), {}, { token: owner.token });
+      expect(exit.ok && String(exit.body.data.promoted?.id) === String(moderator.uid), 'owner exit should promote scoped moderator');
+      const del = await api('DELETE', A(`/forum/threads/${id(threadId)}`), undefined, { token: moderator.token });
       expect(del.ok, `delete thread: ${del.status}`);
       const gone = await api('GET', A(`/forum/threads/${id(threadId)}`));
       expect(gone.status === 404, `deleted thread: ${gone.status}`);
@@ -281,8 +318,13 @@
       const required = [
         '/tiers', '/tiers/{id}/access', '/subscriptions', '/subscriptions/{id}/cancel',
         '/items', '/items/{id}', '/purchases', '/purchases/me', '/tips',
-        '/posts', '/posts/{id}', '/feed', '/forum/categories', '/forum/threads', '/forum/threads/{id}',
-        '/admin/ads', '/admin/ads/{id}', '/admin/users/{id}/status', '/ads/active',
+        '/posts', '/posts/{id}', '/feed',
+        '/forum/categories', '/forum/categories/{id}', '/forum/categories/{id}/moderators',
+        '/forum/categories/{id}/moderators/{userId}', '/forum/threads', '/forum/threads/{id}',
+        '/forum/threads/{id}/moderate',
+        '/admin/ads', '/admin/ads/{id}', '/admin/users/{id}/status', '/admin/users/{id}/roles', '/ads/active',
+        '/moderation/reports', '/moderation/reports/{id}', '/moderation/posts/{id}', '/moderation/moderators',
+        '/notifications', '/notifications/unread-count', '/notifications/read',
         '/skins', '/users/me/skin',
       ];
       const missing = required.filter((p) => !paths.includes(p));
@@ -382,12 +424,36 @@
 
     { id: 'forum', title: 'M6 — forum', cards: [
       { title: 'List categories', desc: 'GET /api/v1/forum/categories', fields: [], run: () => api('GET', A('/forum/categories'), undefined, { auth: false }) },
-      { title: 'Create category', desc: 'POST /api/v1/forum/categories (admin)', fields: [roleField('admin'), txt('categoryName', 'name', `tester-cat-${Date.now()}`), area('description', 'description')], run: async (v) => api('POST', A('/forum/categories'), compact({ categoryName: v.categoryName, description: v.description }), { token: (await mintAs(v.role)).token }), after: save('categoryId') },
+      { title: 'Create category', desc: 'POST /api/v1/forum/categories (verified user; creator becomes scoped owner)', fields: [roleField('user'), txt('categoryName', 'name', `tester-cat-${Date.now()}`), area('description', 'description')], run: async (v) => api('POST', A('/forum/categories'), compact({ categoryName: v.categoryName, description: v.description }), { token: (await mintAs(v.role)).token }), after: save('categoryId') },
       { title: 'List threads', desc: 'GET /api/v1/forum/threads', fields: [num('category_id', 'category id'), txt('q', 'search')], run: (v) => api('GET', A(`/forum/threads?${new URLSearchParams(compact(v))}`), undefined, { auth: false }) },
       { title: 'Create thread', desc: 'POST /api/v1/forum/threads', fields: [roleField(), num('categoryId', 'category id'), txt('title', 'title', 'tester thread'), area('threadBody', 'body', 'body')], run: async (v) => api('POST', A('/forum/threads'), compact({ categoryId: v.categoryId, title: v.title, threadBody: v.threadBody }), { token: (await mintAs(v.role)).token }), after: save('threadId') },
       { title: 'Get thread', desc: 'GET /api/v1/forum/threads/:id', fields: [num('id', 'thread id')], run: (v) => api('GET', A(`/forum/threads/${id(v.id)}`), undefined, { auth: false }) },
       { title: 'Update thread', desc: 'PUT /api/v1/forum/threads/:id', fields: [num('id', 'thread id'), roleField(), txt('title', 'new title')], run: async (v) => api('PUT', A(`/forum/threads/${id(v.id)}`), compact({ title: v.title }), { token: (await mintAs(v.role)).token }) },
       { title: 'Delete thread', desc: 'DELETE /api/v1/forum/threads/:id', fields: [num('id', 'thread id'), roleField()], run: async (v) => api('DELETE', A(`/forum/threads/${id(v.id)}`), undefined, { token: (await mintAs(v.role)).token }) },
+      { title: 'Moderate thread', desc: 'PATCH /api/v1/forum/threads/:id/moderate', fields: [num('id', 'thread id'), roleField('moderator'), sel('moderationStatus', 'status', ['', 'visible', 'hidden', 'removed'], 'hidden'), boolField('isPinned', 'pinned'), boolField('isLocked', 'locked'), txt('moderationReason', 'reason')], run: async (v) => api('PATCH', A(`/forum/threads/${id(v.id)}/moderate`), moderationBody(v), { token: (await mintAs(v.role)).token }) },
+      { title: 'Assign forum moderator', desc: 'POST /api/v1/forum/categories/:id/moderators', fields: [num('id', 'category id'), num('userId', 'target user id'), roleField('moderator')], run: async (v) => api('POST', A(`/forum/categories/${id(v.id)}/moderators`), { userId: v.userId }, { token: (await mintAs(v.role)).token }) },
+      { title: 'Revoke forum moderator', desc: 'DELETE /api/v1/forum/categories/:id/moderators/:userId', fields: [num('id', 'category id'), num('userId', 'target user id'), roleField('moderator')], run: async (v) => api('DELETE', A(`/forum/categories/${id(v.id)}/moderators/${id(v.userId)}`), undefined, { token: (await mintAs(v.role)).token }) },
+      { title: 'Leave forum', desc: 'POST /api/v1/forum/categories/:id/leave (promotes a moderator or confirms deletion)', fields: [num('id', 'category id'), roleField('user'), boolField('confirm', 'confirm deletion')], run: async (v) => api('POST', A(`/forum/categories/${id(v.id)}/leave`), { confirm: bool(v.confirm) }, { token: (await mintAs(v.role)).token }) },
+    ] },
+
+    { id: 'roles', title: 'Roles — grants & effective access', cards: [
+      { title: 'List role grants', desc: 'GET /api/v1/admin/users/:id/roles', fields: [num('id', 'user id'), roleField('admin')], run: async (v) => api('GET', A(`/admin/users/${id(v.id)}/roles`), undefined, { token: (await mintAs(v.role)).token }) },
+      { title: 'Grant role', desc: 'POST /api/v1/admin/users/:id/roles (scoped forum roles need scopeId; post_moderator floors are 30 days / 50 posts)', fields: [num('id', 'user id'), grantRoleField('moderator'), sel('scopeType', 'scope type', ['', 'forum_category'], ''), num('scopeId', 'forum category id'), area('eligibility', 'eligibility JSON', '')], run: async (v) => api('POST', A(`/admin/users/${id(v.id)}/roles`), roleBody(v), { token: (await mintAs('admin')).token }) },
+      { title: 'Revoke role', desc: 'DELETE /api/v1/admin/users/:id/roles (last admin and owner-exit rules apply)', fields: [num('id', 'user id'), grantRoleField('moderator'), sel('scopeType', 'scope type', ['', 'forum_category'], ''), num('scopeId', 'forum category id'), boolField('confirm', 'confirm ownerless forum deletion')], run: async (v) => api('DELETE', A(`/admin/users/${id(v.id)}/roles`), roleBody(v, true), { token: (await mintAs('admin')).token }) },
+    ] },
+
+    { id: 'moderation', title: 'Moderation — reports & actions', cards: [
+      { title: 'Create report', desc: 'POST /api/v1/moderation/reports', fields: [roleField('user'), sel('targetType', 'target type', ['feed_post', 'forum_thread', 'content', 'artwork', 'user'], 'feed_post'), num('targetId', 'target id'), sel('category', 'category', ['inappropriate', 'cyberbullying', 'copyright', 'other'], 'inappropriate'), area('reason', 'reason (5-2000 chars)', 'smoke report reason')], run: async (v) => api('POST', A('/moderation/reports'), compact({ targetType: v.targetType, targetId: v.targetId, category: v.category, reason: v.reason }), { token: (await mintAs(v.role)).token }), after: save('reportId') },
+      { title: 'List reports', desc: 'GET /api/v1/moderation/reports (moderator scope enforced)', fields: [roleField('moderator'), sel('status', 'status', ['', 'open', 'reviewing', 'resolved', 'dismissed'], ''), num('page', 'page', 1), num('limit', 'limit', 20)], run: async (v) => api('GET', A(`/moderation/reports?${new URLSearchParams(compact(v))}`), undefined, { token: (await mintAs(v.role)).token }) },
+      { title: 'Resolve report', desc: 'PATCH /api/v1/moderation/reports/:id (notifies reporter)', fields: [num('id', 'report id'), roleField('moderator'), sel('status', 'status', ['reviewing', 'resolved', 'dismissed'], 'resolved'), area('resolutionNote', 'resolution note', 'reviewed')], run: async (v) => api('PATCH', A(`/moderation/reports/${id(v.id)}`), compact({ status: v.status, resolutionNote: v.resolutionNote }), { token: (await mintAs(v.role)).token }) },
+      { title: 'Moderate feed post', desc: 'PATCH /api/v1/moderation/posts/:id (syncs linked thread)', fields: [num('id', 'post id'), roleField('moderator'), sel('moderationStatus', 'status', ['', 'visible', 'hidden', 'removed'], 'hidden'), boolField('isPinned', 'pinned'), boolField('isLocked', 'locked'), txt('moderationReason', 'reason')], run: async (v) => api('PATCH', A(`/moderation/posts/${id(v.id)}`), moderationBody(v), { token: (await mintAs(v.role)).token }) },
+      { title: 'List moderators', desc: 'GET /api/v1/moderation/moderators', fields: [roleField('moderator')], run: async (v) => api('GET', A('/moderation/moderators'), undefined, { token: (await mintAs(v.role)).token }) },
+    ] },
+
+    { id: 'notifications', title: 'Notifications', cards: [
+      { title: 'List notifications', desc: 'GET /api/v1/notifications', fields: [roleField('user'), sel('unread', 'unread only', ['', '1'], ''), num('page', 'page', 1), num('limit', 'limit', 20)], run: async (v) => api('GET', A(`/notifications?${new URLSearchParams(compact(v))}`), undefined, { token: (await mintAs(v.role)).token }) },
+      { title: 'Unread count', desc: 'GET /api/v1/notifications/unread-count', fields: [roleField('user')], run: async (v) => api('GET', A('/notifications/unread-count'), undefined, { token: (await mintAs(v.role)).token }) },
+      { title: 'Mark read', desc: 'POST /api/v1/notifications/read (empty ids marks all)', fields: [roleField('user'), txt('ids', 'comma-separated ids', '')], run: async (v) => api('POST', A('/notifications/read'), v.ids ? { ids: idList(v.ids) } : {}, { token: (await mintAs(v.role)).token }) },
     ] },
 
     { id: 'ads', title: 'M8 — admin ads & user status', cards: [

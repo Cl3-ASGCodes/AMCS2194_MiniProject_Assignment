@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../auth/AuthContext';
+import { hasRole, MODERATION_ROLES, useAuth } from '../auth/AuthContext';
 import LanguageSwitcher from './LanguageSwitcher';
 import NotificationBell from '../features/notifications/NotificationBell';
 import TutorialBanner from './TutorialBanner';
@@ -11,12 +11,15 @@ import DevRoleSwitcher from './DevRoleSwitcher';
 const activeClass = ({ isActive }) => (isActive ? 'nav-link active' : 'nav-link');
 
 export default function Layout() {
-  const { user, logout } = useAuth();
+  const { user, logout, hasRole: canRole } = useAuth();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const isCreator = user?.role === 'creator';
-  const canManageItems = isCreator || user?.role === 'admin';
-  const isAdmin = user?.role === 'admin';
+  const can = (role) => (canRole ? canRole(role) : hasRole(user, role));
+  const isCreator = can('creator');
+  const canManageItems = isCreator || can('admin');
+  const isAdmin = can('admin');
+  const canModerate = MODERATION_ROLES.some((role) => can(role));
+  const canManageForum = isAdmin || can('moderator') || can('forum_moderator') || can('forum_owner');
   const groups = [
     {
       label: t('ux.discover'),
@@ -33,6 +36,7 @@ export default function Layout() {
         ['/feed', t('links.feed')],
         ['/posts', t('links.posts')],
         ['/forum', t('links.forum')],
+        ['/forum/threads', t('links.forumThreads')],
       ],
     },
     {
@@ -41,6 +45,14 @@ export default function Layout() {
         ...(isCreator ? [['/creator/tiers', t('links.creatorTiers')]] : []),
         ...(canManageItems ? [['/creator/items', t('links.creatorItems')]] : []),
         ...(user ? [['/tips', t('links.tips')]] : []),
+      ],
+    },
+    {
+      label: t('ux.manage'),
+      links: [
+        ...(isAdmin ? [['/admin/dashboard', t('links.dashboard')]] : []),
+        ...(canManageForum ? [['/forum', t('links.forumManage')]] : []),
+        ...(canModerate ? [['/moderation', t('links.moderation')]] : []),
       ],
     },
     {

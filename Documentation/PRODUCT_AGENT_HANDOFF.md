@@ -6,12 +6,12 @@ As-built product context for the next LLM/agent, human maintainer, or reviewer. 
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Last verified | 2026-11-19 |
+| Version | 1.1 |
+| Last verified | 2026-11-21 |
 | Branch in workspace | `Cl3-branch` |
-| HEAD at verification | `76aa401f63b1b1aeb1a551983f60e6465b9f3cf6` |
-| Worktree at verification | Dirty: modified tracked files plus untracked module/page/doc directories |
-| Tracking status | This file and `AGENT_GUIDELINE.md` are currently untracked; commit them with the delivered work so pointers in `README.md` survive a fresh clone |
+| HEAD at verification | `062964d` |
+| Worktree at verification | Dirty: modified tracked files plus untracked module/page/test/doc files |
+| Tracking status | This file and `AGENT_GUIDELINE.md` are tracked and dirty; `Documentation/TEST_CASES.md`, `Documentation/POST_TEST_REPORT.md`, and the handoff snapshots are untracked |
 | Owner | Project maintainer / assigned agent |
 | Committed verification artifacts | None; results below are command summaries, not stored logs |
 
@@ -40,22 +40,23 @@ ACG is an Anime / Comic / Games community platform. The delivered build is full-
 | Database | MySQL 8 via Sequelize; additive migrations via Umzug |
 | Cache / queues / realtime | Redis for response/account cache and BullMQ; Socket.io with Redis adapter but no module handlers |
 | Storage | S3-compatible storage; RustFS in dev, external S3/R2 in prod |
-| Delivered modules | M4 tiers/subscriptions/marketplace/purchases/tips, M5 posts/feed, M6 forum, M8 admin ads/user status, profile skins, mock-first payments |
-| Frontend | React SPA with auth/profile primitives plus role-aware pages for M4/M5/M6/M8, skins, checkout, tips, and public ads |
+| Delivered modules | M4 tiers/subscriptions/marketplace/purchases/tips, M5 posts/feed, M6 forum with scoped roles, M8 admin ads/user status/role grants, moderation/reports, notifications, profile skins, mock-first payments |
+| Frontend | React SPA with auth/profile primitives plus role-aware pages for M4/M5/M6/M8, moderation, skins, checkout, tips, public ads, and a dev-only role switcher |
 | Platform primitives | auth, users, uploads, notifications, mail, audit, tags, i18n, FX, moderation, translate, Stripe webhook verification |
 
 Module status summary:
 
 | Module area | Status | Notes |
 |---|---|---|
-| Auth/profile/users/uploads/notifications | Delivered primitives | Real JWT sessions, profile/settings, presigned uploads, DB/Socket notifications |
-| M4 marketplace | Delivered | Tiers, subscriptions, items, purchases, tips; no update/delete for forum-style categories equivalent, and no list route for admin users |
-| M5 posts/feed | Delivered | CRUD posts + paginated feed with relevance sort |
-| M6 forum | Delivered | Categories list/create only; threads have full CRUD |
-| M8 admin/ads | Delivered | Admin ad CRUD and user status updates; public active-ads listing |
+| Auth/profile/users/uploads | Delivered primitives | Real JWT sessions, profile/settings, presigned uploads |
+| M4 marketplace | Delivered | Tiers, subscriptions, items, purchases, tips; no admin user-list route |
+| M5 posts/feed | Delivered | CRUD posts + paginated feed with relevance sort and actor-aware hidden-post filtering |
+| M6 forum | Delivered | Category create/update/leave, scoped owner/moderators, hidden-thread visibility, full thread CRUD |
+| M8 admin/ads | Delivered | Admin ad CRUD, user status, user role grants, dashboard metrics, and public active-ads listing |
+| Roles/moderation/notifications | Delivered | Global/scoped roles, report queue, post/thread moderation, reporter/author notifications |
 | Skins | Delivered | Skin item browse/apply/reset; ownership enforced via paid purchases |
 | Payments | Delivered mock-first; Stripe partial | Mock charge helpers and webhook verification exist; no mounted checkout/connect API routes |
-| Reader/content/artwork/reports/chat | Planned or schema-only | Tables may exist; no mounted API module |
+| Reader/content/artwork/chat | Planned or schema-only | Tables may exist; no mounted API module |
 | Socket events | Partial | Server and user rooms exist; no module event handlers registered |
 
 Repository entrypoints:
@@ -137,15 +138,16 @@ Exceptions: `GET /health`, `GET /api/v1/docs.json`, and the Stripe webhook retur
 - Input validation is Zod-based through `backend/src/middleware/validate.js`; parsed values are attached to `req.validated`.
 - Validation failures use code `VALIDATION` with HTTP 400.
 - Pagination is applied via `backend/src/middleware/pagination.js`: `?page=1&limit=20`, default 20, max 100, sortable allow-list per route, optional `dir=asc|desc`.
+- Feed pagination is consistent with other lists: `limit` and `meta.total` count every entry, including interleaved ads. Ad slots are `min(active ads, max(0, limit - 1))`, so at least one post is possible; post pages advance by `limit - ad slots`.
 
 ### 3.3 Auth and account state
 
 - Access token: JWT bearer in `Authorization: Bearer <token>`; default TTL `15m` (`JWT_ACCESS_TTL`).
 - Refresh token: opaque, hashed in DB, rotated, delivered as httpOnly cookie `acg_rt` under `/api/v1/auth`; default lifetime `30` days; reuse triggers family revocation. Cookie is `SameSite=lax` and `Secure` in production.
-- Roles: `user`, `creator`, `moderator`, `admin` (`backend/src/middleware/auth.js:5`).
-- Route guards: `requireAuth`, `requireRole(...)`, `optionalAuth`; `optionalAuth` attaches a user when possible but never rejects the request.
+- JWT role claim is restricted to `user` or `admin`. All effective roles (`user`, `creator`, `moderator`, `admin`, `post_moderator`, `forum_moderator`, `forum_owner`) are loaded from `user_roles` by `backend/src/modules/roles/roles.service.js`; `users.role` is legacy display only.
+- Route guards: `requireAuth`, `requireRole(...)`, `optionalAuth`; `optionalAuth` attaches a user when possible but never rejects the request. `requireRole` checks `req.actor.roles`, not the JWT claim.
 - Account guards: `requireVerifiedEmail`, `requireNotBanned`; `accountStatus='pending'` means email not verified, and `suspended|banned|deleted` are blocked.
-- Account snapshot is cached for 60s at `acct:{userId}`; call `invalidateAccount(userId)` after verification, ban/unban, deletion, or birth-date changes.
+- Account and role snapshot is cached for 60s at `actor:{userId}` (legacy `acct:{userId}` is also invalidated); call `invalidateActor(userId)` after role, verification, ban/unban, deletion, or birth-date changes.
 - Frontend access token is memory-only in `frontend/src/api/client.js`; page reloads restore sessions through `POST /auth/refresh` using the cookie. Refresh is single-flight, and auth endpoints are excluded from automatic retry to avoid token-reuse detection.
 - Frontend `setDevBypass(true)` adds `X-Dev-Bypass: 1` only when `NODE_ENV !== 'production'`; `AuthContext` resets it on apply/clear.
 
@@ -166,7 +168,7 @@ Exceptions: `GET /health`, `GET /api/v1/docs.json`, and the Stripe webhook retur
 
 ### 3.5 Ownership, sanitization, i18n
 
-- Ownership/role checks live in services via `backend/src/utils/ownership.js`; update/delete is generally owner-or-admin.
+- Ownership/role checks live in services via `backend/src/utils/ownership.js` and `backend/src/modules/roles/roles.service.js`; update/delete is owner, scoped forum moderator/owner, global moderator, post moderator where applicable, or admin.
 - Text is sanitized server-side with `backend/src/utils/sanitize.js`.
 - Locale/country resolution is in `backend/src/middleware/locale.js`; supported backend locales are `en`, `ms`, `zh`, `ja`.
 - Frontend translations are merged from `frontend/src/i18n/index.js` and `frontend/src/i18n/modules.js`; module strings exist in all four locales but need native review.
@@ -177,9 +179,9 @@ Exceptions: `GET /health`, `GET /api/v1/docs.json`, and the Stripe webhook retur
 - Auth: `/profile`, `/settings`, `/subscriptions/me`, `/purchases/me`.
 - Verified: `/checkout/:id`, `/tips`, `/skins`.
 - Creator/admin: `/creator/tiers` (creator only), `/creator/items` (creator/admin).
-- Admin: `/admin/ads`, `/admin/users`.
-- `RoleRoute` (`frontend/src/components/RoleRoute.js`) checks `user.role` and `user.accountStatus === 'active'` when `requireVerified` is set; backend guards remain authoritative.
-- `DevRoleSwitcher` (`frontend/src/components/DevRoleSwitcher.js`) is hidden unless `REACT_APP_ENABLE_DEV_ROLE_SWITCHER=1` and `NODE_ENV !== 'production'`; it calls `POST /api/v1/dev/token`, applies the access token, enables `X-Dev-Bypass` in non-prod, and reloads the user. Enable it in `.env` and restart the frontend container.
+- Admin: `/admin/ads`, `/admin/users`, `/admin/dashboard`; Moderation: `/moderation`.
+- `RoleRoute` (`frontend/src/components/RoleRoute.js`) checks `user.roles[]` (with legacy `user.role` fallback) and `user.accountStatus === 'active'` when `requireVerified` is set; backend guards remain authoritative.
+- `DevRoleSwitcher` (`frontend/src/components/DevRoleSwitcher.js`) is a one-click role-login panel hidden unless `REACT_APP_ENABLE_DEV_ROLE_SWITCHER=1` and `NODE_ENV !== 'production'`. It offers User, Creator, Moderator and Admin buttons; `useDevRoleLogin` calls `POST /api/v1/dev/token`, applies the access token, reloads the user from `/users/me`, enables `X-Dev-Bypass` in non-prod, then opens the role landing page (`user`/`moderator` → `/posts`, `creator` → `/creator/tiers`, `admin` → `/admin/users`). The JWT carries only `user`/`admin`; the selected role is granted in `user_roles` and returned as `user.devRole` before reload. The dev token is memory-only, so a full browser refresh loses the session. Enable the flag in `.env` and restart the frontend container.
 - All module API calls go through `frontend/src/api/modules.js` and the shared Axios client; do not duplicate endpoint URLs in page components.
 - Module pages use existing React patterns: functional components, React Router, `useTranslation`, `PageState`, `Pagination`, `ConfirmButton`, and local component state. There is no React Query, React Hook Form, Tailwind, or Tiptap setup in this build.
 - `npm run build` is the only static frontend check; it runs CRA's ESLint plugin. There is no separate frontend lint script or CI pipeline.
@@ -243,6 +245,7 @@ Source: `backend/src/modules/auth/auth.routes.js`, `backend/src/modules/users/us
 | DELETE | `/items/:id` | Owner/Admin, verified | Delete item |
 | POST | `/purchases` | Verified, strict | Buy item; returns `{ purchase, charge }` |
 | GET | `/purchases/me` | Auth | Paginated own purchases |
+| GET | `/purchases/quote` | Auth, strict | Preview converted amount, fee, currency and route from `amount`, `currency`, `sourceCurrency`, `country` |
 | POST | `/tips` | Verified, strict | Tip creator; returns `{ tip, charge }` |
 
 Sources: `backend/src/modules/{tiers,subscriptions,items,purchases,tips}`.
@@ -251,9 +254,9 @@ Sources: `backend/src/modules/{tiers,subscriptions,items,purchases,tips}`.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/posts` | Public | Paginated posts, `?authorId=`, `?sort=relevance` |
+| GET | `/posts` | Public/Auth | Paginated posts, `?authorId=`, `?sort=relevance`; hidden posts filtered by actor |
 | POST | `/posts` | Verified, strict | Create post; optional `contentId`/`artworkId` must exist |
-| GET | `/posts/:id` | Public | Single post |
+| GET | `/posts/:id` | Public/Auth | Single post; hidden posts visible only to author/moderators/scoped owners |
 | PUT | `/posts/:id` | Owner/Admin, verified | Edit content/media only |
 | DELETE | `/posts/:id` | Owner/Admin, verified | Delete post |
 | GET | `/feed` | Public/Auth | Paginated feed; `?sort=relevance` affects signed-in users |
@@ -265,12 +268,18 @@ Sources: `backend/src/modules/posts`, `backend/src/modules/feed`.
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/forum/categories` | Public | Paginated category list; cached 60s |
-| POST | `/forum/categories` | Admin, verified, strict | Create category; audited |
-| GET | `/forum/threads` | Public | Paginated thread list/search: `?category_id=`, `?q=` |
+| POST | `/forum/categories` | Verified, strict | Create category; creator becomes scoped `forum_owner`; audited |
+| PUT | `/forum/categories/:id` | Owner/Scoped forum moderator/Global moderator/Admin, verified | Update category |
+| DELETE | `/forum/categories/:id` | Owner/Admin, verified | Leave/remove forum; promotes longest-serving moderator or requires `confirm: true` to delete ownerless forum |
+| POST | `/forum/categories/:id/leave` | Owner, verified | Same owner-exit rules |
+| POST | `/forum/categories/:id/moderators` | Owner/Scoped forum moderator/Admin, verified | Assign scoped forum moderator |
+| DELETE | `/forum/categories/:id/moderators/:userId` | Owner/Scoped forum moderator/Admin, verified | Revoke scoped forum moderator |
+| GET | `/forum/threads` | Public | Paginated thread list/search; hidden threads visible only to moderators/scoped owners |
 | POST | `/forum/threads` | Verified, strict | Create thread in existing category |
-| GET | `/forum/threads/:id` | Public | Single thread |
-| PUT | `/forum/threads/:id` | Owner/Admin, verified | Edit thread |
-| DELETE | `/forum/threads/:id` | Owner/Admin, verified | Delete thread; audited |
+| GET | `/forum/threads/:id` | Public/Auth | Single thread; hidden thread visible only to creator, moderators and scoped owners |
+| PATCH | `/forum/threads/:id/moderate` | Moderator/Post moderator/Scoped forum moderator or owner/Admin | Hide/remove/pin/lock; syncs linked feed post |
+| PUT | `/forum/threads/:id` | Owner/Scoped forum moderator/Global moderator/Admin, verified | Edit thread |
+| DELETE | `/forum/threads/:id` | Owner/Scoped forum moderator/Global moderator/Admin, verified | Delete thread; audited |
 
 Source: `backend/src/modules/forum`.
 
@@ -279,15 +288,37 @@ Source: `backend/src/modules/forum`.
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/admin/ads` | Admin | Paginated ads, `?status=` |
-| POST | `/admin/ads` | Admin, strict | Create ad; audited |
-| PUT | `/admin/ads/:id` | Admin | Update ad; audited |
+| GET | `/admin/ads/:id` | Admin | Get one ad |
+| POST | `/admin/ads` | Admin, strict | Create ad; audited; `mediaUrl` must be http(s) |
+| PUT | `/admin/ads/:id` | Admin | Update ad; audited; expired active ads become `ended` |
 | DELETE | `/admin/ads/:id` | Admin | Delete ad; audited |
-| PATCH | `/admin/users/:id/status` | Admin | Set `accountStatus`; cannot change own status |
+| PATCH | `/admin/users/:id/status` | Admin | Set `accountStatus`; cannot change own status or remove last admin |
+| GET | `/admin/users/:id/roles` | Admin | List active role grants |
+| POST | `/admin/users/:id/roles` | Admin | Grant role; post moderator eligibility floors are 30 days and 50 approved posts |
+| DELETE | `/admin/users/:id/roles` | Admin | Revoke role; blocks last admin; handles forum-owner exit rules |
 | GET | `/ads/active` | Public | Ads with `status=active` inside date window; cached 30s |
 
-Ad status values are `draft`, `active`, `paused`, `ended`.
+| GET | `/admin/dashboard/overview` | Admin | Ad/report/request KPI aggregates within a date range |
+| GET | `/admin/dashboard/ads/performance` | Admin | Paginated ad impressions, clicks, and CTR |
+| GET | `/admin/dashboard/reports` | Admin | Report signal groups by day/category/status/target type |
+| GET | `/admin/dashboard/errors` | Admin | Paginated request error log, `?statusMin=` filter |
+| POST | `/ads/:id/events` | Optional auth | Record impression/click with anonymous `acg_vid` visitor cookie and daily dedupe |
 
-Sources: `backend/src/modules/admin`, `backend/src/modules/ads`.
+Ad status values are `draft`, `active`, `paused`, `ended`. Dashboard raw ad events use the daily dedupe key `(ad_id, event_type, visitor_key, event_day)`, and request metrics normalize numeric IDs/UUIDs to `:id`/`:uuid`.
+
+Sources: `backend/src/modules/admin`, `backend/src/modules/ads`, `backend/src/services/requestMetrics.js`.
+
+### 4.6b Moderation
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/moderation/reports` | Verified | Report content; audited |
+| GET | `/moderation/reports` | Moderator/Post moderator/Scoped forum moderator or owner/Admin | Paginated report queue, `?status=`; scoped actors see only their forum targets |
+| PATCH | `/moderation/reports/:id` | Moderator/Post moderator/Scoped forum moderator or owner/Admin | Review, resolve or dismiss; audited and notifies reporter |
+| PATCH | `/moderation/posts/:id` | Moderator/Post moderator/Scoped forum moderator or owner/Admin | Hide/unhide/remove/pin/lock; syncs linked forum thread |
+| GET | `/moderation/moderators` | Moderator/Post moderator/Scoped forum moderator or owner/Admin | List global post moderators and scoped forum moderators |
+
+Source: `backend/src/modules/moderation`.
 
 ### 4.7 Skins
 
@@ -309,7 +340,7 @@ Mounted only when `NODE_ENV !== 'production'` (`backend/src/routes.js:23`).
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/dev/token` | Mint a real dev JWT for `user`/`creator`/`moderator`/`admin`; finds/creates `dev_{role}` users |
+| POST | `/dev/token` | Mint a real dev JWT (`user`/`admin` only) and grant the selected `user`/`creator`/`moderator`/`admin` role in `user_roles`; finds/creates `dev_{role}` users |
 | GET | `/dev/info`, `/dev/deps`, `/dev/cache-demo` | Environment, dependency probes, cache demo |
 | GET | `/dev/admin-only`, `/dev/owned/:ownerId` | Access-control probes |
 | POST | `/dev/password`, `/dev/agegate` | Password hashing and age-gate probes |
@@ -321,7 +352,7 @@ Mounted only when `NODE_ENV !== 'production'` (`backend/src/routes.js:23`).
 | POST/GET | `/dev/tags/set`, `/dev/tags`, `/dev/tags/search` | Tag probes |
 | POST | `/dev/moderation`, `/dev/fx`, `/dev/translate`, `/dev/mail` | External-service probes; may return 503 when unconfigured |
 
-This API can mint tokens for any role and must never be exposed in production.
+This API can mint tokens for `user`, `creator`, `moderator`, and `admin`; scoped roles are granted through admin/forum APIs. It must never be exposed in production.
 
 ## 5. Data model map
 
@@ -329,11 +360,12 @@ Models live in `backend/src/db/models/*.model.js` and are auto-loaded by `backen
 
 | Model group | Models | Notes |
 |---|---|---|
-| Identity/session | `User`, `RefreshToken`, `EmailVerification`, `PasswordReset` | Refresh tokens store hash, family id, IP, user agent; `User` default scope hides `passwordHash` |
+| Identity/session | `User`, `RefreshToken`, `EmailVerification`, `PasswordReset`, `Role`, `UserRole` | `User.role` is legacy `user`/`admin`; `Role`/`UserRole` hold global and scoped grants with optional eligibility JSON |
 | Audit/notification/tags | `AuditLog`, `Notification`, `Tag`, `Tagging` | Audit is best-effort; notifications feed Socket.io events; taggings are polymorphic |
 | M4 money/creator | `SubscriptionTier`, `UserSubscription`, `MarketplaceItem`, `Purchase`, `Tip` | `Purchase`/`Tip` store MYR base amounts and platform fees; tips use a dedicated `Tip` table |
 | M5 social | `FeedPost`, `FeedSuggestion` | `FeedPost.contentId`/`artworkId` are optional FKs validated on write |
-| M6 forum | `ForumCategory`, `ForumThread` | Thread belongs to category and creator |
+| M6 forum | `ForumCategory`, `ForumThread` | Thread belongs to category and creator; category has `ownerId`; both support moderation state |
+| Moderation | `Report` | Polymorphic report target with status, reviewer and resolution note |
 | M8 ads | `AdPost` | `adminId` references the creating admin |
 
 The database schema contains additional tables from the broader platform spec (content, chapters, artwork, reports, messaging, comments, likes, follows, shares, commissions, forum replies) that do **not** currently have mounted API modules. See [ERD changes](../backend/docs/ERD_changes.md) for the additive schema history.
@@ -368,7 +400,7 @@ Both pages are served from the API origin and are non-production only.
 | URL | Files | Use |
 |---|---|---|
 | `/dev` | `backend/src/modules/devtools/public/{index.html,app.js,style.css}` | Shared-module tester: deps, cache, errors, access control, uploads, notifications, audit, text/search/i18n/slug/tags, moderation/FX/translate/mail, socket, and module smoke checks |
-| `/dev/deliverables.html` | `backend/src/modules/devtools/public/{deliverables.html,deliverables.js,style.css}` | Endpoint deliverables tester: manual cards for delivered endpoints, saved IDs, 7-check smoke suite, PASS/FAIL evidence copy |
+| `/dev/deliverables.html` | `backend/src/modules/devtools/public/{deliverables.html,deliverables.js,style.css}` | Endpoint deliverables tester: manual cards for delivered endpoints including role grants, moderation and notifications, saved IDs, 7-check smoke suite, PASS/FAIL evidence copy |
 
 Typical flow:
 
@@ -396,12 +428,17 @@ From `backend/`:
 ```bash
 npm test                              # unit/app tests; DB-backed suites are skipped
 npm test -- --runInBand               # deterministic local run
-npm run test:integration              # ACG_TEST_DB=dev; runs DB-backed module suites
 npm run lint                          # eslint src
 npm run migrate                       # Umzug migrations
 ```
 
-`npm run test:integration` targets the dev database and creates temporary users plus related rows. Cleanup in `backend/tests/helpers/db.js:18` force-deletes rows owned by those generated users; do not point it at data you want to keep.
+Run DB-backed suites inside the backend container so the dev env is loaded:
+
+```bash
+docker compose -f docker-compose.dev.yml exec -T -e ACG_TEST_DB=dev backend npm test -- --runInBand
+```
+
+Host-side `npm run test:integration` does not load the dev env and fails env validation. The container command targets the dev database and creates temporary users plus related rows. Cleanup in `backend/tests/helpers/db.js` force-deletes rows owned by those generated users and their related forum/report/notification/audit rows; do not point it at data you want to keep.
 
 From repo root:
 
@@ -447,18 +484,18 @@ export S3_SECRET_KEY="${S3_SECRET_ACCESS_KEY:-$S3_SECRET_KEY}"
 
 | Check | Result |
 |---|---|
-| `cd backend && npm test` | 24 passed, 21 skipped, 45 total |
-| `cd backend && npm run test:integration` | 45 passed, 45 total |
-| `cd backend && npm run lint` | 0 errors, 2 warnings (`ROLES` in devtools `app.js`, `push` in `services/notify.js`) |
-| `cd frontend && CI=true npm test -- --watchAll=false` | 2 suites, 6 tests passed |
+| `cd backend && npm test -- --runInBand` | PASS — 5 suites, 30 tests; 10 suites/30 DB tests skipped by design |
+| `docker compose -f docker-compose.dev.yml exec -T -e ACG_TEST_DB=dev backend npm test -- --runInBand` | PASS — 16 suites, 65 tests |
+| `cd backend && npm run lint` | PASS with warning — 0 errors, 1 pre-existing warning (`services/notify.js:6`) |
+| `cd frontend && CI=true npm test -- --watchAll=false` | PASS — 21 suites, 61 tests |
 | `cd frontend && npm run build` | Compiled successfully with CRA ESLint plugin |
-| Static serving of `/dev/deliverables.html` and `/dev/deliverables.js` | HTTP 200 |
-| Deliverables tester smoke suite | 7 passed, 0 failed, 0 skipped after the self-tip fix (ad-hoc jsdom invocation; not committed automation) |
-| `curl http://localhost:5000/dev` | HTTP 301 to `/dev/`; `/dev/` returns HTTP 200 |
-| `bash scripts/dev.sh rebuild` then `bash scripts/dev.sh health` | frontend and API both `[ ok ]`; `cookie-parser@1.4.7` present in backend container |
-| Dev/prod compose config validation | Valid; prod requires all `:?` environment variables to be supplied |
-| Markdown relative-link check | 7 markdown files, 0 broken links |
-| Route-string coverage check | 112 backend/frontend route strings found in source and present in this handoff |
+| `git diff --check` | PASS — no output |
+| Fresh schema + seed load in isolated DB | PASS — `users=2000`, `roles=7`, `user_roles=2536`, `post_moderators=4`, `forum_moderators=8`, `forum_owners=8`, `forum_posts=25` |
+| Static serving of `/dev/deliverables.html` and `/dev/deliverables.js` | Earlier verification: HTTP 200 |
+| Deliverables tester smoke suite | Earlier ad-hoc jsdom verification: 7 passed, 0 failed; suite updated with role/report/notification checks but not re-driven headlessly |
+| `curl http://localhost:5000/dev` | Earlier verification: HTTP 301 to `/dev/`; `/dev/` returns HTTP 200 |
+| Dev/prod compose config validation | Earlier verification: valid; prod requires all `:?` environment variables to be supplied |
+| Markdown relative-link check | Earlier verification: 7 markdown files, 0 broken links |
 | Browser click-through of both tester pages | Not automated in repo |
 | Browser click-through of frontend module pages | Not automated in repo |
 
@@ -477,11 +514,9 @@ Jest uses `forceExit: true` because Redis/Socket handles remain open; this is a 
 | Guideline ad status includes `expired` | Code uses `draft`, `active`, `paused`, `ended` |
 | Guideline tips auto-create a `MarketplaceItem` | Dedicated `Tip` model/table exists and is used |
 | Guideline says Purchase has no currency column | Migration adds `currency` and `platform_fee`; services still store MYR base |
-| `README.md:431`, `docker-compose.dev.yml:166`, and `Documentation/STACK.md:130` mention `/api/v1/webhooks/stripe` | Actual mounted path is `/api/v1/payments/webhook` (`backend/src/app.js:26`); `scripts/dev.sh stripe` still forwards to the stale path |
 | `README.md:432` says `app.set('trust proxy', 2)` | `backend/src/app.js:16` uses `1` |
 | `README.md:432` and `STACK.md:26` imply shared Redis-backed rate limiting | `rate-limit-redis` is installed but `backend/src/middleware/rateLimit.js` configures no store; limits are process-local |
 | `README.md:433` and `docker-compose.dev.yml:29` reference `S3_FORCE_PATH_STYLE` | `backend/src/services/storage.js:7` hardcodes `forcePathStyle: true`; no such env var is parsed |
-| `AGENT_GUIDELINE.md:189-208` expects a `PaymentProvider` abstraction and `PAYMENT_PROVIDER=mock\|stripe` | Actual services are `backend/src/services/payments.js` and `stripe.js`; no provider switch exists |
 | Services table previously said "6% platform fee" | Default remains 6%, but it is configurable via `PLATFORM_FEE_PERCENT` / `STRIPE_PLATFORM_FEE_PERCENT` |
 | Stripe checkout/connect flows described as absent | Helper functions exist in `backend/src/services/stripe.js`; no API route calls them |
 | `README.md:435` says sharp, translation, email and FX all use BullMQ | Worker only registers `mail`, `retention`, and `fx` (`backend/src/worker.js:7-11`) |
@@ -508,6 +543,9 @@ Jest uses `forceExit: true` because Redis/Socket handles remain open; this is a 
 - A failed mock purchase still creates a `Purchase` row with `paymentStatus='failed'`; a failed subscription creates no active subscription.
 - `endDate > startDate` is enforced for ads; `status=active` alone is not enough for `/ads/active`.
 - Skin ownership means a `Purchase` with `paymentStatus='paid'` for that `MarketplaceItem`.
+- Last-admin protection is enforced on role revoke, status change and deletion with `409 LAST_ADMIN_PROTECTED`.
+- Forum owner exit promotes the longest-serving scoped moderator, or requires `confirm=true` before deleting an ownerless forum (`409 FORUM_WITHOUT_OWNER`).
+- Hidden posts/threads are visible to their author, global moderators/admins, and scoped forum moderators/owners; anonymous and unrelated users get a 404.
 - Self-tips return `422 SELF_TIP` even when the target account is not a creator; the self-check runs before the creator-role check.
 - Rate limits are process-local in the current build; do not assume multi-replica enforcement.
 - Never expose `/dev*` in production and never add a production auth bypass.
@@ -556,7 +594,8 @@ If a conflict appears between the assignment guideline, validation spec, docs, a
 | `backend/src/modules/*` | API modules including dev tools |
 | `backend/tests/**` | Unit and integration suites; integration cleanup is destructive to generated users |
 | `frontend/src/App.js` | Authoritative SPA route map and guards |
-| `frontend/src/components/*` | Shared layout, role/page/list-state components, dev role switcher |
+| `frontend/src/components/*` | Shared layout, role/page/list-state components, one-click dev role-login panel |
+| `frontend/src/auth/useDevRoleLogin.js` | Dev token login, role landing routes, busy/error state |
 | `frontend/src/api/client.js` | Auth token, refresh, dev bypass, error helpers |
 | `frontend/src/api/modules.js` | Canonical frontend module endpoint wrappers |
 | `frontend/src/i18n/*` | Four-locale translation resources |
@@ -567,7 +606,7 @@ If a conflict appears between the assignment guideline, validation spec, docs, a
 ## Appendix B — related documents
 
 - [README](../README.md) — onboarding and everyday commands; some convention lines are stale, see section 9.1.
-- [Agent implementation guideline](../AGENT_GUIDELINE.md) — original assignment scope; not as-built truth. Currently untracked.
+- [Agent implementation guideline](../AGENT_GUIDELINE.md) — original assignment scope; not as-built truth. Tracked and updated for the known service/forum/report drift.
 - [Stack notes](./STACK.md) — library/difficulty inventory and intent; not as-built truth.
 - [Validation specification](./ACG%20Platform%20Module%20Validation%20Specification.md) — acceptance backlog; sign-off sheet is blank.
 - [Windows/WSL2 runbook](./WINDOWS_WSL2.md) — local setup details.

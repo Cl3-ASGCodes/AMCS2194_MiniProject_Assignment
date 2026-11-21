@@ -7,9 +7,9 @@ Hands-off instructions for LLM/agents and maintainers regenerating or improving 
 | Field | Value |
 |---|---|
 | Version | 1.0 |
-| Last verified | 2026-11-20 |
+| Last verified | 2026-11-21 |
 | Branch in workspace | `Cl3-branch` |
-| HEAD at verification | `76aa401f63b1b1aeb1a551983f60e6465b9f3cf6` |
+| HEAD at verification | `062964d` |
 | Worktree at verification | Dirty: prior module work, SQL seed changes, and uncommitted UX refactor |
 | Artifact status | New standalone guide; no commit made |
 | Owner | Project maintainer / assigned agent |
@@ -91,16 +91,16 @@ Supporting primitives:
 
 [Layout.js](../frontend/src/components/Layout.js) owns the shell:
 
-- Skip link at line 62.
-- Role-filtered desktop nav groups at lines 20–58 and 65–74.
-- `<details>` mobile menu at lines 75–91.
-- `DevRoleSwitcher`, `LanguageSwitcher`, `NotificationBell` at lines 93–97.
-- `VerifyBanner` and `TutorialBanner` at lines 108–109.
-- `<main className="page" id="main-content">` at line 110.
+- Skip link at line 73.
+- Role-filtered desktop nav groups at lines 23–69 and 76–85.
+- `<details>` mobile menu at lines 86–102.
+- `DevRoleSwitcher` one-click role-login panel, `LanguageSwitcher`, `NotificationBell` at lines 103–117.
+- `VerifyBanner` and `TutorialBanner` at lines 119–120.
+- `<main className="page" id="main-content">` at line 121.
 
 [TutorialBanner.js](../frontend/src/components/TutorialBanner.js) is a three-step onboarding card shown to logged-in users with `tutorialDismissed !== true`; skip calls `PATCH /users/me/settings`.
 
-[App.js](../frontend/src/App.js) keeps every route under `Layout`, uses `RoleRoute requireVerified` for checkout/tips/skins, role gates for creator/admin pages, and `NotFoundPage` for the catch-all.
+[App.js](../frontend/src/App.js) keeps every route under `Layout`, uses `RoleRoute requireVerified` for checkout/tips/skins/moderation, uses `MODERATION_ROLES` for `/moderation`, checks `user.roles[]` for creator/admin pages, and `NotFoundPage` for the catch-all.
 
 ### 2.3 Page map
 
@@ -113,6 +113,10 @@ Supporting primitives:
 | `/u/:username` | [PublicProfilePage.js](../frontend/src/features/profile/PublicProfilePage.js) | Creator hero, stats, posts/tiers/items tabs. |
 | `/tiers` | [TierBrowsePage.js](../frontend/src/features/marketplace/TierBrowsePage.js) | Membership cards with access badge, currency select, subscribe action. |
 | `/items` | [ItemBrowsePage.js](../frontend/src/features/marketplace/ItemBrowsePage.js) | Marketplace shelves/cards with type/creator filters. |
+| `/forum` | [ForumCategoriesPage.js](../frontend/src/features/forum/ForumCategoriesPage.js) | Create/update forums, manage scoped moderators, leave/delete with owner-exit warnings. |
+| `/moderation` | [ModerationPage.js](../frontend/src/features/moderation/ModerationPage.js) | Report queue plus post hide/remove/pin/lock controls; scoped to moderator roles. |
+| `/admin/users` | [AdminUsersPage.js](../frontend/src/features/admin/AdminUsersPage.js) | Account status plus global/scoped role grants; eligibility floors and destructive confirmations. |
+| `/admin/dashboard` | [AdminDashboardPage.js](../frontend/src/features/admin/AdminDashboardPage.js) | Admin-only ad/report/request KPI cards, ad performance table, report signal groups, request error log, date-range chips, and per-section retry/refresh. |
 | `/checkout/:id` | [CheckoutPage.js](../frontend/src/features/marketplace/CheckoutPage.js) | Order summary + payment form + receipt card. |
 | `/tips` | [TipPage.js](../frontend/src/features/marketplace/TipPage.js) | Support card, preset amounts, tip form, receipt card. |
 | `/purchases/me` | [PurchaseHistoryPage.js](../frontend/src/features/marketplace/PurchaseHistoryPage.js) | Receipt cards instead of a raw table. |
@@ -257,7 +261,7 @@ Last known baseline results:
 
 | Check | Expected baseline |
 |---|---|
-| Frontend tests | `3 suites, 14 tests passed` |
+| Frontend tests | `21 suites, 61 tests passed` |
 | Production build | `Compiled successfully` |
 | Deliverables smoke | `7 passed, 0 failed, 0 skipped` |
 | `git diff --check` | No output |
@@ -273,7 +277,7 @@ Manual UX checks:
 - Keyboard-only traversal: skip link, nav, tabs, fields, buttons.
 - Visible focus ring on every interactive element.
 - Loading, empty, error, retry, disabled, and success states.
-- Role switcher: anonymous, user, creator, admin.
+- Role switcher: anonymous, user, creator, moderator, admin; verify JWT stays `user`/`admin` while `user.roles[]` drives UI.
 - No dev toggle or bypass visible in production build.
 
 ## 8. Agent handoff report template

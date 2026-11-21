@@ -1,18 +1,26 @@
 const crypto = require('crypto');
-const { User, sequelize } = require('../../src/db/models');
+const { User, Role, UserRole, sequelize } = require('../../src/db/models');
+const { invalidateActor } = require('../../src/modules/roles/roles.service');
 
 const describeDb = process.env.ACG_TEST_DB === 'dev' ? describe : describe.skip;
 
 const makeUser = async (role = 'user', overrides = {}) => {
   const stamp = crypto.randomBytes(6).toString('hex');
-  return User.create({
+  const grantName = ['creator', 'moderator', 'admin'].includes(role) ? role : 'user';
+  const user = await User.create({
     username: `t_${role}_${stamp}`.slice(0, 50),
     email: `t_${role}_${stamp}@example.test`,
     passwordHash: 'test-no-login',
-    role,
+    role: grantName === 'admin' ? 'admin' : 'user',
     accountStatus: 'active',
     ...overrides,
   });
+  if (grantName !== 'user') {
+    const roleRow = await Role.findOne({ where: { roleName: grantName } });
+    await UserRole.create({ userId: user.id, roleId: roleRow.id, assignedAt: new Date() });
+    await invalidateActor(user.id);
+  }
+  return user;
 };
 
 const cleanupUsers = async (users) => {
@@ -31,13 +39,20 @@ const cleanupUsers = async (users) => {
     const field = { Purchase: 'userId', Tip: 'fromUserId', UserSubscription: 'userId', FeedPost: 'authorId', ForumThread: 'creatorId' }[name];
     if (Model) await Model.destroy({ where: { [field]: ids }, force: true }).catch(() => {});
   }
-  for (const name of ['SubscriptionTier', 'MarketplaceItem']) {
+  for (const name of ['SubscriptionTier', 'MarketplaceItem', 'ForumCategory']) {
     const Model = require('../../src/db/models')[name];
-    if (Model) await Model.destroy({ where: { creatorId: ids }, force: true }).catch(() => {});
+    const field = { SubscriptionTier: 'creatorId', MarketplaceItem: 'creatorId', ForumCategory: 'ownerId' }[name];
+    if (Model) await Model.destroy({ where: { [field]: ids }, force: true }).catch(() => {});
   }
-  for (const name of ['AdPost']) {
+  for (const name of ['AdPost', 'Notification', 'UserRole', 'AuditLog']) {
     const Model = require('../../src/db/models')[name];
-    if (Model) await Model.destroy({ where: { adminId: ids }, force: true }).catch(() => {});
+    const field = { AdPost: 'adminId', Notification: 'userId', UserRole: 'userId', AuditLog: 'actorId' }[name];
+    if (Model) await Model.destroy({ where: { [field]: ids }, force: true }).catch(() => {});
+  }
+  const Report = require('../../src/db/models').Report;
+  if (Report) {
+    await Report.destroy({ where: { reporterId: ids }, force: true }).catch(() => {});
+    await Report.destroy({ where: { reportedUserId: ids }, force: true }).catch(() => {});
   }
   await User.destroy({ where: { id: ids }, force: true }).catch(() => {});
 };

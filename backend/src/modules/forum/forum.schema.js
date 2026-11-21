@@ -38,4 +38,42 @@ const threadList = z.object({
 
 const categoryList = z.object({ query: z.object({}).partial() });
 
-module.exports = { idParam, categoryCreate, categoryList, threadCreate, threadUpdate, threadList };
+const categoryUpdate = z.object({
+  params: idParam.shape.params,
+  body: z.object({
+    categoryName: z.string().trim().min(1).max(100).optional(),
+    description: z.string().max(2000).nullable().optional(),
+  }).refine((b) => Object.keys(b).length > 0, 'Nothing to update'),
+});
+
+const moderatorGrant = z.object({
+  params: idParam.shape.params,
+  body: z.object({ userId: z.number().int().positive() }),
+});
+
+const moderatorRevoke = z.object({
+  params: z.object({
+    id: z.coerce.number().int().positive(),
+    userId: z.coerce.number().int().positive(),
+  }),
+});
+
+const leaveCategory = z.object({
+  params: idParam.shape.params,
+  body: z.object({ confirm: z.boolean().optional() }),
+});
+
+const threadModerate = z.object({
+  params: idParam.shape.params,
+  body: z.object({
+    moderationStatus: z.enum(['visible', 'hidden', 'removed']).optional(),
+    isPinned: z.boolean().optional(),
+    isLocked: z.boolean().optional(),
+    moderationReason: z.string().max(500).nullable().optional(),
+  }).refine((b) => Object.keys(b).length > 0, 'Nothing to update'),
+});
+
+module.exports = {
+  idParam, categoryCreate, categoryList, categoryUpdate, moderatorGrant, moderatorRevoke,
+  leaveCategory, threadCreate, threadUpdate, threadList, threadModerate,
+};

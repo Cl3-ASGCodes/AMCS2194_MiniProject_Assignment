@@ -78,21 +78,30 @@ export default function AdminAdsPage() {
     setFields({});
   };
 
-  const edit = (ad) => {
+  const edit = async (ad) => {
     setError('');
     setMsg('');
     setFields({});
     setEditingId(ad.id);
-    setForm({
-      adTitle: ad.adTitle || '',
-      adContent: ad.adContent || '',
-      mediaUrl: ad.mediaUrl || '',
-      targetAudience: ad.targetAudience || '',
-      frequency: ad.frequency ?? 1,
-      status: ad.status || 'draft',
-      startDate: toInputDate(ad.startDate),
-      endDate: toInputDate(ad.endDate),
-    });
+    setBusy(true);
+    try {
+      const result = await admin.getAd(ad.id);
+      const detail = result?.data || result;
+      setForm({
+        adTitle: detail.adTitle || '',
+        adContent: detail.adContent || '',
+        mediaUrl: detail.mediaUrl || '',
+        targetAudience: detail.targetAudience || '',
+        frequency: detail.frequency ?? 1,
+        status: detail.status || 'draft',
+        startDate: toInputDate(detail.startDate),
+        endDate: toInputDate(detail.endDate),
+      });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const submit = async (event) => {

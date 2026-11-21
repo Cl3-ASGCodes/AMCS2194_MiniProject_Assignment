@@ -1,0 +1,46 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import HomePage from './HomePage';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key) => key }),
+}));
+jest.mock('../../auth/AuthContext', () => ({
+  hasRole: (user, role) => (user?.roles || []).includes(role),
+  useAuth: jest.fn(),
+}));
+
+import { useAuth } from '../../auth/AuthContext';
+
+describe('HomePage', () => {
+  const renderPage = () => render(
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <HomePage />
+    </MemoryRouter>,
+  );
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('shows admin and item-management links from effective roles', () => {
+    useAuth.mockReturnValue({ user: { id: 1, roles: ['admin'] } });
+    renderPage();
+    expect(screen.getAllByText('modules.admin').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('links.adminAds').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('links.creatorItems').length).toBeGreaterThan(0);
+  });
+
+  it('links delivered reports for scoped forum roles', () => {
+    useAuth.mockReturnValue({ user: { id: 3, roles: ['user', 'forum_owner'] } });
+    renderPage();
+    expect(screen.getByText('modules.reports').closest('a').getAttribute('href')).toBe('/moderation');
+  });
+
+  it('hides role-gated links for ordinary users', () => {
+    useAuth.mockReturnValue({ user: { id: 2, roles: ['user'] } });
+    renderPage();
+    expect(screen.queryByText('modules.admin')).toBeNull();
+    expect(screen.queryByText('links.adminAds')).toBeNull();
+    expect(screen.queryByText('links.creatorTiers')).toBeNull();
+    expect(screen.getAllByText('links.feed').length).toBeGreaterThan(0);
+  });
+});

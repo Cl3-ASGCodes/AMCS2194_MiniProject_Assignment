@@ -3,12 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { forum } from '../../api/modules';
-import { useAuth } from '../../auth/AuthContext';
+import { hasRole, useAuth } from '../../auth/AuthContext';
 import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { ChipFilter, formatDate, InlineAlert, LimitedText, PageHeader, StatusBadge } from '../../components/ui';
+import ReportForm from '../moderation/ReportForm';
 
 const LIMIT = 20;
 const EMPTY_THREAD = { categoryId: '', title: '', threadBody: '' };
@@ -39,7 +40,8 @@ export default function ForumThreadsPage() {
   const [rowError, setRowError] = useState('');
 
   const canWrite = !!user && user.accountStatus === 'active';
-  const canManage = (row) => canWrite && (String(row.creatorId) === String(user.id) || user.role === 'moderator' || user.role === 'admin');
+  const canModerate = ['admin', 'moderator', 'post_moderator', 'forum_moderator', 'forum_owner'].some((role) => hasRole(user, role));
+  const canManage = (row) => canWrite && (String(row.creatorId) === String(user.id) || canModerate);
 
   useEffect(() => { setFilters({ categoryId, q }); }, [categoryId, q]);
 
@@ -130,7 +132,7 @@ export default function ForumThreadsPage() {
     setMsg('');
     try {
       const updated = await forum.updateThread(editing, { categoryId: Number(edit.categoryId), title: edit.title, threadBody: edit.threadBody });
-      setRows((current) => current.map((row) => (row.id === editing ? updated : row)));
+      setRows((current) => current.map((row) => (row.id === editing ? updated?.data || updated : row)));
       setEditing(null);
       setMsg(t('forum.updated'));
     } catch (err) {
@@ -156,6 +158,24 @@ export default function ForumThreadsPage() {
       setBusy(false);
     }
   };
+
+  const moderate = async (row, patch) => {
+    setBusy(true);
+    setMsg('');
+    setRowError('');
+    try {
+      const result = await forum.moderateThread(row.id, patch);
+      const updated = result?.data || result;
+      setRows((current) => current.map((item) => (String(item.id) === String(row.id) ? updated : item)));
+      setMsg(t('forum.threadUpdated'));
+    } catch (err) {
+      setRowError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const statusTone = { hidden: 'warning', removed: 'error' };
 
   const categoryOptions = categories.map((category) => (
     <option key={category.id} value={category.id}>{category.categoryName}</option>
@@ -212,7 +232,13 @@ export default function ForumThreadsPage() {
                     <div className="thread-meta">
                       <span>{t('forum.category')}: {categories.find((category) => String(category.id) === String(row.categoryId))?.categoryName || row.categoryId}</span>
                       {date && <span>{date}</span>}
+                      {row.moderationStatus && row.moderationStatus !== 'visible' && (
+                        <StatusBadge tone={statusTone[row.moderationStatus] || 'neutral'}>{t(`forum.postStatus.${row.moderationStatus}`)}</StatusBadge>
+                      )}
                       <Link to={`/forum/threads/${row.id}`}><StatusBadge tone="info">{t('ux.openThread')}</StatusBadge></Link>
+                      {canWrite && String(row.creatorId) !== String(user.id) && (
+                        <ReportForm targetType="forum_thread" targetId={row.id} />
+                      )}
                     </div>
                     {canManage(row) && (
                       <div className="actions">
@@ -232,6 +258,24 @@ export default function ForumThreadsPage() {
                           <>
                             <button type="button" className="ghost" onClick={() => startEdit(row)}>{t('common.edit')}</button>
                             <ConfirmButton onClick={() => remove(row.id)} message={t('forum.confirmDelete')} disabled={busy}>{t('common.delete')}</ConfirmButton>
+                          </>
+                        )}
+                        {canModerate && (
+                          <>
+                            <button type="button" className="ghost" disabled={busy} onClick={() => moderate(row, { isPinned: !row.isPinned })}>
+                              {row.isPinned ? t('forum.unpin') : t('forum.pin')}
+                            </button>
+                            <button type="button" className="ghost" disabled={busy} onClick={() => moderate(row, { isLocked: !row.isLocked })}>
+                              {row.isLocked ? t('forum.unlock') : t('forum.lock')}
+                            </button>
+                            {row.moderationStatus === 'hidden' ? (
+                              <button type="button" className="ghost" disabled={busy} onClick={() => moderate(row, { moderationStatus: 'visible' })}>{t('forum.show')}</button>
+                            ) : (
+                              <button type="button" className="ghost" disabled={busy} onClick={() => moderate(row, { moderationStatus: 'hidden' })}>{t('forum.hide')}</button>
+                            )}
+                            <ConfirmButton className="ghost" disabled={busy} message={t('forum.removeConfirm')} onClick={() => moderate(row, { moderationStatus: 'removed' })}>
+                              {t('forum.remove')}
+                            </ConfirmButton>
                           </>
                         )}
                       </div>

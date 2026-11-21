@@ -252,7 +252,7 @@ Other pages you can open:
 | http://localhost:8025 | **Mailpit**: shows emails the app "sends" while testing (nothing really leaves your PC) |
 | http://localhost:9001 | **File storage console**. Login: `acgdevkey` / `acgdevsecret123` |
 
-> The home page links to the delivered module pages: marketplace/tiers, checkout, subscriptions, tips, purchases, skins, posts/feed, forum, admin ads/user status and public ads. Reader, artwork, reports and chat remain **Planned**.
+> The home page links to the delivered module pages: marketplace/tiers, checkout, subscriptions, tips, purchases, skins, posts/feed, forum, moderation/reports, admin ads/user status and public ads. Reader, artwork and chat remain **Planned**.
 
 ## A10. Stop, and start again later
 
@@ -428,7 +428,7 @@ Full library list, API list and difficulty ratings: **[Documentation/STACK.md](D
 As-built product/agent handoff: **[Documentation/PRODUCT_AGENT_HANDOFF.md](Documentation/PRODUCT_AGENT_HANDOFF.md)** — current endpoints, conventions, drift/gaps and verification state.
 
 ## Conventions the compose files assume
-- Routes live under `/api/v1/...` (nginx keeps the prefix). Stripe webhook: `POST /api/v1/webhooks/stripe` (needs the raw body).
+- Routes live under `/api/v1/...` (nginx keeps the prefix). Stripe webhook: `POST /api/v1/payments/webhook` (needs the raw body).
 - `app.set('trust proxy', 2)` (Caddy + nginx), plus `helmet()` and `express-rate-limit` with `rate-limit-redis`.
 - S3 client: read `S3_ENDPOINT` (treat empty as unset) and `S3_FORCE_PATH_STYLE` (needed for RustFS in dev).
 - Presigned URLs that the browser will call must be signed against `S3_PUBLIC_ENDPOINT` (dev: `http://localhost:9000`), not the Docker hostname `rustfs`. Fall back to `S3_ENDPOINT` when it is unset (prod).

@@ -3,11 +3,13 @@ const { withTransaction } = require('../../db/helpers');
 const payments = require('../../services/payments');
 const AppError = require('../../utils/AppError');
 const sanitize = require('../../utils/sanitize');
+const roles = require('../roles/roles.service');
 
 const send = (fromUserId, input, opts = {}) => withTransaction(async (transaction) => {
   if (String(input.creatorId) === String(fromUserId)) throw new AppError(422, 'SELF_TIP', 'You cannot tip yourself');
   const creator = await User.findByPk(input.creatorId, { transaction });
-  if (!creator || !['creator', 'admin'].includes(creator.role)) throw AppError.notFound('Creator not found');
+  const creatorActor = creator ? await roles.loadActor(creator.id) : null;
+  if (!creator || !creatorActor || !['creator', 'admin'].some((r) => creatorActor.roles.includes(r))) throw AppError.notFound('Creator not found');
 
   const charge = await payments.charge({
     amount: input.amount,

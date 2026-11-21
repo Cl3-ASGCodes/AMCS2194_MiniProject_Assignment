@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import DOMPurify from 'dompurify';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { forum } from '../../api/modules';
-import { useAuth } from '../../auth/AuthContext';
+import { hasRole, useAuth } from '../../auth/AuthContext';
 import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import { formatDate, InlineAlert, LimitedText, PageHeader, StatusBadge } from '../../components/ui';
+import ReportForm from '../moderation/ReportForm';
 
 export default function ForumThreadPage() {
   const { id } = useParams();
@@ -28,9 +29,10 @@ export default function ForumThreadPage() {
   const [busy, setBusy] = useState(false);
 
   const canWrite = !!user && user.accountStatus === 'active';
-  const canManage = !!thread && canWrite && (String(thread.creatorId) === String(user.id) || user.role === 'moderator' || user.role === 'admin');
+  const canModerate = ['admin', 'moderator', 'post_moderator', 'forum_moderator', 'forum_owner'].some((role) => hasRole(user, role));
+  const canManage = !!thread && canWrite && (String(thread?.creatorId) === String(user.id) || canModerate);
   const categoryName = thread
-    ? (categories.find((category) => String(category.id) === String(thread.categoryId))?.categoryName || thread.categoryId)
+    ? (categories.find((category) => String(category.id) === String(thread?.categoryId))?.categoryName || thread?.categoryId)
     : '';
   const date = formatDate(thread?.createdAt, i18n.language);
 
@@ -38,7 +40,8 @@ export default function ForumThreadPage() {
     setLoading(true);
     setError('');
     try {
-      setThread(await forum.getThread(id));
+      const result = await forum.getThread(id);
+      setThread(result?.data || result);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -57,7 +60,7 @@ export default function ForumThreadPage() {
   }, []);
 
   const startEdit = () => {
-    setForm({ categoryId: String(thread.categoryId || ''), title: thread.title || '', threadBody: thread.threadBody || '' });
+    setForm({ categoryId: String(thread?.categoryId || ''), title: thread?.title || '', threadBody: thread?.threadBody || '' });
     setEditing(true);
     setErrors({});
     setFormError('');
@@ -72,7 +75,7 @@ export default function ForumThreadPage() {
     setErrors({});
     try {
       const updated = await forum.updateThread(id, { categoryId: Number(form.categoryId), title: form.title, threadBody: form.threadBody });
-      setThread(updated);
+      setThread(updated?.data || updated);
       setEditing(false);
       setMsg(t('forum.updated'));
     } catch (err) {
@@ -96,6 +99,21 @@ export default function ForumThreadPage() {
     }
   };
 
+  const moderate = async (patch) => {
+    setBusy(true);
+    setMsg('');
+    setFormError('');
+    try {
+      const result = await forum.moderateThread(id, patch);
+      setThread(result?.data || result);
+      setMsg(t('forum.threadUpdated'));
+    } catch (err) {
+      setFormError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <>
       <PageHeader
@@ -108,16 +126,42 @@ export default function ForumThreadPage() {
       <section className="card">
         <PageState loading={loading} error={error} empty={!thread} onRetry={load}>
           <article className="thread-card">
-            <h2><LimitedText>{thread.title}</LimitedText></h2>
+            <h2><LimitedText>{thread?.title}</LimitedText></h2>
             <div className="thread-meta">
               <StatusBadge tone="info">{t('forum.category')}: <LimitedText>{categoryName}</LimitedText></StatusBadge>
+              {thread?.moderationStatus && thread?.moderationStatus !== 'visible' && (
+                <StatusBadge tone={thread?.moderationStatus === 'removed' ? 'error' : 'warning'}>
+                  {t(`forum.postStatus.${thread?.moderationStatus}`)}
+                </StatusBadge>
+              )}
               {date && <span>{date}</span>}
+              {canWrite && thread && String(thread?.creatorId) !== String(user.id) && (
+                <ReportForm targetType="forum_thread" targetId={thread?.id} />
+              )}
             </div>
-            <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(thread.threadBody || '') }} />
+            <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(thread?.threadBody || '') }} />
             {canManage && !editing && (
               <div className="actions">
                 <button type="button" className="ghost" onClick={startEdit}>{t('forum.editThread')}</button>
                 <ConfirmButton onClick={remove} message={t('forum.confirmDelete')} disabled={busy}>{t('forum.deleteThread')}</ConfirmButton>
+                {canModerate && (
+                  <>
+                    <button type="button" className="ghost" disabled={busy} onClick={() => moderate({ isPinned: !thread?.isPinned })}>
+                      {thread?.isPinned ? t('forum.unpin') : t('forum.pin')}
+                    </button>
+                    <button type="button" className="ghost" disabled={busy} onClick={() => moderate({ isLocked: !thread?.isLocked })}>
+                      {thread?.isLocked ? t('forum.unlock') : t('forum.lock')}
+                    </button>
+                    {thread?.moderationStatus === 'hidden' ? (
+                      <button type="button" className="ghost" disabled={busy} onClick={() => moderate({ moderationStatus: 'visible' })}>{t('forum.show')}</button>
+                    ) : (
+                      <button type="button" className="ghost" disabled={busy} onClick={() => moderate({ moderationStatus: 'hidden' })}>{t('forum.hide')}</button>
+                    )}
+                    <ConfirmButton className="ghost" disabled={busy} message={t('forum.removeConfirm')} onClick={() => moderate({ moderationStatus: 'removed' })}>
+                      {t('forum.remove')}
+                    </ConfirmButton>
+                  </>
+                )}
               </div>
             )}
             {canManage && editing && (

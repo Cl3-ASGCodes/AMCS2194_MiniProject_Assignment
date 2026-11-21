@@ -1,5 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './auth/AuthContext';
+import { AuthProvider, MODERATION_ROLES } from './auth/AuthContext';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleRoute from './components/RoleRoute';
@@ -31,6 +31,8 @@ import ForumThreadsPage from './features/forum/ForumThreadsPage';
 import ForumThreadPage from './features/forum/ForumThreadPage';
 import AdminAdsPage from './features/admin/AdminAdsPage';
 import AdminUsersPage from './features/admin/AdminUsersPage';
+import AdminDashboardPage from './features/admin/AdminDashboardPage';
+import ModerationPage from './features/moderation/ModerationPage';
 import ActiveAdsPage from './features/ads/ActiveAdsPage';
 
 export default function App() {
@@ -67,8 +69,10 @@ export default function App() {
             <Route path="/purchases/me" element={<ProtectedRoute><PurchaseHistoryPage /></ProtectedRoute>} />
             <Route path="/creator/tiers" element={<RoleRoute roles={['creator']} requireVerified><CreatorTierManagePage /></RoleRoute>} />
             <Route path="/creator/items" element={<RoleRoute roles={['creator', 'admin']} requireVerified><CreatorItemManagePage /></RoleRoute>} />
+            <Route path="/admin/dashboard" element={<RoleRoute roles={['admin']}><AdminDashboardPage /></RoleRoute>} />
             <Route path="/admin/ads" element={<RoleRoute roles={['admin']}><AdminAdsPage /></RoleRoute>} />
             <Route path="/admin/users" element={<RoleRoute roles={['admin']}><AdminUsersPage /></RoleRoute>} />
+            <Route path="/moderation" element={<RoleRoute roles={MODERATION_ROLES} requireVerified><ModerationPage /></RoleRoute>} />
 
             <Route path="*" element={<NotFoundPage />} />
           </Route>

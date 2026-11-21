@@ -17,6 +17,7 @@ router.use('/tips', require('./modules/tips/tips.routes'));
 router.use('/posts', require('./modules/posts/posts.routes'));
 router.use('/feed', require('./modules/feed/feed.routes'));
 router.use('/forum', require('./modules/forum/forum.routes'));
+router.use('/moderation', require('./modules/moderation/moderation.routes'));
 router.use('/admin', require('./modules/admin/admin.routes'));
 router.use('/ads', require('./modules/ads/ads.routes'));
 

@@ -5,6 +5,17 @@ const AppError = require('../../utils/AppError');
 const sanitize = require('../../utils/sanitize');
 const cache = require('../../services/cache');
 
+const cleanMediaUrl = (value) => {
+  if (value == null || value === '') return null;
+  try {
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('bad protocol');
+  } catch (_) {
+    throw AppError.badRequest('mediaUrl must be an http(s) URL');
+  }
+  return value;
+};
+
 const invalidateAds = async () => {
   try {
     const keys = await cache.redis.keys('http:*:*ads/active*');
@@ -17,7 +28,7 @@ const create = async (adminId, input) => {
     adminId,
     adTitle: sanitize.plain(input.adTitle, 255),
     adContent: input.adContent ? sanitize.plain(input.adContent, 5000) : null,
-    mediaUrl: input.mediaUrl || null,
+    mediaUrl: cleanMediaUrl(input.mediaUrl),
     targetAudience: input.targetAudience ? sanitize.plain(input.targetAudience, 255) : null,
     frequency: input.frequency,
     status: input.status,
@@ -44,9 +55,11 @@ const update = async (id, input) => {
   const patch = {};
   for (const key of ['adTitle', 'adContent', 'mediaUrl', 'targetAudience', 'frequency', 'status']) {
     if (!(key in input)) continue;
-    patch[key] = ['adTitle', 'adContent', 'targetAudience'].includes(key) && input[key] !== null
-      ? sanitize.plain(input[key], key === 'adTitle' || key === 'targetAudience' ? 255 : 5000)
-      : input[key];
+    patch[key] = key === 'mediaUrl'
+      ? cleanMediaUrl(input[key])
+      : ['adTitle', 'adContent', 'targetAudience'].includes(key) && input[key] !== null
+        ? sanitize.plain(input[key], key === 'adTitle' || key === 'targetAudience' ? 255 : 5000)
+        : input[key];
   }
   if ('startDate' in input) patch.startDate = start;
   if ('endDate' in input) patch.endDate = end;
@@ -62,7 +75,14 @@ const remove = async (id) => {
   return { deleted: true };
 };
 
+const expireEnded = async () => {
+  const [count] = await AdPost.update({ status: 'ended' }, { where: { status: 'active', endDate: { [Op.lt]: new Date() } } });
+  if (count) await invalidateAds();
+  return count;
+};
+
 const active = async () => {
+  await expireEnded();
   const now = new Date();
   const rows = await AdPost.findAll({
     where: {
@@ -77,4 +97,4 @@ const active = async () => {
   return rows.map((a) => a.toJSON());
 };
 
-module.exports = { create, list, find, update, remove, active };
+module.exports = { create, list, find, get: find, update, remove, active, expireEnded };

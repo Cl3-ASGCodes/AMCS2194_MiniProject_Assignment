@@ -11,7 +11,7 @@ const schema = require('./posts.schema');
 const service = require('./posts.service');
 
 router.get('/', validate(schema.list), pagination({ sortable: ['createdAt'] }), cacheResponse(30), asyncHandler(async (req, res) => {
-  const { rows, meta } = await service.list(req.validated.query, req.page);
+  const { rows, meta } = await service.list(req.validated.query, req.page, req.actor);
   res.json({ data: rows, meta });
 }));
 
@@ -20,7 +20,7 @@ router.post('/', requireAuth, requireVerifiedEmail, rate.strict, validate(schema
 }));
 
 router.get('/:id', validate(schema.idParam), asyncHandler(async (req, res) => {
-  res.json({ data: await service.find(req.params.id) });
+  res.json({ data: await service.findVisible(req.params.id, req.actor) });
 }));
 
 router.put('/:id', requireAuth, requireVerifiedEmail, validate(schema.update), asyncHandler(async (req, res) => {

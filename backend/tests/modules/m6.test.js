@@ -27,9 +27,9 @@ describeDb('M6 forum', () => {
     return r.body.data;
   };
 
-  test('categories require admin and unique validation', async () => {
+  test('verified users create categories and duplicate names are rejected', async () => {
     expect((await request(app).post('/api/v1/forum/categories').set('Authorization', bearer(owner))
-      .send({ categoryName: 'x' })).status).toBe(403);
+      .send({ categoryName: `x-${Date.now()}` })).status).toBe(201);
     const category = await createCategory();
     const duplicate = await request(app).post('/api/v1/forum/categories').set('Authorization', bearer(admin))
       .send({ categoryName: category.categoryName });

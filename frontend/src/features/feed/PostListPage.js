@@ -3,12 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { posts } from '../../api/modules';
-import { useAuth } from '../../auth/AuthContext';
+import { hasRole, useAuth } from '../../auth/AuthContext';
 import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { InlineAlert, PageHeader, PostCard, Shelf } from '../../components/ui';
+import ReportForm from '../moderation/ReportForm';
 
 const LIMIT = 20;
 const EMPTY_FORM = { postContent: '', mediaUrl: '', contentId: '', artworkId: '' };
@@ -37,7 +38,7 @@ export default function PostListPage() {
   const [rowError, setRowError] = useState('');
 
   const canWrite = !!user && user.accountStatus === 'active';
-  const canManage = (row) => canWrite && (String(row.authorId) === String(user.id) || user.role === 'moderator' || user.role === 'admin');
+  const canManage = (row) => canWrite && (String(row.authorId) === String(user.id) || hasRole(user, 'moderator') || hasRole(user, 'admin'));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -106,7 +107,7 @@ export default function PostListPage() {
     setMsg('');
     try {
       const updated = await posts.update(editing, { postContent: edit.postContent, mediaUrl: edit.mediaUrl || null });
-      setRows((current) => current.map((row) => (row.id === editing ? updated : row)));
+      setRows((current) => current.map((row) => (row.id === editing ? updated?.data || updated : row)));
       setEditing(null);
       setMsg(t('posts.updated'));
     } catch (err) {
@@ -179,10 +180,17 @@ export default function PostListPage() {
                   mediaLabel={t('posts.mediaUrl')}
                   viewLabel={t('ux.viewPost')}
                   detailTo={`/posts/${row.id}`}
-                  actions={canManage(row) && editing !== row.id ? (
+                  actions={editing !== row.id ? (
                     <>
-                      <button type="button" className="link" onClick={() => startEdit(row)}>{t('posts.edit')}</button>
-                      <ConfirmButton onClick={() => remove(row.id)} message={t('posts.confirmDelete')} disabled={busy}>{t('posts.delete')}</ConfirmButton>
+                      {canManage(row) && (
+                        <>
+                          <button type="button" className="link" onClick={() => startEdit(row)}>{t('posts.edit')}</button>
+                          <ConfirmButton onClick={() => remove(row.id)} message={t('posts.confirmDelete')} disabled={busy}>{t('posts.delete')}</ConfirmButton>
+                        </>
+                      )}
+                      {canWrite && String(row.authorId) !== String(user.id) && (
+                        <ReportForm targetType="feed_post" targetId={row.id} />
+                      )}
                     </>
                   ) : null}
                 >

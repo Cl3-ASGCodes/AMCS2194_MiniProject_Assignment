@@ -246,10 +246,10 @@ git diff --check
 
 Expected:
 
-- Backend unit: at least 24 passed; no new failures.
-- Backend integration: at least 45 passed.
-- Backend lint: 0 errors; existing 2 warnings acceptable.
-- Frontend tests: 6 passed.
+- Backend unit: at least 30 passed; no new failures.
+- Backend integration: at least 60 passed.
+- Backend lint: 0 errors; existing 1 warning acceptable.
+- Frontend tests: 60 passed.
 - Frontend build: compiled successfully.
 - `git diff --check`: clean.
 

@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/AuthContext';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { LimitedText, PageHeader, PostCard, StatusBadge, Tabs } from '../../components/ui';
+import ReportForm from '../moderation/ReportForm';
 
 const LIMIT = 20;
 
@@ -80,6 +81,9 @@ export default function FeedPage() {
                   mediaLabel={<LimitedText title={item.post?.mediaUrl}>{t('posts.mediaUrl')}</LimitedText>}
                   viewLabel={t('ux.viewPost')}
                   detailTo={`/posts/${item.post?.id}`}
+                  actions={user && item.post?.authorId != null && String(user.id) !== String(item.post.authorId) && user.accountStatus === 'active' ? (
+                    <ReportForm targetType="feed_post" targetId={item.post.id} />
+                  ) : null}
                 />
               ) : (
                 <article className="card sponsor-card" key={`ad-${item.ad?.id || index}`}>

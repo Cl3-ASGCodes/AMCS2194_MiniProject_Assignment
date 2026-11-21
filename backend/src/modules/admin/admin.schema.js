@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { ROLE_NAMES } = require('../roles/roles.service');
 
 const idParam = z.object({
   params: z.object({ id: z.string().regex(/^\d+$/, 'id must be a positive integer').transform(Number).refine((n) => n > 0) }),
@@ -45,4 +46,31 @@ const userStatus = z.object({
   body: z.object({ accountStatus: z.enum(['active', 'suspended', 'banned']) }),
 });
 
-module.exports = { idParam, adCreate, adUpdate, adList, userStatus };
+const roleName = z.enum(ROLE_NAMES);
+const roleScope = {
+  scopeType: z.enum(['forum_category']).nullable().optional(),
+  scopeId: z.number().int().positive().nullable().optional(),
+};
+
+const roleGrant = z.object({
+  params: idParam.shape.params,
+  body: z.object({
+    roleName: roleName.refine((r) => r !== 'user', 'Use the default user role'),
+    ...roleScope,
+    eligibility: z.object({
+      minAgeDays: z.number().int().min(30).optional(),
+      minApprovedPosts: z.number().int().min(50).optional(),
+    }).optional(),
+  }),
+});
+
+const roleRevoke = z.object({
+  params: idParam.shape.params,
+  body: z.object({
+    roleName,
+    ...roleScope,
+    confirm: z.boolean().optional(),
+  }),
+});
+
+module.exports = { idParam, adCreate, adUpdate, adList, userStatus, roleGrant, roleRevoke };

@@ -9,11 +9,15 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
     setError('');
-    try { await api.post('/auth/forgot-password', { email }); setSent(true); } catch (err) { setError(errorMessage(err)); }
+    setBusy(true);
+    try { await api.post('/auth/forgot-password', { email }); setSent(true); }
+    catch (err) { setError(errorMessage(err)); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -23,7 +27,7 @@ export default function ForgotPasswordPage() {
         <>
           <Field label={t('email')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           {error && <p className="err">{error}</p>}
-          <button>{t('auth.sendLink')}</button>
+          <button disabled={busy}>{busy ? t('common.sending') : t('auth.sendLink')}</button>
         </>
       )}
       <p className="muted"><Link to="/login">{t('nav.login')}</Link></p>

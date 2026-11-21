@@ -5,7 +5,8 @@ const router = require('express').Router();
 const { z } = require('zod');
 const env = require('../../config/env');
 const asyncHandler = require('../../utils/asyncHandler');
-const { requireAuth, requireRole, signAccessToken, ROLES } = require('../../middleware/auth');
+const { requireAuth, requireRole, signAccessToken } = require('../../middleware/auth');
+const roleService = require('../roles/roles.service');
 const pagination = require('../../middleware/pagination');
 const cacheResponse = require('../../middleware/cache');
 const { slugify } = require('../../utils/slug');
@@ -38,16 +39,26 @@ const probe = async (fn) => {
 };
 const installed = (m) => { try { require.resolve(m); return true; } catch (_) { return false; } };
 
-// ---- system ----
+const DEV_ROLES = ['user', 'creator', 'moderator', 'admin'];
+
 router.post('/token', h(async (req) => {
-  const { role } = z.object({ role: z.enum(ROLES) }).parse(req.body);
-  // Real rows, because notifications/audit logs have foreign keys to users. One dev account per role.
+  const { role } = z.object({ role: z.enum(DEV_ROLES) }).parse(req.body);
+  const jwtRole = role === 'admin' ? 'admin' : 'user';
   const [user] = await User.findOrCreate({
     where: { username: `dev_${role}` },
-    defaults: { email: `dev_${role}@example.test`, passwordHash: 'dev-no-login', role, accountStatus: 'active', displayName: `Dev ${role}` },
+    defaults: { email: `dev_${role}@example.test`, passwordHash: 'dev-no-login', role: jwtRole, accountStatus: 'active', displayName: `Dev ${role}` },
   });
-  if (user.role !== role || user.accountStatus !== 'active') await user.update({ role, accountStatus: 'active' });
-  return { token: signAccessToken({ id: user.id, role: user.role }), user: { id: user.id, role: user.role, username: user.username } };
+  if (user.role !== jwtRole || user.accountStatus !== 'active') await user.update({ role: jwtRole, accountStatus: 'active' });
+  for (const name of DEV_ROLES) {
+    if (name !== role) await roleService.revokeRole({ userId: user.id, roleName: name });
+  }
+  for (const name of role === 'user' ? ['user'] : [role, 'user']) {
+    await roleService.grantRole({ userId: user.id, roleName: name, assignedBy: user.id });
+  }
+  return {
+    token: signAccessToken({ id: user.id, role: jwtRole }),
+    user: { id: user.id, role: jwtRole, devRole: role, username: user.username },
+  };
 }));
 
 router.get('/info', h((req) => ({

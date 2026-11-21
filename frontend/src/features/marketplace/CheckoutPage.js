@@ -36,6 +36,8 @@ export default function CheckoutPage() {
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const fetchItem = useCallback(async () => {
     const data = await items.list({ limit: 100 });
@@ -58,6 +60,24 @@ export default function CheckoutPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [fetchItem, retry, snapshotItem]);
+
+  useEffect(() => {
+    let active = true;
+    const amount = Number(item?.price);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setPreview(null);
+      return undefined;
+    }
+    setPreviewLoading(true);
+    const country = form.country.length === 2 ? form.country.toUpperCase() : undefined;
+    const timer = setTimeout(() => {
+      purchases.quote({ amount, currency: form.currency, ...(country ? { country } : {}) })
+        .then((data) => { if (active) setPreview(data?.data || data); })
+        .catch(() => { if (active) setPreview(null); })
+        .finally(() => { if (active) setPreviewLoading(false); });
+    }, 200);
+    return () => { active = false; clearTimeout(timer); };
+  }, [item?.price, form.currency, form.country]);
 
   const pay = async (e) => {
     e.preventDefault();
@@ -123,16 +143,23 @@ export default function CheckoutPage() {
       <div className="checkout-layout">
         <section className="card">
           <p className="eyebrow">{t('ux.orderSummary')}</p>
-          <h2><LimitedText>{item.itemName}</LimitedText></h2>
-          <p className="muted clamp-two wrap-anywhere" title={typeof item.description === 'string' ? item.description : undefined}>{item.description}</p>
+          <h2><LimitedText>{item?.itemName}</LimitedText></h2>
+          <p className="muted clamp-two wrap-anywhere" title={typeof item?.description === 'string' ? item.description : undefined}>{item?.description}</p>
           <div className="stat-row">
-            <span><strong>{t('items.itemType')}</strong> <span className="wrap-anywhere">{typeLabel(item.itemType)}</span></span>
-            <span><strong>{t('common.amount')}</strong> <Money value={item.price} currency="MYR" /></span>
-            <span><strong>{t('ux.fromCreator')}</strong> <span className="wrap-anywhere">{item.creatorId}</span></span>
+            <span><strong>{t('items.itemType')}</strong> <span className="wrap-anywhere">{typeLabel(item?.itemType)}</span></span>
+            <span><strong>{t('common.amount')}</strong> <Money value={item?.price} currency="MYR" /></span>
+            <span><strong>{t('ux.fromCreator')}</strong> <span className="wrap-anywhere">{item?.creatorId}</span></span>
           </div>
+          {previewLoading && <p className="muted">{t('checkout.previewLoading')}</p>}
+          {preview && (
+            <p className="fee-note">
+              <strong>{t('checkout.previewLabel')}</strong> <Money value={preview.amountCharged} currency={preview.currency} />
+              {' · '}{t('checkout.previewFee')} <Money value={preview.platformFeeMYR} currency="MYR" />
+            </p>
+          )}
           <p className="fee-note"><strong>{t('ux.creatorFeeTitle')}</strong> {t('ux.creatorFeeText')}</p>
           <p className="muted">{t('checkout.ownershipNote')}</p>
-          <StatusBadge tone="info">{typeLabel(item.itemType)}</StatusBadge>
+          <StatusBadge tone="info">{typeLabel(item?.itemType)}</StatusBadge>
         </section>
         <form className="card" onSubmit={pay}>
           <p className="eyebrow">{t('ux.paymentDetails')}</p>

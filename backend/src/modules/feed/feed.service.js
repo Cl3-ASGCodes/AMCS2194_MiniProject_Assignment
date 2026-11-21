@@ -3,7 +3,22 @@ const { FeedPost, FeedSuggestion, AdPost, UserSubscription, SubscriptionTier } =
 
 const DAY = 86_400_000;
 
-// Score = 0.5 * recency (linear decay over 30 days) + 0.5 if the author has a tier the viewer subscribes to.
+const visibleWhere = (actor) => {
+  const where = {};
+  const privileged = !!actor && (
+    actor.roles?.some((r) => ['admin', 'moderator', 'post_moderator'].includes(r))
+  );
+  if (privileged) return where;
+  const scoped = (actor?.grants || [])
+    .filter((g) => ['forum_moderator', 'forum_owner'].includes(g.role) && g.scopeType === 'forum_category')
+    .map((g) => g.scopeId);
+  where[Op.or] = [
+    { moderationStatus: 'visible' },
+    ...(scoped.length ? [{ forumCategoryId: { [Op.in]: scoped } }] : []),
+  ];
+  return where;
+};
+
 const scorePosts = async (userId, posts) => {
   const subs = await UserSubscription.findAll({ where: { userId, status: 'active' }, attributes: ['tierId'] });
   const tiers = subs.length
@@ -30,36 +45,53 @@ const persistScores = async (scores) => {
   await FeedSuggestion.bulkCreate(scores);
 };
 
-const build = async (userId, page, sort) => {
+const build = async (userId, page, sort, actor = null) => {
+  const now = new Date();
+  const ads = await AdPost.findAll({
+    where: { status: 'active', startDate: { [Op.lte]: now }, endDate: { [Op.gte]: now } },
+    order: [['id', 'ASC']], limit: 3,
+  });
+  const adSlots = Math.min(ads.length, Math.max(0, page.limit - 1));
+  const postLimit = page.limit - adSlots;
+  const postOffset = (page.page - 1) * postLimit;
+  const where = visibleWhere(actor);
+  const postTotal = await FeedPost.count({ where });
+  const pageAdSlots = postOffset < Math.max(postTotal, 1) ? adSlots : 0;
+
   let posts;
   if (sort === 'relevance' && userId) {
+    const candidateLimit = Math.min(Math.max(postOffset + postLimit, page.limit * 3), 100);
     const candidates = await FeedPost.findAll({
-      order: [['createdAt', 'DESC']], limit: Math.min(page.limit * 3, 100),
+      where,
+      order: [['isPinned', 'DESC'], ['createdAt', 'DESC']],
+      limit: candidateLimit,
     });
     const scores = await scorePosts(userId, candidates);
     await persistScores(scores);
     posts = candidates
       .map((post, i) => ({ post, score: scores[i].relevanceScore }))
       .sort((a, b) => b.score - a.score || new Date(b.post.createdAt) - new Date(a.post.createdAt))
-      .slice(page.offset, page.offset + page.limit)
+      .slice(postOffset, postOffset + postLimit)
       .map((x) => x.post);
   } else {
-    posts = await FeedPost.findAll({ order: page.order, limit: page.limit, offset: page.offset });
+    posts = await FeedPost.findAll({
+      where,
+      order: [['isPinned', 'DESC'], ...page.order],
+      limit: postLimit,
+      offset: postOffset,
+    });
   }
 
-  const now = new Date();
-  const ads = await AdPost.findAll({
-    where: { status: 'active', startDate: { [Op.lte]: now }, endDate: { [Op.gte]: now } },
-    order: [['id', 'ASC']], limit: 3,
-  });
   const items = posts.map((post) => ({ type: 'post', post: post.toJSON() }));
-  ads.forEach((ad, i) => {
+  ads.slice(0, pageAdSlots).forEach((ad, i) => {
     const at = Math.min((i + 1) * Math.max(1, ad.frequency), items.length);
     items.splice(at, 0, { type: 'ad', adId: ad.id, ad: ad.toJSON() });
   });
 
-  const total = await FeedPost.count();
-  return { items, meta: { page: page.page, limit: page.limit, total, hasMore: page.offset + posts.length < total } };
+  const pageCount = postTotal > 0 ? Math.max(1, Math.ceil(postTotal / postLimit)) : (pageAdSlots > 0 ? 1 : 0);
+  const total = postTotal + adSlots * pageCount;
+  const hasMore = page.page * page.limit < total;
+  return { items: items.slice(0, page.limit), meta: { page: page.page, limit: page.limit, total, hasMore } };
 };
 
 module.exports = { build, scorePosts };

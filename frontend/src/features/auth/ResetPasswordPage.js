@@ -12,12 +12,14 @@ export default function ResetPasswordPage() {
   const [done, setDone] = useState(false);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
-    setError(''); setErrors({});
+    setError(''); setErrors({}); setBusy(true);
     try { await api.post('/auth/reset-password', { token: params.get('token') || '', password }); setDone(true); }
     catch (err) { setErrors(fieldErrors(err)); setError(errorMessage(err)); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -27,7 +29,7 @@ export default function ResetPasswordPage() {
         <>
           <Field label={t('auth.newPassword')} type="password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} autoComplete="new-password" minLength={8} required />
           {error && !errors.password && <p className="err">{error}</p>}
-          <button>{t('auth.resetBtn')}</button>
+          <button disabled={busy}>{busy ? t('common.sending') : t('auth.resetBtn')}</button>
         </>
       )}
     </form>
