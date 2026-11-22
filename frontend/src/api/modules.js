@@ -10,17 +10,48 @@ const paymentHeaders = (options = {}) => {
 
 const withPaymentHeaders = (options = {}) => (Object.keys(paymentHeaders(options)).length ? { headers: paymentHeaders(options) } : {});
 
+const get = (path, params = {}, options = {}) => unwrap(api.get(path, { ...options, params }));
+
+const getOptional = (path, options = {}) => (
+  Object.keys(options).length ? unwrap(api.get(path, options)) : unwrap(api.get(path))
+);
+
 export const dev = {
   token: (role) => unwrap(api.post('/dev/token', { role })),
 };
 
+export const auth = {
+  login: (body) => unwrap(api.post('/auth/login', body)),
+  register: (body) => unwrap(api.post('/auth/register', body)),
+  forgotPassword: (body) => unwrap(api.post('/auth/forgot-password', body)),
+  resetPassword: (body) => unwrap(api.post('/auth/reset-password', body)),
+  verifyEmail: (body) => unwrap(api.post('/auth/verify-email', body)),
+  resendVerification: () => unwrap(api.post('/auth/resend-verification', {})),
+  changePassword: (body) => unwrap(api.post('/auth/change-password', body)),
+};
+
 export const users = {
-  getByUsername: (username) => unwrap(api.get(`/users/${encodeURIComponent(username)}`)),
+  getByUsername: (username, options = {}) => getOptional(`/users/${encodeURIComponent(username)}`, options),
+  updateMe: (body) => unwrap(api.patch('/users/me', body)),
+  updateAvatar: (body) => unwrap(api.put('/users/me/avatar', body)),
+  updateSettings: (body) => unwrap(api.patch('/users/me/settings', body)),
+  changePassword: (body) => auth.changePassword(body),
+  deleteAccount: (body) => unwrap(api.delete('/users/me', { data: body })),
+};
+
+export const uploads = {
+  presign: (body) => unwrap(api.post('/uploads/presign', body)),
+};
+
+export const notifications = {
+  unreadCount: (options = {}) => getOptional('/notifications/unread-count', options),
+  list: (params = {}, options = {}) => get('/notifications', params, options),
+  markRead: (body = {}) => unwrap(api.post('/notifications/read', body)),
 };
 
 export const tiers = {
-  list: (params = {}) => unwrap(api.get('/tiers', { params })),
-  access: (id) => unwrap(api.get(`/tiers/${id}/access`)),
+  list: (params = {}, options = {}) => get('/tiers', params, options),
+  access: (id, options = {}) => getOptional(`/tiers/${id}/access`, options),
   create: (body) => unwrap(api.post('/tiers', body)),
   update: (id, body) => unwrap(api.put(`/tiers/${id}`, body)),
   remove: (id) => unwrap(api.delete(`/tiers/${id}`)),
@@ -28,12 +59,12 @@ export const tiers = {
 
 export const subscriptions = {
   create: (body, options = {}) => unwrap(api.post('/subscriptions', body, withPaymentHeaders(options))),
-  mine: (params = {}) => unwrap(api.get('/subscriptions/me', { params })),
+  mine: (params = {}, options = {}) => get('/subscriptions/me', params, options),
   cancel: (id) => unwrap(api.patch(`/subscriptions/${id}/cancel`)),
 };
 
 export const items = {
-  list: (params = {}) => unwrap(api.get('/items', { params })),
+  list: (params = {}, options = {}) => get('/items', params, options),
   create: (body) => unwrap(api.post('/items', body)),
   update: (id, body) => unwrap(api.put(`/items/${id}`, body)),
   remove: (id) => unwrap(api.delete(`/items/${id}`)),
@@ -41,8 +72,8 @@ export const items = {
 
 export const purchases = {
   create: (body, options = {}) => unwrap(api.post('/purchases', body, withPaymentHeaders(options))),
-  quote: (params) => unwrap(api.get('/purchases/quote', { params })),
-  mine: (params = {}) => unwrap(api.get('/purchases/me', { params })),
+  quote: (params = {}, options = {}) => get('/purchases/quote', params, options),
+  mine: (params = {}, options = {}) => get('/purchases/me', params, options),
 };
 
 export const tips = {
@@ -50,64 +81,64 @@ export const tips = {
 };
 
 export const posts = {
-  list: (params = {}) => unwrap(api.get('/posts', { params })),
-  get: (id) => unwrap(api.get(`/posts/${id}`)),
+  list: (params = {}, options = {}) => get('/posts', params, options),
+  get: (id, options = {}) => getOptional(`/posts/${id}`, options),
   create: (body) => unwrap(api.post('/posts', body)),
   update: (id, body) => unwrap(api.put(`/posts/${id}`, body)),
   remove: (id) => unwrap(api.delete(`/posts/${id}`)),
 };
 
 export const feed = {
-  list: (params = {}) => unwrap(api.get('/feed', { params })),
+  list: (params = {}, options = {}) => get('/feed', params, options),
 };
 
 export const forum = {
-  listCategories: (params = {}) => unwrap(api.get('/forum/categories', { params })),
+  listCategories: (params = {}, options = {}) => get('/forum/categories', params, options),
   createCategory: (body) => unwrap(api.post('/forum/categories', body)),
   updateCategory: (id, body) => unwrap(api.put(`/forum/categories/${id}`, body)),
   leaveCategory: (id, confirm = false) => unwrap(api.post(`/forum/categories/${id}/leave`, { confirm })),
   deleteCategory: (id, confirm = true) => unwrap(api.delete(`/forum/categories/${id}`, { data: { confirm } })),
   assignModerator: (id, userId) => unwrap(api.post(`/forum/categories/${id}/moderators`, { userId })),
   revokeModerator: (id, userId) => unwrap(api.delete(`/forum/categories/${id}/moderators/${userId}`)),
-  listThreads: (params = {}) => unwrap(api.get('/forum/threads', { params })),
+  listThreads: (params = {}, options = {}) => get('/forum/threads', params, options),
   createThread: (body) => unwrap(api.post('/forum/threads', body)),
-  getThread: (id) => unwrap(api.get(`/forum/threads/${id}`)),
+  getThread: (id, options = {}) => getOptional(`/forum/threads/${id}`, options),
   updateThread: (id, body) => unwrap(api.put(`/forum/threads/${id}`, body)),
   moderateThread: (id, body) => unwrap(api.patch(`/forum/threads/${id}/moderate`, body)),
   removeThread: (id) => unwrap(api.delete(`/forum/threads/${id}`)),
 };
 
 export const admin = {
-  dashboardOverview: (params = {}, options = {}) => unwrap(api.get('/admin/dashboard/overview', { ...options, params })),
-  dashboardAds: (params = {}, options = {}) => unwrap(api.get('/admin/dashboard/ads/performance', { ...options, params })),
-  dashboardReports: (params = {}, options = {}) => unwrap(api.get('/admin/dashboard/reports', { ...options, params })),
-  dashboardErrors: (params = {}, options = {}) => unwrap(api.get('/admin/dashboard/errors', { ...options, params })),
-  listAds: (params = {}) => unwrap(api.get('/admin/ads', { params })),
-  getAd: (id) => unwrap(api.get(`/admin/ads/${id}`)),
+  dashboardOverview: (params = {}, options = {}) => get('/admin/dashboard/overview', params, options),
+  dashboardAds: (params = {}, options = {}) => get('/admin/dashboard/ads/performance', params, options),
+  dashboardReports: (params = {}, options = {}) => get('/admin/dashboard/reports', params, options),
+  dashboardErrors: (params = {}, options = {}) => get('/admin/dashboard/errors', params, options),
+  listAds: (params = {}, options = {}) => get('/admin/ads', params, options),
+  getAd: (id, options = {}) => getOptional(`/admin/ads/${id}`, options),
   createAd: (body) => unwrap(api.post('/admin/ads', body)),
   updateAd: (id, body) => unwrap(api.put(`/admin/ads/${id}`, body)),
   removeAd: (id) => unwrap(api.delete(`/admin/ads/${id}`)),
   setUserStatus: (id, accountStatus) => unwrap(api.patch(`/admin/users/${id}/status`, { accountStatus })),
-  listUserRoles: (id) => unwrap(api.get(`/admin/users/${id}/roles`)),
+  listUserRoles: (id, options = {}) => getOptional(`/admin/users/${id}/roles`, options),
   grantUserRole: (id, body) => unwrap(api.post(`/admin/users/${id}/roles`, body)),
   revokeUserRole: (id, body) => unwrap(api.delete(`/admin/users/${id}/roles`, { data: body })),
 };
 
 export const moderation = {
   createReport: (body) => unwrap(api.post('/moderation/reports', body)),
-  listReports: (params = {}) => unwrap(api.get('/moderation/reports', { params })),
+  listReports: (params = {}, options = {}) => get('/moderation/reports', params, options),
   updateReport: (id, body) => unwrap(api.patch(`/moderation/reports/${id}`, body)),
   moderatePost: (id, body) => unwrap(api.patch(`/moderation/posts/${id}`, body)),
-  listModerators: () => unwrap(api.get('/moderation/moderators')),
+  listModerators: (options = {}) => getOptional('/moderation/moderators', options),
 };
 
 export const ads = {
-  listActive: (params = {}) => unwrap(api.get('/ads/active', { params })),
+  listActive: (params = {}, options = {}) => get('/ads/active', params, options),
   recordEvent: (id, eventType, options = {}) => unwrap(api.post(`/ads/${id}/events`, { eventType }, options)),
 };
 
 export const skins = {
-  list: (params = {}) => unwrap(api.get('/skins', { params })),
+  list: (params = {}, options = {}) => get('/skins', params, options),
   apply: (itemId) => unwrap(api.put('/users/me/skin', { itemId })),
   reset: () => unwrap(api.delete('/users/me/skin')),
 };

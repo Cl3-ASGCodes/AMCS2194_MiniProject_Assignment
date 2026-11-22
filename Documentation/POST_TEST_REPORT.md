@@ -74,7 +74,7 @@ No other defect was found in executed tests.
 
 ## 5. Results matrix — TEST_CASES.md section 18
 
-“Pass” means an automated assertion with matching scenario intent passed against the canonical contract. “Not run” means no committed automated assertion exists or the case needs tooling/configuration not present in the repo.
+“Pass” means an automated assertion with matching scenario intent passed against the canonical contract. “Not run” means no committed automated assertion exists or the case needs tooling/configuration not present in the repo. Updated 2026-11-22 for the four-group nav and dialog-driven forum actions.
 
 | Area | Total | Pass | Fail | Blocked / Not run | Notes |
 |---|---:|---:|---:|---:|---|
@@ -86,7 +86,7 @@ No other defect was found in executed tests.
 | PUR + TIP | 22 | 8 | 0 | 14 | Purchase/currency/failure/list/fee, quote preview, and dedicated Tip model covered. |
 | PAY | 13 | 4 | 0 | 9 | Currency charge, ref format, routing, and failure trigger covered at unit level. |
 | POST + FEED | 36 | 12 | 0 | 24 | Post CRUD/FK/ownership and feed pagination/ad-slot/relevance intent covered. DEF-001 fixed. |
-| FOR | 22 | 11 | 0 | 11 | Categories, thread CRUD, ownership, duplicate, search, and sanitization intent covered. |
+| FOR | 22 | 11 | 0 | 11 | Categories, thread CRUD, ownership, duplicate, search, sanitization, dialog confirmations, and status feedback intent covered. |
 | ADM + SKIN | 37 | 15 | 0 | 22 | Ads CRUD, active-window, user-status, and skin list/buy/apply/reset covered. |
 | DASH | 6 | 6 | 0 | 0 | Admin-only dashboard access, ad event dedupe/rollup, overview aggregates, grouped details, error log filtering, path normalization, and dashboard UI loading/refresh covered. |
 | ROL | 10 | 5 | 0 | 5 | Active grant list, scoped grant, `/users/me` grants, frontend scoped-role guards, eligibility floors, token cache, and JWT elevation guard covered; owner-exit and last-admin cases not automated. |
@@ -94,9 +94,9 @@ No other defect was found in executed tests.
 | NOT | 5 | 3 | 0 | 2 | List, unread count, selected read, and `NotificationBell` list/count/read UI covered; mark-all and full lifecycle notification types not asserted. |
 | MOCK + INT + DB | 21 | 2 | 0 | 19 | Repeatable reseed and mock seed repeatability observed; INT-02 skin flow covered indirectly. No committed DB constraint/index tests. |
 | SEC | 14 | 4 | 0 | 10 | Utility-level injection/XSS/IDOR intent only; no ZAP or full IDOR sweep. |
-| UI | 21 | 6 | 0 | 15 | Component-level state, envelope detail/edit, checkout preview, busy states, notification bell, pagination first/last/out-of-range, receipt, chip, XSS-safe rendering, and overflow tests only; no Playwright/Cypress UAT. |
+| UI | 26 | 11 | 0 | 15 | Component-level state, envelope detail/edit, checkout preview, busy states, notification bell, pagination first/last/out-of-range, receipt, chip, XSS-safe rendering, overflow, nav grouping, verified gating, accessible dialogs, forum AJAX actions, and modal reports only; no Playwright/Cypress UAT. |
 | NFR | 6 | 0 | 0 | 6 | No load, soak, 100-concurrency, DB restart, or logger request-id verification. |
-| **Total** | **329** | **116** | **0** | **213** | 35.3% of listed cases had passing automated intent coverage. |
+| **Total** | **334** | **121** | **0** | **213** | 36.2% of listed cases had passing automated intent coverage. |
 
 ## 6. Evidence by command
 
@@ -116,9 +116,9 @@ Backend integration (container):
   Time:        35.237 s
 
 Frontend:
-  Test Suites: 21 passed, 21 total
-  Tests:       61 passed, 61 total
-  Time:        17.408 s
+  Test Suites: 40 passed, 40 total
+  Tests:       147 passed, 147 total
+  Time:        21.022 s
 
 Production build:
   Compiled successfully.
@@ -144,6 +144,6 @@ Warnings observed but not attributed to failures: AWS SDK `NodeVersionSupportWar
 
 1. Keep the new feed rule: `limit` and `meta.total` count all entries, including ads, with at least one post slot when posts exist.
 2. Add automated coverage for the 213 unrun IDs, prioritising the remaining P1 role/moderation, security, pagination boundary, subscription edge, ad-window, and IDOR cases.
-3. Add Playwright or Cypress for UI-02..UI-21 and a k6/Artillery job for NFR-01..NFR-04.
+3. Add Playwright or Cypress for UI-02..UI-26 and a k6/Artillery job for NFR-01..NFR-04.
 4. Keep the webhook path aligned to `backend/src/app.js` when editing setup docs or compose files.
 5. Address the one lint warning opportunistically; it does not affect the current exit result.

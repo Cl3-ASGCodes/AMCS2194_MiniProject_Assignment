@@ -22,10 +22,12 @@ jest.mock('../moderation/ReportForm', () => ({ targetType, targetId }) => (
 
 import { posts } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
 describe('PostDetailPage envelope handling', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    clearAsyncSectionCache();
     posts.get.mockResolvedValue({
       data: { id: 5, authorId: 99, postContent: 'detail body', mediaUrl: '', moderationStatus: 'visible' },
     });
@@ -34,6 +36,8 @@ describe('PostDetailPage envelope handling', () => {
     });
     useAuth.mockReturnValue({ user: { id: 1, roles: ['user'], role: 'user', accountStatus: 'active' } });
   });
+
+  afterEach(() => clearAsyncSectionCache());
 
   const renderPage = () => render(
     <MemoryRouter initialEntries={['/posts/5']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -46,7 +50,7 @@ describe('PostDetailPage envelope handling', () => {
   it('renders an enveloped post and exposes reporting', async () => {
     renderPage();
     expect(await screen.findByText('detail body')).toBeTruthy();
-    expect(posts.get).toHaveBeenCalledWith('5');
+    expect(posts.get).toHaveBeenCalledWith('5', expect.objectContaining({ signal: expect.anything() }));
     expect(screen.getByText('report:feed_post:5')).toBeTruthy();
   });
 
@@ -61,5 +65,15 @@ describe('PostDetailPage envelope handling', () => {
 
     expect(await screen.findByText('edited body')).toBeTruthy();
     expect(posts.update).toHaveBeenCalledWith('5', { postContent: 'edited body', mediaUrl: null });
+  });
+
+  it('shows a load error with retry and a not-found state', async () => {
+    posts.get.mockRejectedValueOnce(new Error('detail failed'));
+    renderPage();
+    expect(await screen.findByText('detail failed')).toBeTruthy();
+
+    posts.get.mockResolvedValueOnce(null);
+    fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
+    expect(await screen.findByText('posts.notFound')).toBeTruthy();
   });
 });

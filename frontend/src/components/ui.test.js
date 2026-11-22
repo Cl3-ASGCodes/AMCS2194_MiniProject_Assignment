@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ChipFilter, formatDate, formatMoney, ItemCard, LimitedText, PostCard, ReceiptCard, StatusBadge } from './ui';
+import {
+  ChipFilter, DataTable, KpiCard, MiniBar, SectionPanel, formatDate, formatMoney, formatNumber,
+  formatPercent, ItemCard, LimitedText, PostCard, ReceiptCard, StatusBadge, translatedLabel,
+} from './ui';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -107,5 +110,38 @@ describe('shared UX primitives', () => {
     );
     const link = screen.getByRole('link', { name: 'Open media' });
     expect(link.querySelector('.truncate').getAttribute('title')).toBe(url);
+  });
+
+  it('formats numbers, percentages and translated fallbacks', () => {
+    expect(formatNumber(1234.5, 'en')).toBe('1,234.5');
+    expect(formatNumber('bad', 'en')).toBe('0');
+    expect(formatPercent(7.43)).toBe('7.43%');
+    expect(translatedLabel((key) => key, 'missing.key', 'Fallback')).toBe('Fallback');
+    expect(translatedLabel((key) => (key === 'known.key' ? 'Known' : key), 'known.key', 'Fallback')).toBe('Known');
+  });
+
+  it('renders dashboard-style primitives from the shared module', () => {
+    const { container } = render(
+      <SectionPanel title="Panel title" actions={<button type="button">Action</button>}>
+        <KpiCard label="Count" value={12} hint="info" tone="info" />
+        <MiniBar value={5} max={10} label="50%" ariaLabel="Half" />
+        <DataTable
+          ariaLabel="Rows"
+          rowKey="id"
+          columns={[
+            { key: 'id', label: 'ID' },
+            { key: 'name', label: 'Name', render: (row) => <LimitedText>{row.name}</LimitedText> },
+          ]}
+          rows={[{ id: 1, name: 'First' }]}
+        />
+      </SectionPanel>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Panel title' }).tagName).toBe('H2');
+    expect(screen.getByText('Count')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Half' })).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Rows' })).toBeTruthy();
+    expect(screen.getByText('First')).toBeTruthy();
+    expect(container.querySelector('.mini-bar > span').style.width).toBe('50%');
   });
 });

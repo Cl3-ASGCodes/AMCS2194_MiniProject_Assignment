@@ -1,0 +1,79 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import Layout from './Layout';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key) => key }),
+}));
+jest.mock('../auth/AuthContext', () => ({
+  hasRole: (user, role) => (user?.roles || []).includes(role),
+  MODERATION_ROLES: ['admin', 'moderator', 'post_moderator', 'forum_moderator', 'forum_owner'],
+  useAuth: jest.fn(),
+}));
+jest.mock('./LanguageSwitcher', () => () => <div />);
+jest.mock('./DevRoleSwitcher', () => () => <div />);
+jest.mock('./TutorialBanner', () => () => <div />);
+jest.mock('./VerifyBanner', () => () => <div />);
+jest.mock('../features/notifications/NotificationBell', () => () => <div />);
+
+import { useAuth } from '../auth/AuthContext';
+
+describe('Layout navigation', () => {
+  const renderLayout = (path = '/') => render(
+    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Layout />
+    </MemoryRouter>,
+  );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useAuth.mockReturnValue({ user: null, logout: jest.fn() });
+  });
+
+  it('shows public Explore and Community groups for anonymous visitors', () => {
+    renderLayout();
+    expect(screen.getAllByText('ux.explore').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('ux.community').length).toBeGreaterThan(0);
+    expect(screen.queryByText('ux.mySpace')).toBeNull();
+    expect(screen.queryByText('ux.operations')).toBeNull();
+    expect(screen.getAllByText('nav.home').length).toBeGreaterThan(0);
+    expect(screen.getByText('nav.login')).toBeTruthy();
+  });
+
+  it('moves personal and creator links into My space for verified users', () => {
+    useAuth.mockReturnValue({ user: { id: 1, roles: ['user', 'creator'], accountStatus: 'active' }, logout: jest.fn() });
+    renderLayout();
+    expect(screen.getAllByText('ux.mySpace').length).toBeGreaterThan(0);
+    ['nav.profile', 'nav.settings', 'links.subscriptions', 'links.purchases', 'links.skins', 'links.tips', 'links.creatorTiers', 'links.creatorItems'].forEach((key) => {
+      expect(screen.getAllByText(key).length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByText('links.dashboard')).toBeNull();
+  });
+
+  it('hides verified-only links from unverified users', () => {
+    useAuth.mockReturnValue({ user: { id: 2, roles: ['user'], accountStatus: 'pending' }, logout: jest.fn() });
+    renderLayout();
+    expect(screen.getAllByText('nav.profile').length).toBeGreaterThan(0);
+    ['links.subscriptions', 'links.purchases', 'links.skins', 'links.tips', 'links.creatorTiers', 'links.creatorItems', 'links.moderation'].forEach((key) => {
+      expect(screen.queryByText(key)).toBeNull();
+    });
+  });
+
+  it('groups admin links under Operations without duplicating forum management', () => {
+    useAuth.mockReturnValue({ user: { id: 3, roles: ['admin'], accountStatus: 'active' }, logout: jest.fn() });
+    renderLayout();
+    expect(screen.getAllByText('ux.operations').length).toBeGreaterThan(0);
+    ['links.dashboard', 'links.adminAds', 'links.adminUsers', 'links.moderation'].forEach((key) => {
+      expect(screen.getAllByText(key).length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByText('links.forumManage')).toBeNull();
+  });
+
+  it('uses exact active matching for forum links', () => {
+    renderLayout('/forum/threads');
+    const forum = screen.getAllByText('links.forum')[0].closest('a');
+    const threads = screen.getAllByText('links.forumThreads')[0].closest('a');
+    expect(forum.className).not.toContain('active');
+    expect(threads.className).toContain('active');
+  });
+});

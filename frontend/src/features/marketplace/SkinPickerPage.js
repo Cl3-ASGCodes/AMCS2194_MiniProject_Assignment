@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
@@ -7,56 +7,38 @@ import { useAuth } from '../../auth/AuthContext';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { InlineAlert, LimitedText, Money, PageHeader, StatusBadge } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
 
 export default function SkinPickerPage() {
   const { t } = useTranslation();
   const { user, reloadUser } = useAuth();
   const canAct = user?.accountStatus === 'active';
   const [page, setPage] = useState(1);
-  const [rows, setRows] = useState([]);
-  const [meta, setMeta] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [busyReset, setBusyReset] = useState(false);
   const [appliedId, setAppliedId] = useState(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
-  const [ownedIds, setOwnedIds] = useState([]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError('');
-    try {
-      const data = await skins.list(page > 1 ? { page } : {});
-      setRows(data.data || []);
-      setMeta(data.meta || null);
-    } catch (err) {
-      setRows([]); setMeta(null); setLoadError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [page]);
+  const loaders = useMemo(() => ({
+    list: (params, { signal }) => skins.list(params, { signal }),
+    owned: async (params, { signal }) => {
+      if (!params?.userId) return { data: [] };
+      const data = await purchases.mine({ limit: 100 }, { signal });
+      const rows = Array.isArray(data?.data) ? data.data : (data?.data?.data || []);
+      return { data: rows.filter((row) => row.paymentStatus === 'paid').map((row) => String(row.itemId)) };
+    },
+  }), []);
+  const params = useMemo(() => ({
+    list: page > 1 ? { page } : {},
+    owned: { userId: user?.id },
+  }), [page, user?.id]);
+  const { sections, retry } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
-  useEffect(() => { load(); }, [load]);
-
-  useEffect(() => {
-    let active = true;
-    if (!user) {
-      setOwnedIds([]);
-      return undefined;
-    }
-    purchases.mine({ limit: 100 })
-      .then((data) => {
-        if (!active) return;
-        setOwnedIds((data.data || [])
-          .filter((row) => row.paymentStatus === 'paid')
-          .map((row) => String(row.itemId)));
-      })
-      .catch(() => { if (active) setOwnedIds([]); });
-    return () => { active = false; };
-  }, [user?.id]);
+  const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
+  const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
+  const ownedIds = Array.isArray(sections.owned.data) ? sections.owned.data : [];
 
   const clearMessages = () => { setMsg(''); setError(''); setErrors({}); };
 
@@ -111,14 +93,20 @@ export default function SkinPickerPage() {
         {error && <InlineAlert tone="error">{error}</InlineAlert>}
         {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
         {errors.itemId && <InlineAlert tone="error">{errors.itemId}</InlineAlert>}
+        {sections.owned.error && (
+          <InlineAlert tone="error">
+            {sections.owned.error}{' '}
+            <button type="button" className="link-button" onClick={() => retry('owned')}>{t('common.retry')}</button>
+          </InlineAlert>
+        )}
       </section>
 
       <section className="card">
-        <PageState loading={loading} error={loadError} empty={!rows.length} emptyText={t('skins.empty')} onRetry={load}>
+        <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} emptyText={t('skins.empty')} onRetry={() => retry('list')}>
           <>
             <div className="skin-grid">
               {rows.map((skin) => {
-                  const current = String(user?.profileSkin) === String(skin.id) || String(user?.profileSkin) === String(skin.itemName);
+                const current = String(user?.profileSkin) === String(skin.id) || String(user?.profileSkin) === String(skin.itemName);
                 const owned = isOwned(skin);
                 const applied = current || String(appliedId) === String(skin.id);
                 return (

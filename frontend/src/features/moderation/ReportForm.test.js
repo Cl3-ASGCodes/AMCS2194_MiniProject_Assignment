@@ -41,4 +41,18 @@ describe('ReportForm', () => {
     expect(screen.getByText('moderation.reportTooShort')).toBeTruthy();
     expect(moderation.createReport).not.toHaveBeenCalled();
   });
+
+  it('submits from a modal and shows a status dialog on success', async () => {
+    render(<ReportForm targetType="forum_thread" targetId={12} variant="modal" />);
+    fireEvent.click(screen.getByRole('button', { name: 'moderation.report' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('moderation.reportReason'), { target: { value: 'needs review' } });
+    fireEvent.click(screen.getByRole('button', { name: 'moderation.reportSubmit' }));
+
+    await waitFor(() => expect(moderation.createReport).toHaveBeenCalledWith({
+      targetType: 'forum_thread', targetId: 12, category: 'inappropriate', reason: 'needs review',
+    }));
+    expect(await screen.findByText('moderation.reportCreated')).toBeTruthy();
+    expect(screen.queryByLabelText('moderation.reportReason')).toBeNull();
+  });
 });

@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { admin, forum, users } from '../../api/modules';
 import { ROLE_LABELS, useAuth } from '../../auth/AuthContext';
+import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import { ChipFilter, InlineAlert, PageHeader, StatusBadge } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
 
 const STATUSES = ['active', 'suspended', 'banned'];
 const STATUS_KEYS = {
@@ -37,13 +39,18 @@ export default function AdminUsersPage() {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [grants, setGrants] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [roleForm, setRoleForm] = useState(EMPTY_ROLE_FORM);
   const [roleBusy, setRoleBusy] = useState(false);
   const [roleError, setRoleError] = useState('');
   const [roleErrorTone, setRoleErrorTone] = useState('error');
   const [roleMsg, setRoleMsg] = useState('');
-  const [confirmExit, setConfirmExit] = useState(false);
+
+  const { sections: categorySections, retry: retryCategories } = useAsyncSections(
+    { categories: forum.listCategories },
+    { page: 1, limit: 100 },
+    { formatError: (err) => errorMessage(err) },
+  );
+  const categories = Array.isArray(categorySections.categories.data) ? categorySections.categories.data : [];
 
   const self = Boolean(resolved && user && String(resolved.id) === String(user.id));
   const statusLabel = (value) => t(STATUS_KEYS[value] || 'common.status');
@@ -53,20 +60,12 @@ export default function AdminUsersPage() {
   const loadGrants = useCallback(async (userId) => {
     try {
       const result = await admin.listUserRoles(userId);
-      setGrants(result.data || []);
+      setGrants(Array.isArray(result?.data) ? result.data : []);
     } catch (err) {
       setGrants([]);
       setRoleError(errorMessage(err));
       setRoleErrorTone('error');
     }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    forum.listCategories({ page: 1, limit: 100 })
-      .then((result) => { if (active) setCategories(result.data || []); })
-      .catch(() => {});
-    return () => { active = false; };
   }, []);
 
   const runLookup = async () => {
@@ -79,7 +78,6 @@ export default function AdminUsersPage() {
     setGrants([]);
     setRoleError('');
     setRoleMsg('');
-    setConfirmExit(false);
     setSearched(true);
     if (!username.trim()) {
       setLookupError(t('common.required'));
@@ -97,7 +95,7 @@ export default function AdminUsersPage() {
           roles: found.roles || [found.role].filter(Boolean),
           accountStatus: found.accountStatus,
         });
-        loadGrants(found.id);
+        await loadGrants(found.id);
       }
     } catch (err) {
       setLookupError(errorMessage(err));
@@ -161,7 +159,7 @@ export default function AdminUsersPage() {
     try {
       await admin.grantUserRole(resolved.id, body);
       setRoleMsg(t('admin.roleGranted'));
-      loadGrants(resolved.id);
+      await loadGrants(resolved.id);
     } catch (err) {
       setRoleError(errorCode(err) === 'ELIGIBILITY_FAILED' ? t('admin.eligibilityFailed') : errorMessage(err));
       setRoleErrorTone('error');
@@ -177,15 +175,14 @@ export default function AdminUsersPage() {
       body.scopeType = grant.scopeType;
       body.scopeId = Number(grant.scopeId);
     }
-    if (confirmExit) body.confirm = true;
+    if (grant.roleName === 'forum_owner') body.confirm = true;
     setRoleBusy(true);
     setRoleError('');
     setRoleMsg('');
     try {
       await admin.revokeUserRole(resolved.id, body);
       setRoleMsg(t('admin.roleRevoked'));
-      setConfirmExit(false);
-      loadGrants(resolved.id);
+      await loadGrants(resolved.id);
     } catch (err) {
       const code = errorCode(err);
       if (code === 'LAST_ADMIN_PROTECTED') {
@@ -194,7 +191,6 @@ export default function AdminUsersPage() {
       } else if (code === 'FORUM_WITHOUT_OWNER') {
         setRoleError(t('admin.forumWithoutOwner'));
         setRoleErrorTone('warning');
-        setConfirmExit(true);
       } else {
         setRoleError(errorMessage(err));
         setRoleErrorTone('error');
@@ -214,116 +210,118 @@ export default function AdminUsersPage() {
       {searched && (
         <div className="card">
           <PageState loading={looking} error={lookupError} onRetry={runLookup} empty={!resolved} emptyText={t('admin.userNotFound')}>
-          {resolved && (
-            <>
-              <form onSubmit={change}>
-              <div className="filter-grid">
-                <Field label={t('admin.userId')} value={resolved.id} readOnly />
-                <Field label={t('admin.lookupUsername')} value={resolved.username || ''} readOnly />
-                <Field label={t('admin.role')} value={resolved.role ? roleLabel(resolved.role) : ''} readOnly />
-                <Field label={t('admin.currentRoles')} value={(resolved.roles || []).map(roleLabel).join(', ')} readOnly />
-              </div>
-              {STATUS_KEYS[resolved.accountStatus] && (
-                <div className="status-line">
-                  <span className="muted">{t('admin.currentStatus')}:</span>
-                  <StatusBadge tone={statusTone(resolved.accountStatus)}>{statusLabel(resolved.accountStatus)}</StatusBadge>
-                </div>
-              )}
-              <p className="muted">{t('admin.newStatus')}</p>
-              <ChipFilter
-                label={t('admin.newStatus')}
-                value={status}
-                onChange={setStatus}
-                options={STATUSES.map((value) => ({ value, label: statusLabel(value) }))}
-              />
-              {fields.accountStatus && <InlineAlert tone="error">{fields.accountStatus}</InlineAlert>}
-              {self && <InlineAlert tone="warning">{t('admin.selfChangeBlocked')}</InlineAlert>}
-              {error && <InlineAlert tone="error">{error}</InlineAlert>}
-              {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-              <button disabled={busy || looking || self}>{busy ? t('common.saving') : t('admin.changeStatus')}</button>
-            </form>
-            <section className="role-manager">
-              <h3>{t('admin.roleManagement')}</h3>
-              <form onSubmit={grantRole}>
-                <div className="filter-grid">
-                  <Field
-                    as="select"
-                    label={t('admin.roleName')}
-                    value={roleForm.roleName}
-                    onChange={(event) => setRoleForm({ ...roleForm, roleName: event.target.value })}
-                  >
-                    {GRANTABLE_ROLES.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
-                  </Field>
-                  {FORUM_ROLES.includes(roleForm.roleName) && (
-                    <Field
-                      as="select"
-                      label={t('admin.forumCategory')}
-                      value={roleForm.scopeId}
-                      onChange={(event) => setRoleForm({ ...roleForm, scopeId: event.target.value })}
-                    >
-                      <option value="">{t('forum.category')}</option>
-                      {categories.map((category) => <option key={category.id} value={category.id}>{category.categoryName}</option>)}
-                    </Field>
+            {resolved && (
+              <>
+                <form onSubmit={change}>
+                  <div className="filter-grid">
+                    <Field label={t('admin.userId')} value={resolved.id} readOnly />
+                    <Field label={t('admin.lookupUsername')} value={resolved.username || ''} readOnly />
+                    <Field label={t('admin.role')} value={resolved.role ? roleLabel(resolved.role) : ''} readOnly />
+                    <Field label={t('admin.currentRoles')} value={(resolved.roles || []).map(roleLabel).join(', ')} readOnly />
+                  </div>
+                  {STATUS_KEYS[resolved.accountStatus] && (
+                    <div className="status-line">
+                      <span className="muted">{t('admin.currentStatus')}:</span>
+                      <StatusBadge tone={statusTone(resolved.accountStatus)}>{statusLabel(resolved.accountStatus)}</StatusBadge>
+                    </div>
                   )}
-                  {roleForm.roleName === 'post_moderator' && (
-                    <>
+                  <p className="muted">{t('admin.newStatus')}</p>
+                  <ChipFilter
+                    label={t('admin.newStatus')}
+                    value={status}
+                    onChange={setStatus}
+                    options={STATUSES.map((value) => ({ value, label: statusLabel(value) }))}
+                  />
+                  {fields.accountStatus && <InlineAlert tone="error">{fields.accountStatus}</InlineAlert>}
+                  {self && <InlineAlert tone="warning">{t('admin.selfChangeBlocked')}</InlineAlert>}
+                  {error && <InlineAlert tone="error">{error}</InlineAlert>}
+                  {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+                  <button disabled={busy || looking || self}>{busy ? t('common.saving') : t('admin.changeStatus')}</button>
+                </form>
+                <section className="role-manager">
+                  <h3>{t('admin.roleManagement')}</h3>
+                  <form onSubmit={grantRole}>
+                    <div className="filter-grid">
                       <Field
-                        label={t('admin.minAgeDays')}
-                        type="number"
-                        min={DEFAULT_ELIGIBILITY.minAgeDays}
-                        value={roleForm.minAgeDays}
-                        onChange={(event) => setRoleForm({ ...roleForm, minAgeDays: event.target.value })}
-                        help={t('admin.eligibilityHelp')}
-                      />
-                      <Field
-                        label={t('admin.minApprovedPosts')}
-                        type="number"
-                        min={DEFAULT_ELIGIBILITY.minApprovedPosts}
-                        value={roleForm.minApprovedPosts}
-                        onChange={(event) => setRoleForm({ ...roleForm, minApprovedPosts: event.target.value })}
-                      />
-                    </>
-                  )}
-                </div>
-                <button disabled={roleBusy || self}>{roleBusy ? t('common.saving') : t('admin.grantRole')}</button>
-              </form>
-              {grants.length ? (
-                <ul className="list">
-                  {grants.map((grant) => (
-                    <li key={grant.id}>
-                      <strong>{roleLabel(grant.roleName)}</strong>
-                      {grant.scopeType && <span className="muted"> · {grant.scopeType}: {grant.scopeId}</span>}
-                      {grant.eligibility && <span className="muted"> · {grant.eligibility.minAgeDays}/{grant.eligibility.minApprovedPosts}</span>}
-                      <div className="actions">
-                        <button
-                          type="button"
-                          className="ghost"
-                          disabled={roleBusy || self || (grant.roleName === 'forum_owner' && !confirmExit)}
-                          onClick={() => revokeRole(grant)}
-                        >
-                          {t('admin.revokeRole')}
-                        </button>
-                      </div>
-                      {grant.roleName === 'admin' && <InlineAlert tone="info">{t('admin.lastAdminWarning')}</InlineAlert>}
-                      {grant.roleName === 'forum_owner' && (
-                        <InlineAlert tone="warning">
-                          {t('admin.forumOwnerRevokeWarning')}
-                          <label className="check">
-                            <input type="checkbox" checked={confirmExit} onChange={(event) => setConfirmExit(event.target.checked)} />
-                            {t('admin.confirmForumExit')}
-                          </label>
-                        </InlineAlert>
+                        as="select"
+                        label={t('admin.roleName')}
+                        value={roleForm.roleName}
+                        onChange={(event) => setRoleForm({ ...roleForm, roleName: event.target.value })}
+                      >
+                        {GRANTABLE_ROLES.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
+                      </Field>
+                      {FORUM_ROLES.includes(roleForm.roleName) && (
+                        <>
+                          <Field
+                            as="select"
+                            label={t('admin.forumCategory')}
+                            value={roleForm.scopeId}
+                            disabled={categorySections.categories.loading}
+                            onChange={(event) => setRoleForm({ ...roleForm, scopeId: event.target.value })}
+                          >
+                            <option value="">{t('forum.category')}</option>
+                            {categories.map((category) => <option key={category.id} value={category.id}>{category.categoryName}</option>)}
+                          </Field>
+                          {categorySections.categories.error && (
+                            <InlineAlert tone="error">
+                              {categorySections.categories.error}
+                              <button type="button" className="link-button" onClick={() => retryCategories('categories')}>{t('common.retry')}</button>
+                            </InlineAlert>
+                          )}
+                        </>
                       )}
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="muted">{t('admin.noGrants')}</p>}
-              {roleError && <InlineAlert tone={roleErrorTone}>{roleError}</InlineAlert>}
-              {roleMsg && <InlineAlert tone="success">{roleMsg}</InlineAlert>}
-              </section>
-            </>
-          )}
-        </PageState>
+                      {roleForm.roleName === 'post_moderator' && (
+                        <>
+                          <Field
+                            label={t('admin.minAgeDays')}
+                            type="number"
+                            min={DEFAULT_ELIGIBILITY.minAgeDays}
+                            value={roleForm.minAgeDays}
+                            onChange={(event) => setRoleForm({ ...roleForm, minAgeDays: event.target.value })}
+                            help={t('admin.eligibilityHelp')}
+                          />
+                          <Field
+                            label={t('admin.minApprovedPosts')}
+                            type="number"
+                            min={DEFAULT_ELIGIBILITY.minApprovedPosts}
+                            value={roleForm.minApprovedPosts}
+                            onChange={(event) => setRoleForm({ ...roleForm, minApprovedPosts: event.target.value })}
+                          />
+                        </>
+                      )}
+                    </div>
+                    <button disabled={roleBusy || self}>{roleBusy ? t('common.saving') : t('admin.grantRole')}</button>
+                  </form>
+                  {grants.length ? (
+                    <ul className="list">
+                      {grants.map((grant) => (
+                        <li key={grant.id}>
+                          <strong>{roleLabel(grant.roleName)}</strong>
+                          {grant.scopeType && <span className="muted"> · {grant.scopeType}: {grant.scopeId}</span>}
+                          {grant.eligibility && <span className="muted"> · {grant.eligibility.minAgeDays}/{grant.eligibility.minApprovedPosts}</span>}
+                          <div className="actions">
+                            <ConfirmButton
+                              message={grant.roleName === 'forum_owner' ? t('admin.forumOwnerRevokeWarning') : `${t('admin.revokeRole')}?`}
+                              onClick={() => revokeRole(grant)}
+                              disabled={roleBusy || self}
+                            >
+                              {t('admin.revokeRole')}
+                            </ConfirmButton>
+                          </div>
+                          {grant.roleName === 'admin' && <InlineAlert tone="info">{t('admin.lastAdminWarning')}</InlineAlert>}
+                          {grant.roleName === 'forum_owner' && (
+                            <InlineAlert tone="warning">{t('admin.forumOwnerRevokeWarning')}</InlineAlert>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="muted">{t('admin.noGrants')}</p>}
+                  {roleError && <InlineAlert tone={roleErrorTone}>{roleError}</InlineAlert>}
+                  {roleMsg && <InlineAlert tone="success">{roleMsg}</InlineAlert>}
+                </section>
+              </>
+            )}
+          </PageState>
         </div>
       )}
     </>

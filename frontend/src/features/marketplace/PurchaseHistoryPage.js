@@ -1,34 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { purchases } from '../../api/modules';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { formatDate, Money, PageHeader, ReceiptCard, StatusBadge } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
 
 export default function PurchaseHistoryPage() {
   const { t, i18n } = useTranslation();
   const [page, setPage] = useState(1);
-  const [rows, setRows] = useState([]);
-  const [meta, setMeta] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError('');
-    try {
-      const data = await purchases.mine(page > 1 ? { page } : {});
-      setRows(data.data || []);
-      setMeta(data.meta || null);
-    } catch (err) {
-      setRows([]); setMeta(null); setLoadError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [page]);
+  const loaders = useMemo(() => ({
+    list: (params, { signal }) => purchases.mine(params, { signal }),
+  }), []);
+  const params = useMemo(() => ({ list: page > 1 ? { page } : {} }), [page]);
+  const { sections, retry } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
-  useEffect(() => { load(); }, [load]);
+  const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
+  const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
 
   const statusLabel = (value) => {
     if (value === 'paid') return t('purchases.paid');
@@ -49,7 +39,7 @@ export default function PurchaseHistoryPage() {
         title={t('purchases.title')}
         description={t('checkout.ownershipNote')}
       />
-      <PageState loading={loading} error={loadError} empty={!rows.length} emptyText={t('purchases.empty')} onRetry={load}>
+      <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} emptyText={t('purchases.empty')} onRetry={() => retry('list')}>
         <>
           <div className="card-grid">
             {rows.map((row) => (

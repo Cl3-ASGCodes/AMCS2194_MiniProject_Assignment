@@ -106,7 +106,9 @@ Status comes from the handoff; "UX action" says what an agent should do.
 
 ## 3. Information architecture and navigation
 
-Target nav groups (role-filtered, defined in `Layout.js`):
+As-built nav groups (role-filtered, defined in `frontend/src/config/navigation.js` and rendered by `Layout.js`): Explore (Home, Tiers, Items, Active ads), Community (Feed, Posts, Forum, Forum threads), My space (Profile, Settings, verified-only account/creator links), Operations (Admin dashboard/ads/users, Moderation). Duplicate forum-management links were removed and verified-only links require `accountStatus === 'active'`.
+
+Original planned nav groups:
 
 | Group | Links | Visible to |
 |---|---|---|
@@ -196,7 +198,7 @@ Use the guide's page playbooks for structure; this adds the **plan reason** and 
 ### Safety and trust
 - Label sponsored content everywhere it appears.
 - Use neutral, non-blaming error copy (`errorCode(err)` mapping).
-- Keep destructive actions behind `ConfirmButton`.
+- Keep destructive actions behind confirmation: `ConfirmDialog` for forum flows, `ConfirmButton` for legacy/non-forum flows.
 - When M7 exists, report entry points go on `PostCard`, thread cards and profiles; until then, record the gap.
 
 ### Localization and multi-ethnic inclusion

@@ -83,7 +83,8 @@ Supporting primitives:
 
 - [Field.js](../frontend/src/components/Field.js): polymorphic `as` prop, generated id, `aria-describedby`, `aria-invalid`, field errors.
 - [PageState.js](../frontend/src/components/PageState.js): priority `loading → error → empty → children`, spinner, `InlineAlert`, retry button.
-- [ConfirmButton.js](../frontend/src/components/ConfirmButton.js): destructive action confirmation.
+- [ConfirmButton.js](../frontend/src/components/ConfirmButton.js): destructive action confirmation for legacy/non-forum flows.
+- [Modal.js](../frontend/src/components/Modal.js) and `ConfirmDialog`/`StatusDialog` in [ui.js](../frontend/src/components/ui.js): reusable accessible dialogs with focus trap, Escape/backdrop close, focus restore, and body scroll lock.
 - [Pagination.js](../frontend/src/components/Pagination.js): shared pagination controls.
 - [ProtectedRoute.js](../frontend/src/components/ProtectedRoute.js) and [RoleRoute.js](../frontend/src/components/RoleRoute.js): route guards.
 
@@ -92,7 +93,7 @@ Supporting primitives:
 [Layout.js](../frontend/src/components/Layout.js) owns the shell:
 
 - Skip link at line 73.
-- Role-filtered desktop nav groups at lines 23–69 and 76–85.
+- Four role-filtered nav groups defined in [navigation.js](../frontend/src/config/navigation.js): Explore, Community, My space, Operations. `/` and `/forum` use exact active matching; verified-only links stay hidden until `accountStatus === 'active'`.
 - `<details>` mobile menu at lines 86–102.
 - `DevRoleSwitcher` one-click role-login panel, `LanguageSwitcher`, `NotificationBell` at lines 103–117.
 - `VerifyBanner` and `TutorialBanner` at lines 119–120.
@@ -113,7 +114,7 @@ Supporting primitives:
 | `/u/:username` | [PublicProfilePage.js](../frontend/src/features/profile/PublicProfilePage.js) | Creator hero, stats, posts/tiers/items tabs. |
 | `/tiers` | [TierBrowsePage.js](../frontend/src/features/marketplace/TierBrowsePage.js) | Membership cards with access badge, currency select, subscribe action. |
 | `/items` | [ItemBrowsePage.js](../frontend/src/features/marketplace/ItemBrowsePage.js) | Marketplace shelves/cards with type/creator filters. |
-| `/forum` | [ForumCategoriesPage.js](../frontend/src/features/forum/ForumCategoriesPage.js) | Create/update forums, manage scoped moderators, leave/delete with owner-exit warnings. |
+| `/forum`, `/forum/threads`, `/forum/threads/:id` | [ForumCategoriesPage.js](../frontend/src/features/forum/ForumCategoriesPage.js), [ForumThreadsPage.js](../frontend/src/features/forum/ForumThreadsPage.js), [ForumThreadPage.js](../frontend/src/features/forum/ForumThreadPage.js) | Create/update forums and threads, manage scoped moderators, and run leave/delete/moderation/report actions through accessible dialogs with owner-exit warnings. |
 | `/moderation` | [ModerationPage.js](../frontend/src/features/moderation/ModerationPage.js) | Report queue plus post hide/remove/pin/lock controls; scoped to moderator roles. |
 | `/admin/users` | [AdminUsersPage.js](../frontend/src/features/admin/AdminUsersPage.js) | Account status plus global/scoped role grants; eligibility floors and destructive confirmations. |
 | `/admin/dashboard` | [AdminDashboardPage.js](../frontend/src/features/admin/AdminDashboardPage.js) | Admin-only ad/report/request KPI cards, ad performance table, report signal groups, request error log, date-range chips, and per-section retry/refresh. |
@@ -162,7 +163,7 @@ Rules:
 - Async safety: `let active = true`, cleanup sets `active = false`, then guard state updates.
 - Mutations: `busy`/`busyId`, `fieldErrors(err)` for field errors, `errorMessage(err)` for top-level errors, success `msg`.
 - Error codes: `errorCode(err)` maps `PAYMENT_FAILED`, `SELF_SUBSCRIPTION`, `SELF_TIP`, `CONFLICT`, and role/payment failures.
-- Destructive actions use `ConfirmButton` with the domain `*.confirmDelete` key.
+- Non-navigation forum actions use AJAX plus `Modal`/`ConfirmDialog`/`StatusDialog`; other legacy flows may still use `ConfirmButton` with the domain `*.confirmDelete` key.
 - Dev payment-failure toggles are gated by `process.env.NODE_ENV !== 'production'`.
 - `canAct = user?.accountStatus === 'active'` gates marketplace mutations.
 - API calls go through [api/modules.js](../frontend/src/api/modules.js); keep envelope unwrapping and `X-Dev-Bypass` behavior intact.
@@ -217,7 +218,7 @@ Decision rules:
 | Checkout | Verified-only route, mock failure toggle, receipt result. | Two-column order/payment layout, `ReceiptCard`, no raw table. |
 | Tips | Verified-only route, self-tip error, mock failure toggle. | Support card, preset amounts, `ReceiptCard`, no no-op `PageState`. |
 | Purchases | Auth-required history, pagination. | `ReceiptCard` cards with status, fee, and date detail. |
-| Forum | Category filters, thread CRUD, pagination. | Category chips, `thread-card` list, localized dates. |
+| Forum | Category filters, thread CRUD, scoped moderation, pagination. | Category chips, `thread-card` list, dialog-driven create/edit/delete/moderation/report, localized dates. |
 | Skins | Apply/reset ownership checks and pagination. | Preview grid with owned/current/applied states and purchase link. |
 | Admin ads/users | CRUD, validation, self-status protection. | Status badges, status chips, dense `admin-table`. |
 | Active ads | Public active-ad pagination. | Sponsored cards with localized date windows. |
@@ -231,7 +232,7 @@ Items marked fixed were covered by the prototype-inspired UX pass; remaining ite
 2. Fixed: `ItemCard` emits item type art classes/styles through [app.css](../frontend/src/styles/app.css).
 3. Mitigated: checkout supports query snapshot fallback; a direct by-id lookup is still absent.
 4. Partially addressed: `TierCard` supports `hideCurrency`; display-only pages still pass no-op callbacks.
-5. Partially addressed: shared primitives now have [ui.test.js](../frontend/src/components/ui.test.js); `Field`, `Layout`, and scoped page coverage remain thin/nonexistent.
+5. Partially addressed: shared primitives now have [ui.test.js](../frontend/src/components/ui.test.js); [Layout.test.js](../frontend/src/components/Layout.test.js), [Modal.test.js](../frontend/src/components/Modal.test.js), [ReportForm.test.js](../frontend/src/features/moderation/ReportForm.test.js), and the three forum page tests cover the new shell/dialog flows.
 6. Open: i18n has four full copies and shallow merge; there is no automated key-parity check.
 7. Open: Legacy pages still use raw `.err`/`.ok` text and older classes such as `.avatar.ph`; [ProfilePage.js:40](../frontend/src/features/profile/ProfilePage.js#L40) is one example.
 8. Open: `package.json` lists unused Tailwind/React Query/etc.; docs say the delivered pattern does not use them.
@@ -310,7 +311,9 @@ This pass ported the visual/UX patterns from `ACG Hub — UX Prototype.html` wit
 - Community: feed/post/forum/profile/home pages use card grids, chips, status tones, sponsor treatments, and localized dates.
 - Marketplace: tiers/items/checkout/tips/purchases show base MYR, platform fee, charge, currency, route, and status from backend charge data where available.
 - Skins/admin: preview grid and dense tables use shared card/status treatments; owned/current/applied states are derived from purchase history where possible.
-- Shared primitives: `Money`, `FeeBreakdown`, `Hero`, `ChipFilter`, `LimitedText`, and enhanced `ItemCard`/`TierCard`/`ReceiptCard`; receipts avoid duplicate status/amount rows.
+- Shared primitives: `Money`, `FeeBreakdown`, `Hero`, `ChipFilter`, `LimitedText`, `Modal`, `ConfirmDialog`, `StatusDialog`, and enhanced `ItemCard`/`TierCard`/`ReceiptCard`; receipts avoid duplicate status/amount rows.
+- Shell IA: nav links are grouped as Explore / Community / My space / Operations, with duplicate forum management links removed and verified-only links gated by active account status.
+- Forum actions: create/edit/delete/moderation/report flows run through accessible dialogs instead of inline swaps or `window.confirm`.
 - Overflow containment: `.truncate`, `.wrap-anywhere`, `.clamp-one`/`.clamp-two`/`.clamp-three`, and shrink-safe containers keep long names, badges, notifications, posts, ads, forum text, profiles, and table cells inside their layouts while preserving full text in the DOM and native titles.
 - Localization: new shell, role, fee, payment, and skin strings exist in `en`, `ms`, `zh`, and `ja`.
 - Tests: shared formatting, chip filter behavior, receipt breakdown, and overflow-containment coverage added in `ui.test.js`.

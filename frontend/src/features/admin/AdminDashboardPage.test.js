@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import AdminDashboardPage from './AdminDashboardPage';
+import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key) => key, i18n: { language: 'en' } }),
@@ -18,6 +19,7 @@ import { admin } from '../../api/modules';
 describe('AdminDashboardPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    clearAsyncSectionCache();
     admin.dashboardOverview.mockResolvedValue({
       data: {
         range: { from: '2026-11-14T00:00:00.000Z', to: '2026-11-21T00:00:00.000Z' },
@@ -55,5 +57,16 @@ describe('AdminDashboardPage', () => {
 
     await waitFor(() => expect(admin.dashboardOverview).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(admin.dashboardErrors).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows a failed section once in the top alert list with a retry action', async () => {
+    admin.dashboardAds.mockRejectedValue(new Error('Ads failed'));
+    render(<AdminDashboardPage />);
+
+    const alerts = await screen.findAllByText(/Ads failed/);
+    expect(alerts).toHaveLength(1);
+    await screen.findByText('Failure');
+    expect(admin.dashboardAds).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'common.retry' })).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
@@ -8,6 +8,7 @@ import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { ChipFilter, ItemCard, PageHeader } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
 
 export default function ItemBrowsePage() {
   const { t } = useTranslation();
@@ -15,33 +16,22 @@ export default function ItemBrowsePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [creatorId, setCreatorId] = useState(searchParams.get('creatorId') || '');
   const [page, setPage] = useState(1);
-  const [rows, setRows] = useState([]);
-  const [meta, setMeta] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const itemType = searchParams.get('type') || '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError('');
-    const params = {
+  const loaders = useMemo(() => ({
+    list: (params, { signal }) => items.list(params, { signal }),
+  }), []);
+  const params = useMemo(() => ({
+    list: {
       ...(creatorId ? { creator_id: creatorId } : {}),
       ...(itemType ? { item_type: itemType } : {}),
       ...(page > 1 ? { page } : {}),
-    };
-    try {
-      const data = await items.list(params);
-      setRows(data.data || []);
-      setMeta(data.meta || null);
-    } catch (err) {
-      setRows([]); setMeta(null); setLoadError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [creatorId, itemType, page]);
+    },
+  }), [creatorId, itemType, page]);
+  const { sections, retry } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
-  useEffect(() => { load(); }, [load]);
-
+  const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
+  const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
   const canBuy = Boolean(user) && user.accountStatus === 'active';
 
   const typeLabel = (value) => {
@@ -100,7 +90,7 @@ export default function ItemBrowsePage() {
         </div>
         <ChipFilter options={typeOptions} value={itemType} onChange={changeType} label={t('items.filterType')} />
       </section>
-      <PageState loading={loading} error={loadError} empty={!rows.length} onRetry={load}>
+      <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
         <>
           <div className="item-grid">
             {rows.map((item) => (
@@ -114,7 +104,7 @@ export default function ItemBrowsePage() {
                 buyTo={buyTo(item)}
                 canBuy={canBuy}
                 typeLabel={typeLabel(item.itemType)}
-                 freeLabel={t('items.free')}
+                freeLabel={t('items.free')}
                 artIcon={typeLabel(item.itemType).charAt(0).toUpperCase()}
               />
             ))}

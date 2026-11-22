@@ -27,5 +27,5 @@ export default function PageState({ loading, error, empty, onRetry, emptyText, c
       </div>
     );
   }
-  return children;
+  return typeof children === 'function' ? children() : children;
 }

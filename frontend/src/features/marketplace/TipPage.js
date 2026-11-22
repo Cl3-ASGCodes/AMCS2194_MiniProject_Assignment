@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { tips } from '../../api/modules';
@@ -13,13 +14,19 @@ const emptyForm = { creatorId: '', amount: '', currency: 'MYR', country: '', mes
 export default function TipPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const canAct = user?.accountStatus === 'active';
-  const [form, setForm] = useState({ ...emptyForm });
+  const [form, setForm] = useState(() => ({ ...emptyForm, creatorId: searchParams.get('creatorId') || '' }));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    const creatorId = searchParams.get('creatorId');
+    if (creatorId) setForm((prev) => ({ ...prev, creatorId }));
+  }, [searchParams]);
 
   const send = async (e) => {
     e.preventDefault();

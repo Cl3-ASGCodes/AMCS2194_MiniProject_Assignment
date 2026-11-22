@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api from '../api/client';
+import { users } from '../api/modules';
 import { useAuth } from '../auth/AuthContext';
 import { InlineAlert } from './ui';
 
@@ -14,7 +14,7 @@ export default function TutorialBanner() {
     setBusy(true);
     setError('');
     try {
-      setUser((await api.patch('/users/me/settings', { tutorialDismissed: true })).data.data);
+      setUser((await users.updateSettings({ tutorialDismissed: true })).data);
     } catch {
       setError(t('common.error'));
     } finally {

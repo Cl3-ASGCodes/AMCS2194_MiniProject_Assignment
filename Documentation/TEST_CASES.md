@@ -462,6 +462,11 @@ Dev note: mint test tokens with `POST /api/v1/dev/token`; `X-Dev-Bypass: 1` is d
 | UI-19 | P2 | U | Browsers: latest Chrome, Firefox, Edge, Safari | Pass |
 | UI-20 | P2 | U | Skin picker shows owned vs purchasable; applying updates profile preview | Pass |
 | UI-21 | P3 | U | Unsaved-changes warning on forms | Pass |
+| UI-22 | P1 | U | Header nav renders four groups: Explore, Community, My space, Operations; no duplicate forum-management link | Pass |
+| UI-23 | P1 | U | Verified-only nav links are hidden until `accountStatus === 'active'`; `/` and `/forum` use exact active matching | Pass |
+| UI-24 | P1 | U | Forum dialogs are labelled, trap focus, close on Escape/backdrop, restore focus, and lock body scroll | Pass |
+| UI-25 | P1 | U | Forum create/edit/delete/moderation actions call the API only after dialog confirmation and show status feedback | Pass |
+| UI-26 | P2 | U | Forum report action uses the modal `ReportForm` variant and shows a success status dialog | Pass |
 
 ## 16. Non-functional (`NFR`)
 
@@ -490,7 +495,7 @@ Suggested tooling: Jest + Supertest for API tests, a seeded test database, Playw
 
 ## 18. Results matrix
 
-Latest executed counts: 2026-11-21. Evidence and scope notes are in `POST_TEST_REPORT.md` section 5.
+Latest executed counts: 2026-11-22. Evidence and scope notes are in `POST_TEST_REPORT.md` section 5.
 
 | Area | Total | Pass | Fail | Blocked / Not run | Notes |
 |---|---:|---:|---:|---:|---|
@@ -510,9 +515,9 @@ Latest executed counts: 2026-11-21. Evidence and scope notes are in `POST_TEST_R
 | NOT | 5 | 3 | 0 | 2 | |
 | MOCK + INT + DB | 21 | 2 | 0 | 19 | |
 | SEC | 14 | 4 | 0 | 10 | |
-| UI | 21 | 6 | 0 | 15 | |
+| UI | 26 | 11 | 0 | 15 | Nav grouping, verified gating, accessible dialogs, forum AJAX actions, and modal reports. |
 | NFR | 6 | 0 | 0 | 6 | |
-| **Total** | **329** | **116** | **0** | **213** | 35.3% of listed cases had passing automated intent coverage. |
+| **Total** | **334** | **121** | **0** | **213** | 36.2% of listed cases had passing automated intent coverage. |
 
 ## 18a. Admin dashboard metrics (`DASH`)
 

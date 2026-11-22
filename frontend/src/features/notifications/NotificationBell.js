@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { useTranslation } from 'react-i18next';
-import api, { getAccessToken } from '../../api/client';
+import { errorMessage, getAccessToken } from '../../api/client';
+import { notifications } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import { InlineAlert } from '../../components/ui';
+
+const keyFor = (item) => (item?.id != null ? String(item.id) : JSON.stringify(item));
 
 export default function NotificationBell() {
   const { user } = useAuth();
@@ -10,41 +14,80 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const seen = useRef(new Set());
   const userId = user?.id;
 
   const loadCount = useCallback(async () => {
-    try { setUnread((await api.get('/notifications/unread-count')).data.data.count); } catch (_) { /* ignore */ }
+    try {
+      const result = await notifications.unreadCount();
+      setUnread(result?.data?.count ?? 0);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
   }, []);
 
   useEffect(() => {
     if (!userId) return undefined;
     loadCount();
-    // auth is a function so every reconnect uses the CURRENT access token, not the one from first load
     const socket = io({ auth: (cb) => cb({ token: getAccessToken() }) });
-    socket.on('notification', (n) => { setItems((cur) => [n, ...cur]); setUnread((c) => c + 1); });
+    socket.on('notification', (n) => {
+      const key = keyFor(n);
+      if (!n || seen.current.has(key)) return;
+      seen.current.add(key);
+      setItems((cur) => [n, ...cur]);
+      if (!n.readAt) setUnread((c) => c + 1);
+    });
     return () => socket.disconnect();
   }, [userId, loadCount]);
+
+  const loadItems = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const result = await notifications.list({ limit: 10 });
+      const rows = Array.isArray(result?.data) ? result.data : [];
+      rows.forEach((n) => seen.current.add(keyFor(n)));
+      setItems(rows);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally { setLoading(false); }
+  };
 
   const toggle = async () => {
     const next = !open;
     setOpen(next);
-    if (next) setItems((await api.get('/notifications?limit=10')).data.data);
+    if (next) await loadItems();
   };
+
   const markRead = async () => {
-    await api.post('/notifications/read', {});
-    setUnread(0);
-    setItems((cur) => cur.map((n) => ({ ...n, readAt: n.readAt || new Date().toISOString() })));
+    setBusy(true);
+    setError('');
+    try {
+      await notifications.markRead({});
+      setUnread(0);
+      setItems((cur) => cur.map((n) => ({ ...n, readAt: n.readAt || new Date().toISOString() })));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally { setBusy(false); }
   };
 
   return (
     <div className="bell">
-      <button className="ghost" aria-label={t('notifications.title')} onClick={toggle}>🔔{unread > 0 && <b className="dot">{unread}</b>}</button>
+      <button className="ghost" aria-label={t('notifications.title')} disabled={busy} onClick={toggle}>🔔{unread > 0 && <b className="dot">{unread}</b>}</button>
       {open && (
         <div className="menu">
-          <div className="row"><strong>{t('notifications.title')}</strong><button className="link" onClick={markRead}>{t('notifications.markRead')}</button></div>
-          {items.length === 0 && <p className="muted">{t('notifications.empty')}</p>}
+          <div className="row">
+            <strong>{t('notifications.title')}</strong>
+            <button className="link" disabled={busy || loading} onClick={markRead}>{busy ? t('common.busy') : t('notifications.markRead')}</button>
+          </div>
+          {error && <InlineAlert tone="error">{error}</InlineAlert>}
+          {loading && <p className="muted" role="status">{t('common.loading')}</p>}
+          {!loading && !error && items.length === 0 && <p className="muted">{t('notifications.empty')}</p>}
           {items.map((n) => (
-            <div key={n.id} className={n.readAt ? 'item' : 'item unread'}>
+            <div key={keyFor(n)} className={n.readAt ? 'item' : 'item unread'}>
               <small>{n.type}</small>
               <div className="clamp-two wrap-anywhere" title={typeof n.payload?.text === 'string' ? n.payload.text : undefined}>{n.payload?.text || ''}</div>
             </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { tiers } from '../../api/modules';
@@ -8,6 +8,7 @@ import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { InlineAlert, Money, PageHeader, StatusBadge } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
 
 const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 const emptyForm = { tierName: '', price: '', benefits: '', billingCycle: 'monthly', currency: 'MYR' };
@@ -18,10 +19,6 @@ export default function CreatorTierManagePage() {
   const userId = user?.id;
   const canAct = user?.accountStatus === 'active';
   const [page, setPage] = useState(1);
-  const [rows, setRows] = useState([]);
-  const [meta, setMeta] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const [form, setForm] = useState({ ...emptyForm });
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -30,26 +27,19 @@ export default function CreatorTierManagePage() {
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
 
-  const load = useCallback(async () => {
-    if (!userId) {
-      setRows([]); setMeta(null); setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setLoadError('');
-    const params = { creator_id: userId, ...(page > 1 ? { page } : {}) };
-    try {
-      const data = await tiers.list(params);
-      setRows(data.data || []);
-      setMeta(data.meta || null);
-    } catch (err) {
-      setRows([]); setMeta(null); setLoadError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [userId, page]);
+  const loaders = useMemo(() => ({
+    list: async (params, { signal }) => {
+      if (!params?.userId) return { data: [], meta: null };
+      return tiers.list(params.query, { signal });
+    },
+  }), []);
+  const params = useMemo(() => ({
+    list: { userId, query: { creator_id: userId, ...(page > 1 ? { page } : {}) } },
+  }), [userId, page]);
+  const { sections, retry, loadAll } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
-  useEffect(() => { load(); }, [load]);
+  const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
+  const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
 
   const clearMessages = () => { setMsg(''); setError(''); setErrors({}); };
 
@@ -94,7 +84,7 @@ export default function CreatorTierManagePage() {
       }
       setEditingId(null);
       setForm({ ...emptyForm });
-      load();
+      loadAll(true);
     } catch (err) {
       setErrors(fieldErrors(err));
       setError(errorMessage(err));
@@ -109,7 +99,7 @@ export default function CreatorTierManagePage() {
     try {
       await tiers.remove(id);
       setMsg(t('tiers.deleted'));
-      load();
+      loadAll(true);
     } catch (err) {
       setErrors(fieldErrors(err));
       setError(errorCode(err) === 'CONFLICT' ? t('tiers.cannotDelete') : errorMessage(err));
@@ -146,7 +136,7 @@ export default function CreatorTierManagePage() {
       )}
 
       <section className="card">
-        <PageState loading={loading} error={loadError} empty={!rows.length} onRetry={load}>
+        <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
           <div className="table-wrap">
             <table>
               <thead>

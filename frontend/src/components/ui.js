@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Field from './Field';
+import Modal from './Modal';
+
+export { Modal };
 
 export const formatMoney = (value, currency = 'MYR', language = 'en') => {
   const amount = Number(value);
@@ -21,6 +24,32 @@ export const formatDate = (value, language = 'en') => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
   return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+};
+
+export const formatNumber = (value, language = 'en', options = {}) => {
+  const numeric = Number(value ?? 0);
+  const safe = Number.isFinite(numeric) ? numeric : 0;
+  try {
+    return new Intl.NumberFormat(language, options).format(safe);
+  } catch {
+    return String(safe);
+  }
+};
+
+export const formatPercent = (value, digits = 2) => {
+  const numeric = Number(value ?? 0);
+  const safe = Number.isFinite(numeric) ? numeric : 0;
+  return `${safe.toFixed(digits)}%`;
+};
+
+export const translatedLabel = (t, path, fallback) => {
+  if (typeof t !== 'function') return fallback;
+  try {
+    const translated = t(path);
+    return translated === path ? fallback : translated;
+  } catch {
+    return fallback;
+  }
 };
 
 export function LimitedText({ as: Tag = 'span', children, className = '', title, ...props }) {
@@ -62,6 +91,71 @@ export function PageHeader({ eyebrow, title, description, actions }) {
       </div>
       {actions && <div className="actions">{actions}</div>}
     </header>
+  );
+}
+
+export function KpiCard({ label, value, hint, tone = 'neutral', className = '' }) {
+  return (
+    <article className={`kpi-card ${className}`.trim()}>
+      <p className="eyebrow wrap-anywhere">{label}</p>
+      <strong className="kpi-value wrap-anywhere">{value}</strong>
+      {hint && <span className="kpi-hint"><StatusBadge tone={tone}>{hint}</StatusBadge></span>}
+    </article>
+  );
+}
+
+export function MiniBar({ value, max = 100, label, ariaLabel, className = '' }) {
+  const numeric = Number(value ?? 0);
+  const bounded = Number.isFinite(numeric) ? Math.max(0, Math.min(max, numeric)) : 0;
+  const width = max > 0 ? (bounded / max) * 100 : 0;
+  return (
+    <span className={`ctr-cell ${className}`.trim()} role={ariaLabel ? 'img' : undefined} aria-label={ariaLabel}>
+      <span className="mini-bar" aria-hidden="true"><span style={{ width: `${width}%` }} /></span>
+      <span>{label ?? value}</span>
+    </span>
+  );
+}
+
+export function DataTable({ columns = [], rows = [], rowKey, ariaLabel, className = '' }) {
+  const keyFor = (row, index) => {
+    if (typeof rowKey === 'function') return rowKey(row, index);
+    if (rowKey && row?.[rowKey] !== undefined) return row[rowKey];
+    return row?.id ?? index;
+  };
+  return (
+    <div className={`table-wrap data-table-wrap ${className}`.trim()}>
+      <table className="data-table" aria-label={ariaLabel}>
+        <thead>
+          <tr>{columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={keyFor(row, index)}>
+              {columns.map((column) => (
+                <td key={column.key} className={column.className || undefined}>
+                  {typeof column.render === 'function' ? column.render(row, index) : row?.[column.key]}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function SectionPanel({ title, description, actions, children, className = '' }) {
+  return (
+    <section className={`card section-panel ${className}`.trim()}>
+      <div className="shelf-head">
+        <div>
+          {title && <LimitedText as="h2">{title}</LimitedText>}
+          {description && <p className="muted wrap-anywhere">{description}</p>}
+        </div>
+        {actions && <div className="actions">{actions}</div>}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -135,6 +229,45 @@ export function Tabs({ tabs, value, onChange, label }) {
 export function InlineAlert({ tone = 'info', children }) {
   const resolved = ['info', 'success', 'warning', 'error'].includes(tone) ? tone : 'info';
   return <div className={`alert ${resolved} wrap-anywhere`} role={resolved === 'error' ? 'alert' : 'status'}>{children}</div>;
+}
+
+export function ConfirmDialog({ open, onClose, onConfirm, title, message, confirmLabel, cancelLabel, tone = 'warning', busy = false }) {
+  const { t } = useTranslation();
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      closeLabel={t('common.close')}
+      size="narrow"
+      tone={tone}
+      footer={(
+        <>
+          <button type="button" className="ghost" onClick={onClose} disabled={busy}>{cancelLabel || t('common.cancel')}</button>
+          <button type="button" className={tone === 'error' ? 'danger-btn' : 'btn'} onClick={onConfirm} disabled={busy}>{confirmLabel || t('common.confirm')}</button>
+        </>
+      )}
+    >
+      <p className="wrap-anywhere">{message}</p>
+    </Modal>
+  );
+}
+
+export function StatusDialog({ open, onClose, title, message, tone = 'info' }) {
+  const { t } = useTranslation();
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      closeLabel={t('common.close')}
+      size="narrow"
+      tone={tone}
+      footer={<button type="button" className="btn" onClick={onClose}>{t('common.close')}</button>}
+    >
+      <InlineAlert tone={tone}>{message}</InlineAlert>
+    </Modal>
+  );
 }
 
 export function StatusBadge({ tone = 'neutral', children }) {

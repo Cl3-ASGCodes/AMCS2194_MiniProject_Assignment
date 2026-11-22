@@ -22,18 +22,22 @@ jest.mock('../moderation/ReportForm', () => ({ targetType, targetId }) => (
 
 import { posts } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
 describe('PostListPage', () => {
   const row = { id: 5, authorId: 99, postContent: 'foreign post', moderationStatus: 'visible' };
 
   beforeEach(() => {
     jest.clearAllMocks();
+    clearAsyncSectionCache();
     posts.list.mockResolvedValue({
       data: [row],
       meta: { page: 1, limit: 20, total: 1, hasMore: false },
     });
     posts.update.mockResolvedValue({ data: { ...row, postContent: 'edited body' } });
   });
+
+  afterEach(() => clearAsyncSectionCache());
 
   const renderPage = () => render(
     <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -71,5 +75,23 @@ describe('PostListPage', () => {
 
     expect(screen.queryByRole('button', { name: 'posts.edit' })).toBeNull();
     expect(screen.getByRole('button', { name: 'report:feed_post:5' })).toBeTruthy();
+  });
+
+  it('shows a load error with retry and an empty state', async () => {
+    useAuth.mockReturnValue({ user: { id: 1, roles: ['user'], role: 'user', accountStatus: 'active' } });
+    posts.list.mockRejectedValueOnce(new Error('list failed'));
+    const errorView = renderPage();
+    expect(await screen.findByText('list failed')).toBeTruthy();
+
+    posts.list.mockResolvedValueOnce({ data: [], meta: { page: 1, limit: 20, total: 0, hasMore: false } });
+    fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
+    expect(await screen.findByText('posts.empty')).toBeTruthy();
+    errorView.unmount();
+
+    clearAsyncSectionCache();
+    posts.list.mockResolvedValue({ data: [], meta: { page: 1, limit: 20, total: 0, hasMore: false } });
+    const emptyView = renderPage();
+    expect(await screen.findByText('posts.empty')).toBeTruthy();
+    emptyView.unmount();
   });
 });

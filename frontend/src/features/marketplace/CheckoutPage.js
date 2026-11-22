@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
@@ -7,6 +7,8 @@ import { useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import { InlineAlert, LimitedText, Money, PageHeader, ReceiptCard, StatusBadge } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
+import useDebouncedValue from '../../hooks/useDebouncedValue';
 
 const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 
@@ -26,58 +28,49 @@ export default function CheckoutPage() {
     itemType: snapType,
     creatorId: snapCreator,
   } : null), [snapName, snapPrice, snapType, snapCreator]);
-  const [item, setItem] = useState(snapshotItem);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [retry, setRetry] = useState(0);
   const [form, setForm] = useState({ currency: 'MYR', country: '', failPayment: false });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState(null);
-  const [preview, setPreview] = useState(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
+  const debouncedCurrency = useDebouncedValue(form.currency, 200);
+  const debouncedCountry = useDebouncedValue(form.country, 200);
 
-  const fetchItem = useCallback(async () => {
-    const data = await items.list({ limit: 100 });
-    return (data.data || []).find((row) => String(row.id) === String(id)) || snapshotItem;
-  }, [id, snapshotItem]);
+  const loaders = useMemo(() => ({
+    item: async (p, { signal }) => {
+      const data = await items.list({ limit: 100 }, { signal });
+      const rows = Array.isArray(data?.data) ? data.data : (data?.data?.data || []);
+      const found = rows.find((row) => String(row.id) === String(p.id)) || p.snapshotItem || null;
+      return { data: found };
+    },
+    quote: async (p, { signal }) => {
+      const amount = Number(p?.amount);
+      if (!Number.isFinite(amount) || amount <= 0) return { data: null };
+      const country = typeof p.country === 'string' && p.country.length === 2 ? p.country.toUpperCase() : undefined;
+      return purchases.quote({ amount, currency: p.currency, ...(country ? { country } : {}) }, { signal });
+    },
+  }), []);
+
+  const { sections, retry } = useAsyncSections(loaders, {
+    item: { id, snapshotItem },
+    quote: { amount: null, currency: debouncedCurrency, country: debouncedCountry },
+  }, { formatError: errorMessage });
+
+  const item = sections.item.data || snapshotItem;
+  const quoteParams = useMemo(() => ({
+    amount: item?.price,
+    currency: debouncedCurrency,
+    country: debouncedCountry,
+  }), [item?.price, debouncedCurrency, debouncedCountry]);
+
+  const quoteLoaders = useMemo(() => ({ quote: loaders.quote }), [loaders]);
+  const { sections: quoteSections, retry: retryQuote } = useAsyncSections(quoteLoaders, { quote: quoteParams }, { formatError: errorMessage });
+  const preview = quoteSections.quote.data?.data !== undefined ? quoteSections.quote.data.data : quoteSections.quote.data;
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setLoadError('');
-    if (snapshotItem) setItem(snapshotItem);
-    fetchItem()
-      .then((found) => { if (active) setItem(found || snapshotItem); })
-      .catch((err) => {
-        if (active) {
-          setItem(snapshotItem);
-          if (!snapshotItem) setLoadError(errorMessage(err));
-        }
-      })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [fetchItem, retry, snapshotItem]);
-
-  useEffect(() => {
-    let active = true;
-    const amount = Number(item?.price);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setPreview(null);
-      return undefined;
-    }
-    setPreviewLoading(true);
-    const country = form.country.length === 2 ? form.country.toUpperCase() : undefined;
-    const timer = setTimeout(() => {
-      purchases.quote({ amount, currency: form.currency, ...(country ? { country } : {}) })
-        .then((data) => { if (active) setPreview(data?.data || data); })
-        .catch(() => { if (active) setPreview(null); })
-        .finally(() => { if (active) setPreviewLoading(false); });
-    }, 200);
-    return () => { active = false; clearTimeout(timer); };
-  }, [item?.price, form.currency, form.country]);
+    setMsg(''); setError(''); setErrors({}); setResult(null);
+  }, [id]);
 
   const pay = async (e) => {
     e.preventDefault();
@@ -127,75 +120,96 @@ export default function CheckoutPage() {
     return value;
   };
 
+  const itemError = sections.item.error;
+  const showItemState = sections.item.loading || (!item && (itemError || !sections.item.loading));
+
   return (
-    <PageState
-      loading={loading}
-      error={loadError}
-      empty={!item}
-      emptyText={t('common.empty')}
-      onRetry={() => setRetry((value) => value + 1)}
-    >
+    <>
       <PageHeader
         eyebrow={t('ux.discover')}
         title={t('checkout.title')}
         actions={<Link className="btn ghost" to="/items">{t('checkout.backToItems')}</Link>}
       />
-      <div className="checkout-layout">
-        <section className="card">
-          <p className="eyebrow">{t('ux.orderSummary')}</p>
-          <h2><LimitedText>{item?.itemName}</LimitedText></h2>
-          <p className="muted clamp-two wrap-anywhere" title={typeof item?.description === 'string' ? item.description : undefined}>{item?.description}</p>
-          <div className="stat-row">
-            <span><strong>{t('items.itemType')}</strong> <span className="wrap-anywhere">{typeLabel(item?.itemType)}</span></span>
-            <span><strong>{t('common.amount')}</strong> <Money value={item?.price} currency="MYR" /></span>
-            <span><strong>{t('ux.fromCreator')}</strong> <span className="wrap-anywhere">{item?.creatorId}</span></span>
-          </div>
-          {previewLoading && <p className="muted">{t('checkout.previewLoading')}</p>}
-          {preview && (
-            <p className="fee-note">
-              <strong>{t('checkout.previewLabel')}</strong> <Money value={preview.amountCharged} currency={preview.currency} />
-              {' · '}{t('checkout.previewFee')} <Money value={preview.platformFeeMYR} currency="MYR" />
-            </p>
-          )}
-          <p className="fee-note"><strong>{t('ux.creatorFeeTitle')}</strong> {t('ux.creatorFeeText')}</p>
-          <p className="muted">{t('checkout.ownershipNote')}</p>
-          <StatusBadge tone="info">{typeLabel(item?.itemType)}</StatusBadge>
-        </section>
-        <form className="card" onSubmit={pay}>
-          <p className="eyebrow">{t('ux.paymentDetails')}</p>
-          <h2>{t('checkout.pay')}</h2>
-          <Field as="select" label={t('checkout.currency')} value={form.currency} required onChange={(e) => setForm({ ...form, currency: e.target.value })} error={errors.currency}>
-            {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
-          </Field>
-          <Field label={t('checkout.country')} value={form.country} maxLength={2} onChange={(e) => setForm({ ...form, country: e.target.value.toUpperCase() })} error={errors.country} />
-          {process.env.NODE_ENV !== 'production' && (
-            <>
-              <label className="check">
-                <input type="checkbox" checked={form.failPayment} onChange={(e) => setForm({ ...form, failPayment: e.target.checked })} /> {t('checkout.forceFail')}
-              </label>
-              <p className="muted">{t('checkout.forceFailHelp')}</p>
-            </>
-          )}
-          {!canAct && <InlineAlert tone="warning">{t('unauthorized.text')}</InlineAlert>}
-          {error && <InlineAlert tone="error">{error}</InlineAlert>}
-          {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-          {errors.itemId && <InlineAlert tone="error">{errors.itemId}</InlineAlert>}
-          {canAct && <button type="submit" className="block" disabled={busy}>{busy ? t('common.saving') : t('checkout.pay')}</button>}
-        </form>
-      </div>
-      {result && (
-        <ReceiptCard
-          title={result.status === 'paid' ? t('checkout.success') : t('checkout.failed')}
-          tone={result.status === 'paid' ? 'success' : 'error'}
-          status={statusLabel(result.status)}
-          charge={result.charge}
-          rows={[
-            { label: t('checkout.ref'), value: <span className="wrap-anywhere">{result.ref || t('common.empty')}</span> },
-            { label: t('ux.selectedCurrency'), value: result.currency },
-            ...(result.charge ? [] : [{ label: t('checkout.amountCharged'), value: <Money value={result.amount} currency={result.currency} /> }]),
-          ]}
-        />
-      )}
-    </PageState>
+      <PageState
+        loading={sections.item.loading && !item}
+        error={!item ? itemError : ''}
+        empty={!item && !sections.item.loading && !itemError}
+        emptyText={t('common.empty')}
+        onRetry={() => retry('item')}
+      >
+        {item ? (
+          <>
+            {itemError && (
+              <InlineAlert tone="error">
+                {itemError}{' '}
+                <button type="button" className="link-button" onClick={() => retry('item')}>{t('common.retry')}</button>
+              </InlineAlert>
+            )}
+            <div className="checkout-layout">
+              <section className="card">
+                <p className="eyebrow">{t('ux.orderSummary')}</p>
+                <h2><LimitedText>{item?.itemName}</LimitedText></h2>
+                <p className="muted clamp-two wrap-anywhere" title={typeof item?.description === 'string' ? item.description : undefined}>{item?.description}</p>
+                <div className="stat-row">
+                  <span><strong>{t('items.itemType')}</strong> <span className="wrap-anywhere">{typeLabel(item?.itemType)}</span></span>
+                  <span><strong>{t('common.amount')}</strong> <Money value={item?.price} currency="MYR" /></span>
+                  <span><strong>{t('ux.fromCreator')}</strong> <span className="wrap-anywhere">{item?.creatorId}</span></span>
+                </div>
+                {quoteSections.quote.loading && <p className="muted">{t('checkout.previewLoading')}</p>}
+                {!quoteSections.quote.loading && quoteSections.quote.error && (
+                  <InlineAlert tone="error">
+                    {quoteSections.quote.error}{' '}
+                    <button type="button" className="link-button" onClick={() => retryQuote('quote')}>{t('common.retry')}</button>
+                  </InlineAlert>
+                )}
+                {preview && !quoteSections.quote.loading && !quoteSections.quote.error && (
+                  <p className="fee-note">
+                    <strong>{t('checkout.previewLabel')}</strong> <Money value={preview.amountCharged} currency={preview.currency} />
+                    {' · '}{t('checkout.previewFee')} <Money value={preview.platformFeeMYR} currency="MYR" />
+                  </p>
+                )}
+                <p className="fee-note"><strong>{t('ux.creatorFeeTitle')}</strong> {t('ux.creatorFeeText')}</p>
+                <p className="muted">{t('checkout.ownershipNote')}</p>
+                <StatusBadge tone="info">{typeLabel(item?.itemType)}</StatusBadge>
+              </section>
+              <form className="card" onSubmit={pay}>
+                <p className="eyebrow">{t('ux.paymentDetails')}</p>
+                <h2>{t('checkout.pay')}</h2>
+                <Field as="select" label={t('checkout.currency')} value={form.currency} required onChange={(e) => setForm({ ...form, currency: e.target.value })} error={errors.currency}>
+                  {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
+                </Field>
+                <Field label={t('checkout.country')} value={form.country} maxLength={2} onChange={(e) => setForm({ ...form, country: e.target.value.toUpperCase() })} error={errors.country} />
+                {process.env.NODE_ENV !== 'production' && (
+                  <>
+                    <label className="check">
+                      <input type="checkbox" checked={form.failPayment} onChange={(e) => setForm({ ...form, failPayment: e.target.checked })} /> {t('checkout.forceFail')}
+                    </label>
+                    <p className="muted">{t('checkout.forceFailHelp')}</p>
+                  </>
+                )}
+                {!canAct && <InlineAlert tone="warning">{t('unauthorized.text')}</InlineAlert>}
+                {error && <InlineAlert tone="error">{error}</InlineAlert>}
+                {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+                {errors.itemId && <InlineAlert tone="error">{errors.itemId}</InlineAlert>}
+                {canAct && <button type="submit" className="block" disabled={busy}>{busy ? t('common.saving') : t('checkout.pay')}</button>}
+              </form>
+            </div>
+            {result && (
+              <ReceiptCard
+                title={result.status === 'paid' ? t('checkout.success') : t('checkout.failed')}
+                tone={result.status === 'paid' ? 'success' : 'error'}
+                status={statusLabel(result.status)}
+                charge={result.charge}
+                rows={[
+                  { label: t('checkout.ref'), value: <span className="wrap-anywhere">{result.ref || t('common.empty')}</span> },
+                  { label: t('ux.selectedCurrency'), value: result.currency },
+                  ...(result.charge ? [] : [{ label: t('checkout.amountCharged'), value: <Money value={result.amount} currency={result.currency} /> }]),
+                ]}
+              />
+            )}
+          </>
+        ) : null}
+      </PageState>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
@@ -8,6 +8,7 @@ import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { InlineAlert, PageHeader, ReceiptCard, TierCard } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
 
 const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 
@@ -17,11 +18,6 @@ export default function TierBrowsePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [creatorId, setCreatorId] = useState(searchParams.get('creatorId') || '');
   const [page, setPage] = useState(1);
-  const [rows, setRows] = useState([]);
-  const [meta, setMeta] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [access, setAccess] = useState({});
   const [currency, setCurrency] = useState('MYR');
   const [failPayment, setFailPayment] = useState(false);
   const [busyId, setBusyId] = useState(null);
@@ -30,45 +26,44 @@ export default function TierBrowsePage() {
   const [errors, setErrors] = useState({});
   const [receipt, setReceipt] = useState(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError('');
-    const params = { ...(creatorId ? { creator_id: creatorId } : {}), ...(page > 1 ? { page } : {}) };
-    try {
-      const data = await tiers.list(params);
-      setRows(data.data || []);
-      setMeta(data.meta || null);
-    } catch (err) {
-      setRows([]);
-      setMeta(null);
-      setLoadError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [creatorId, page]);
-
-  useEffect(() => { load(); }, [load]);
-
   const userId = user?.id;
   const isAuthed = Boolean(user);
   const canAct = user?.accountStatus === 'active';
 
-  useEffect(() => {
-    if (!isAuthed) {
-      setAccess({});
-      return undefined;
-    }
-    let active = true;
-    Promise.all(rows.map(async (row) => {
-      try {
-        const data = await tiers.access(row.id);
-        return [row.id, Boolean(data.data?.hasAccess)];
-      } catch (_) {
-        return [row.id, false];
-      }
-    })).then((entries) => { if (active) setAccess(Object.fromEntries(entries)); });
-    return () => { active = false; };
-  }, [rows, isAuthed, userId]);
+  const listLoaders = useMemo(() => ({
+    list: (params, { signal }) => tiers.list(params, { signal }),
+  }), []);
+  const listParams = useMemo(() => ({
+    list: { ...(creatorId ? { creator_id: creatorId } : {}), ...(page > 1 ? { page } : {}) },
+  }), [creatorId, page]);
+  const { sections: listSections, retry: retryList, loadAll: loadListAll } = useAsyncSections(listLoaders, listParams, { formatError: errorMessage });
+
+  const rows = Array.isArray(listSections.list.data) ? listSections.list.data : (listSections.list.data?.data || []);
+  const meta = listSections.list.meta ?? listSections.list.data?.meta ?? null;
+
+  const accessLoaders = useMemo(() => ({
+    access: async (params, { signal }) => {
+      if (!params?.enabled || !Array.isArray(params.ids) || params.ids.length === 0) return { data: {} };
+      const entries = await Promise.all(params.ids.map(async (id) => {
+        try {
+          const data = await tiers.access(id, { signal });
+          const payload = data?.data !== undefined ? data.data : data;
+          return [id, Boolean(payload?.hasAccess)];
+        } catch (err) {
+          if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') throw err;
+          return [id, { error: true }];
+        }
+      }));
+      return { data: Object.fromEntries(entries) };
+    },
+  }), []);
+  const accessParams = useMemo(() => ({
+    access: { enabled: isAuthed, userId, ids: rows.map((row) => row.id) },
+  }), [isAuthed, userId, rows]);
+  const { sections: accessSections, retry: retryAccess } = useAsyncSections(accessLoaders, accessParams, { formatError: errorMessage });
+  const accessData = accessSections.access.data && !Array.isArray(accessSections.access.data) ? accessSections.access.data : {};
+  const accessMap = Object.fromEntries(Object.entries(accessData).map(([id, value]) => [id, value === true || value?.hasAccess === true]));
+  const accessErrorIds = Object.entries(accessData).filter(([, value]) => value?.error).map(([id]) => id);
 
   const changeCreator = (value) => {
     setCreatorId(value);
@@ -85,9 +80,10 @@ export default function TierBrowsePage() {
     try {
       const data = await subscriptions.create({ tierId: tier.id, currency }, { failPayment });
       const charge = data.data?.charge || null;
-      setAccess((prev) => ({ ...prev, [tier.id]: true }));
       setReceipt({ tierName: tier.tierName, charge, ref: charge?.ref || '', currency });
       setMsg(t('subscriptions.subscribed'));
+      loadListAll(true);
+      retryAccess('access');
     } catch (err) {
       const code = errorCode(err);
       if (code === 'PAYMENT_FAILED') setError(t('subscriptions.paymentFailed'));
@@ -127,13 +123,25 @@ export default function TierBrowsePage() {
         {error && <InlineAlert tone="error">{error}</InlineAlert>}
         {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
         {(errors.currency || errors.tierId) && <InlineAlert tone="error">{errors.currency || errors.tierId}</InlineAlert>}
+        {accessSections.access.error && (
+          <InlineAlert tone="error">
+            {accessSections.access.error}{' '}
+            <button type="button" className="link-button" onClick={() => retryAccess('access')}>{t('common.retry')}</button>
+          </InlineAlert>
+        )}
+        {!accessSections.access.error && accessErrorIds.length > 0 && (
+          <InlineAlert tone="warning">
+            {t('common.error')}{' '}
+            <button type="button" className="link-button" onClick={() => retryAccess('access')}>{t('common.retry')}</button>
+          </InlineAlert>
+        )}
         <p className="fee-note"><strong>{t('ux.creatorFeeTitle')}</strong> {t('ux.creatorFeeText')}</p>
       </section>
-      <PageState loading={loading} error={loadError} empty={!rows.length} onRetry={load}>
+      <PageState loading={listSections.list.loading} error={listSections.list.error} empty={!rows.length} onRetry={() => retryList('list')}>
         <>
           <div className="tier-grid">
             {rows.map((tier) => {
-              const hasAccess = Boolean(access[tier.id]);
+              const hasAccess = Boolean(accessMap[tier.id]);
               return (
                 <TierCard
                   key={tier.id}

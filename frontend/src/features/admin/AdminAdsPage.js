@@ -7,6 +7,7 @@ import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { ChipFilter, InlineAlert, LimitedText, PageHeader, StatusBadge, formatDate } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
 
 const STATUSES = ['draft', 'active', 'paused', 'ended'];
 const STATUS_KEYS = {
@@ -39,34 +40,52 @@ const toInputDate = (value) => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 
+const rowsOf = (value) => (Array.isArray(value) ? value : Array.isArray(value?.data) ? value.data : []);
+
 export default function AdminAdsPage() {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState('');
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState({ data: [], meta: null });
-  const [loading, setLoading] = useState(true);
-  const [listError, setListError] = useState('');
-  const [form, setForm] = useState(BLANK);
+  const [detailId, setDetailId] = useState(null);
   const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(BLANK);
   const [fields, setFields] = useState({});
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setListError('');
-    try {
-      const res = await admin.listAds({ status: filter || undefined, page, limit: 20 });
-      setResult({ data: res?.data || [], meta: res?.meta || null });
-    } catch (err) {
-      setListError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [filter, page]);
+  const detailLoader = useCallback((id, options) => (id == null ? null : admin.getAd(id, options)), []);
 
-  useEffect(() => { load(); }, [load]);
+  const { sections: listSections, loadSection: reloadList, retry: retryList } = useAsyncSections(
+    { list: admin.listAds },
+    { status: filter || undefined, page, limit: 20 },
+    { formatError: (err) => errorMessage(err) },
+  );
+  const { sections: detailSections } = useAsyncSections(
+    { detail: detailLoader },
+    detailId,
+    { formatError: (err) => errorMessage(err) },
+  );
+
+  const ads = rowsOf(listSections.list.data);
+  const detailLoading = detailSections.detail.loading;
+
+  useEffect(() => {
+    if (editingId == null || detailLoading) return;
+    const detail = detailSections.detail.data;
+    if (!detail || typeof detail !== 'object') return;
+    setForm({
+      adTitle: detail.adTitle || '',
+      adContent: detail.adContent || '',
+      mediaUrl: detail.mediaUrl || '',
+      targetAudience: detail.targetAudience || '',
+      frequency: detail.frequency ?? 1,
+      status: detail.status || 'draft',
+      startDate: toInputDate(detail.startDate),
+      endDate: toInputDate(detail.endDate),
+    });
+  }, [editingId, detailLoading, detailSections.detail.data]);
 
   const statusLabel = (status) => t(STATUS_KEYS[status] || 'common.status');
   const statusTone = (status) => STATUS_TONES[status] || 'neutral';
@@ -74,34 +93,17 @@ export default function AdminAdsPage() {
 
   const clearForm = () => {
     setEditingId(null);
+    setDetailId(null);
     setForm(BLANK);
     setFields({});
   };
 
-  const edit = async (ad) => {
+  const edit = (ad) => {
     setError('');
     setMsg('');
     setFields({});
     setEditingId(ad.id);
-    setBusy(true);
-    try {
-      const result = await admin.getAd(ad.id);
-      const detail = result?.data || result;
-      setForm({
-        adTitle: detail.adTitle || '',
-        adContent: detail.adContent || '',
-        mediaUrl: detail.mediaUrl || '',
-        targetAudience: detail.targetAudience || '',
-        frequency: detail.frequency ?? 1,
-        status: detail.status || 'draft',
-        startDate: toInputDate(detail.startDate),
-        endDate: toInputDate(detail.endDate),
-      });
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
+    setDetailId(ad.id);
   };
 
   const submit = async (event) => {
@@ -128,7 +130,7 @@ export default function AdminAdsPage() {
     if (form.endDate) body.endDate = new Date(form.endDate).toISOString();
     else if (editingId) body.endDate = null;
 
-    setBusy(true);
+    setSubmitting(true);
     try {
       if (editingId) {
         await admin.updateAd(editingId, body);
@@ -138,12 +140,12 @@ export default function AdminAdsPage() {
         setMsg(t('admin.created'));
       }
       clearForm();
-      await load();
+      await reloadList('list', true);
     } catch (err) {
       setError(errorMessage(err));
       setFields(fieldErrors(err));
     } finally {
-      setBusy(false);
+      setSubmitting(false);
     }
   };
 
@@ -151,18 +153,20 @@ export default function AdminAdsPage() {
     setError('');
     setMsg('');
     setFields({});
-    setBusy(true);
+    setDeletingId(id);
     try {
       await admin.removeAd(id);
       setMsg(t('admin.deleted'));
       if (editingId === id) clearForm();
-      await load();
+      await reloadList('list', true);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
-      setBusy(false);
+      setDeletingId(null);
     }
   };
+
+  const rowBusy = (ad) => (editingId === ad.id && detailLoading) || deletingId === ad.id;
 
   return (
     <>
@@ -174,7 +178,7 @@ export default function AdminAdsPage() {
             <ChipFilter
               label={t('admin.status')}
               value={filter}
-              onChange={(next) => { if (loading || busy) return; setFilter(next); setPage(1); }}
+              onChange={(next) => { if (listSections.list.loading || submitting) return; setFilter(next); setPage(1); }}
               options={[
                 { value: '', label: t('admin.allStatuses') },
                 ...STATUSES.map((status) => ({ value: status, label: statusLabel(status) })),
@@ -182,49 +186,65 @@ export default function AdminAdsPage() {
             />
           </div>
         </div>
-        <PageState loading={loading} error={listError} onRetry={load} empty={!result.data.length} emptyText={t('common.empty')}>
-          <>
-            <div className="table-wrap">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>{t('admin.adTitle')}</th>
-                    <th>{t('admin.status')}</th>
-                    <th>{t('admin.adContent')}</th>
-                    <th>{t('admin.mediaUrl')}</th>
-                    <th>{t('admin.targetAudience')}</th>
-                    <th>{t('admin.frequency')}</th>
-                    <th>{t('admin.startDate')} / {t('admin.endDate')}</th>
-                    <th>{t('common.actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.data.map((ad) => (
-                    <tr key={ad.id}>
-                      <td><strong><LimitedText>{ad.adTitle}</LimitedText></strong></td>
-                      <td><StatusBadge tone={statusTone(ad.status)}>{statusLabel(ad.status)}</StatusBadge></td>
-                      <td><div className="clamp-two wrap-anywhere" title={typeof ad.adContent === 'string' ? ad.adContent : undefined}>{ad.adContent}</div></td>
-                      <td>{ad.mediaUrl && <a href={ad.mediaUrl} target="_blank" rel="noreferrer"><LimitedText title={ad.mediaUrl}>{ad.mediaUrl}</LimitedText></a>}</td>
-                      <td><div className="clamp-two wrap-anywhere" title={typeof ad.targetAudience === 'string' ? ad.targetAudience : undefined}>{ad.targetAudience}</div></td>
-                      <td>{ad.frequency}</td>
-                      <td className="muted">{formatDate(ad.startDate, i18n.language)} / {formatDate(ad.endDate, i18n.language)}</td>
-                      <td>
-                        <div className="status-line">
-                          <button type="button" className="ghost" disabled={busy} onClick={() => edit(ad)}>{t('common.edit')}</button>
-                          <ConfirmButton onClick={() => remove(ad.id)} message={t('admin.confirmDelete')} disabled={busy}>{t('admin.deleteAd')}</ConfirmButton>
-                        </div>
-                      </td>
+        <PageState
+          loading={listSections.list.loading}
+          error={listSections.list.error}
+          onRetry={() => retryList('list')}
+          empty={!ads.length}
+          emptyText={t('common.empty')}
+        >
+          {() => (
+            <>
+              <div className="table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>{t('admin.adTitle')}</th>
+                      <th>{t('admin.status')}</th>
+                      <th>{t('admin.adContent')}</th>
+                      <th>{t('admin.mediaUrl')}</th>
+                      <th>{t('admin.targetAudience')}</th>
+                      <th>{t('admin.frequency')}</th>
+                      <th>{t('admin.startDate')} / {t('admin.endDate')}</th>
+                      <th>{t('common.actions')}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <Pagination meta={result.meta} onChange={({ page: next }) => setPage(next)} />
-          </>
+                  </thead>
+                  <tbody>
+                    {ads.map((ad) => (
+                      <tr key={ad.id}>
+                        <td><strong><LimitedText>{ad.adTitle}</LimitedText></strong></td>
+                        <td><StatusBadge tone={statusTone(ad.status)}>{statusLabel(ad.status)}</StatusBadge></td>
+                        <td><div className="clamp-two wrap-anywhere" title={typeof ad.adContent === 'string' ? ad.adContent : undefined}>{ad.adContent}</div></td>
+                        <td>{ad.mediaUrl && <a href={ad.mediaUrl} target="_blank" rel="noreferrer"><LimitedText title={ad.mediaUrl}>{ad.mediaUrl}</LimitedText></a>}</td>
+                        <td><div className="clamp-two wrap-anywhere" title={typeof ad.targetAudience === 'string' ? ad.targetAudience : undefined}>{ad.targetAudience}</div></td>
+                        <td>{ad.frequency}</td>
+                        <td className="muted">{formatDate(ad.startDate, i18n.language)} / {formatDate(ad.endDate, i18n.language)}</td>
+                        <td>
+                          <div className="status-line">
+                            <button type="button" className="ghost" disabled={rowBusy(ad) || submitting} onClick={() => edit(ad)}>
+                              {editingId === ad.id && detailLoading ? t('common.busy') : t('common.edit')}
+                            </button>
+                            <ConfirmButton
+                              onClick={() => remove(ad.id)}
+                              message={t('admin.confirmDelete')}
+                              disabled={rowBusy(ad) || submitting}
+                            >
+                              {deletingId === ad.id ? t('common.busy') : t('admin.deleteAd')}
+                            </ConfirmButton>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Pagination meta={listSections.list.meta} onChange={({ page: next }) => setPage(next)} />
+            </>
+          )}
         </PageState>
       </div>
       <form className="card" onSubmit={submit}>
-        <h2>{editingId ? t('admin.editAd') : t('admin.createAd')}</h2>
+        <h2>{editingId != null ? t('admin.editAd') : t('admin.createAd')}</h2>
         <Field label={t('admin.adTitle')} value={form.adTitle} onChange={set('adTitle')} error={fields.adTitle} required maxLength={255} />
         <Field as="textarea" rows={3} label={t('admin.adContent')} value={form.adContent} onChange={set('adContent')} error={fields.adContent} maxLength={5000} />
         <Field label={t('admin.mediaUrl')} value={form.mediaUrl} onChange={set('mediaUrl')} error={fields.mediaUrl} maxLength={500} />
@@ -235,10 +255,15 @@ export default function AdminAdsPage() {
         </Field>
         <Field label={t('admin.startDate')} type="datetime-local" value={form.startDate} onChange={set('startDate')} error={fields.startDate} />
         <Field label={t('admin.endDate')} type="datetime-local" value={form.endDate} onChange={set('endDate')} error={fields.endDate} />
+        {detailSections.detail.error && <InlineAlert tone="error">{detailSections.detail.error}</InlineAlert>}
         {error && <InlineAlert tone="error">{error}</InlineAlert>}
         {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-        <button disabled={busy}>{busy ? t('common.saving') : t('common.save')}</button>
-        {editingId && <button type="button" className="ghost" disabled={busy} onClick={() => { clearForm(); setError(''); setMsg(''); }}>{t('common.cancel')}</button>}
+        <button disabled={submitting || detailLoading}>{submitting ? t('common.saving') : t('common.save')}</button>
+        {editingId != null && (
+          <button type="button" className="ghost" disabled={submitting} onClick={() => { clearForm(); setError(''); setMsg(''); }}>
+            {t('common.cancel')}
+          </button>
+        )}
       </form>
     </>
   );

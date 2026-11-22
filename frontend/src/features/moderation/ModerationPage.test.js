@@ -1,11 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ModerationPage from './ModerationPage';
+import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key) => key, i18n: { language: 'en' } }),
 }));
 jest.mock('../../api/client', () => ({
-  errorMessage: jest.fn((err) => err.message),
+  errorMessage: (err) => err?.message || 'error',
 }));
 jest.mock('../../api/modules', () => ({
   feed: { list: jest.fn() },
@@ -22,6 +23,8 @@ import { feed, moderation } from '../../api/modules';
 describe('ModerationPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    clearAsyncSectionCache();
+    window.confirm = jest.fn(() => true);
     moderation.listReports.mockResolvedValue({
       data: [{
         id: 11,
@@ -54,6 +57,7 @@ describe('ModerationPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'moderation.resolve' }));
 
     await waitFor(() => expect(moderation.updateReport).toHaveBeenCalledWith(11, { status: 'resolved', resolutionNote: 'Actioned' }));
+    await waitFor(() => expect(moderation.listReports).toHaveBeenCalledTimes(2));
   });
 
   it('hides a post through the moderation API', async () => {
@@ -64,5 +68,35 @@ describe('ModerationPage', () => {
 
     await waitFor(() => expect(moderation.moderatePost).toHaveBeenCalledWith(5, { moderationStatus: 'hidden' }));
     expect(await screen.findByText('moderation.postUpdated')).toBeTruthy();
+  });
+
+  it('renders the moderator section from its own section loader', async () => {
+    moderation.listModerators.mockResolvedValue({
+      data: [{ id: 3, displayName: 'Mod One', postModerator: true }],
+    });
+    render(<ModerationPage />);
+
+    expect(await screen.findByText('Mod One')).toBeTruthy();
+    expect(moderation.listModerators).toHaveBeenCalledTimes(1);
+    expect(moderation.listModerators).toHaveBeenCalledWith(expect.objectContaining({ signal: expect.anything() }));
+  });
+
+  it('shows a per-row error when a report action fails', async () => {
+    moderation.updateReport.mockRejectedValue(new Error('Update blocked'));
+    render(<ModerationPage />);
+    await screen.findByText('Spam content here');
+
+    fireEvent.click(screen.getByRole('button', { name: 'moderation.resolve' }));
+
+    expect(await screen.findByText('Update blocked')).toBeTruthy();
+  });
+
+  it('shows a section error with a retry action when posts fail to load', async () => {
+    feed.list.mockRejectedValue(new Error('Feed down'));
+    render(<ModerationPage />);
+
+    expect(await screen.findByText('Feed down')).toBeTruthy();
+    expect(await screen.findByText('Spam content here')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'common.retry' })).toBeTruthy();
   });
 });

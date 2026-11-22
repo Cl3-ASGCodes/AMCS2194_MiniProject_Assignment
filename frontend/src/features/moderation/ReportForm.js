@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { moderation } from '../../api/modules';
 import Field from '../../components/Field';
-import { InlineAlert } from '../../components/ui';
+import Modal from '../../components/Modal';
+import { InlineAlert, StatusDialog } from '../../components/ui';
 
 const CATEGORIES = ['inappropriate', 'cyberbullying', 'copyright', 'other'];
 
-export default function ReportForm({ targetType, targetId, onDone }) {
+export default function ReportForm({ targetType, targetId, onDone, variant = 'inline' }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState('inappropriate');
@@ -39,6 +40,39 @@ export default function ReportForm({ targetType, targetId, onDone }) {
     }
   };
 
+  const reset = () => {
+    setOpen(false);
+    setError('');
+  };
+
+  const form = (
+    <form onSubmit={submit}>
+      <Field as="select" label={t('moderation.reportCategory')} value={category} onChange={(event) => setCategory(event.target.value)}>
+        {CATEGORIES.map((value) => (
+          <option key={value} value={value}>{t(`moderation.categoryLabel.${value}`)}</option>
+        ))}
+      </Field>
+      <Field as="textarea" rows={3} label={t('moderation.reportReason')} value={reason} maxLength={2000} onChange={(event) => setReason(event.target.value)} required />
+      {error && <InlineAlert tone="error">{error}</InlineAlert>}
+      <div className="actions">
+        <button type="submit" disabled={busy}>{busy ? t('common.saving') : t('moderation.reportSubmit')}</button>
+        <button type="button" className="ghost" disabled={busy} onClick={reset}>{t('common.cancel')}</button>
+      </div>
+    </form>
+  );
+
+  if (variant === 'modal') {
+    return (
+      <>
+        <button type="button" className="link" onClick={() => { setError(''); setMsg(''); setOpen(true); }}>{t('moderation.report')}</button>
+        <Modal open={open} onClose={reset} title={t('moderation.report')} closeLabel={t('common.close')} size="wide">
+          {form}
+        </Modal>
+        <StatusDialog open={Boolean(msg)} onClose={() => setMsg('')} title={t('moderation.report')} message={msg} tone="success" />
+      </>
+    );
+  }
+
   if (!open) {
     return (
       <>
@@ -50,20 +84,8 @@ export default function ReportForm({ targetType, targetId, onDone }) {
 
   return (
     <div className="report-form">
-      <form onSubmit={submit}>
-        <Field as="select" label={t('moderation.reportCategory')} value={category} onChange={(event) => setCategory(event.target.value)}>
-          {CATEGORIES.map((value) => (
-            <option key={value} value={value}>{t(`moderation.categoryLabel.${value}`)}</option>
-          ))}
-        </Field>
-        <Field as="textarea" rows={3} label={t('moderation.reportReason')} value={reason} maxLength={2000} onChange={(event) => setReason(event.target.value)} required />
-        {error && <InlineAlert tone="error">{error}</InlineAlert>}
-        {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-        <div className="actions">
-          <button type="submit" disabled={busy}>{busy ? t('common.saving') : t('moderation.reportSubmit')}</button>
-          <button type="button" className="ghost" disabled={busy} onClick={() => { setOpen(false); setError(''); }}>{t('common.cancel')}</button>
-        </div>
-      </form>
+      {form}
+      {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
     </div>
   );
 }

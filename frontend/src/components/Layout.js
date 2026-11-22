@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { hasRole, MODERATION_ROLES, useAuth } from '../auth/AuthContext';
+import { buildNavGroups, EXACT_NAV_PATHS } from '../config/navigation';
 import LanguageSwitcher from './LanguageSwitcher';
 import NotificationBell from '../features/notifications/NotificationBell';
 import TutorialBanner from './TutorialBanner';
@@ -15,59 +16,17 @@ export default function Layout() {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const can = (role) => (canRole ? canRole(role) : hasRole(user, role));
-  const isCreator = can('creator');
-  const canManageItems = isCreator || can('admin');
-  const isAdmin = can('admin');
-  const canModerate = MODERATION_ROLES.some((role) => can(role));
-  const canManageForum = isAdmin || can('moderator') || can('forum_moderator') || can('forum_owner');
-  const groups = [
-    {
-      label: t('ux.discover'),
-      links: [
-        ['/', t('nav.home')],
-        ['/tiers', t('links.tiers')],
-        ['/items', t('links.items')],
-        ['/ads/active', t('links.activeAds')],
-      ],
-    },
-    {
-      label: t('ux.community'),
-      links: [
-        ['/feed', t('links.feed')],
-        ['/posts', t('links.posts')],
-        ['/forum', t('links.forum')],
-        ['/forum/threads', t('links.forumThreads')],
-      ],
-    },
-    {
-      label: t('ux.create'),
-      links: [
-        ...(isCreator ? [['/creator/tiers', t('links.creatorTiers')]] : []),
-        ...(canManageItems ? [['/creator/items', t('links.creatorItems')]] : []),
-        ...(user ? [['/tips', t('links.tips')]] : []),
-      ],
-    },
-    {
-      label: t('ux.manage'),
-      links: [
-        ...(isAdmin ? [['/admin/dashboard', t('links.dashboard')]] : []),
-        ...(canManageForum ? [['/forum', t('links.forumManage')]] : []),
-        ...(canModerate ? [['/moderation', t('links.moderation')]] : []),
-      ],
-    },
-    {
-      label: t('ux.account'),
-      links: [
-        ...(user ? [['/profile', t('nav.profile')]] : []),
-        ...(user ? [['/settings', t('nav.settings')]] : []),
-        ...(user ? [['/subscriptions/me', t('links.subscriptions')]] : []),
-        ...(user ? [['/purchases/me', t('links.purchases')]] : []),
-        ...(user ? [['/skins', t('links.skins')]] : []),
-        ...(isAdmin ? [['/admin/ads', t('links.adminAds')]] : []),
-        ...(isAdmin ? [['/admin/users', t('links.adminUsers')]] : []),
-      ],
-    },
-  ].filter((group) => group.links.length > 0);
+  const creator = can('creator');
+  const admin = can('admin');
+  const permissions = {
+    signedIn: !!user,
+    verified: user?.accountStatus === 'active',
+    creator,
+    manageItems: creator || admin,
+    admin,
+    moderate: MODERATION_ROLES.some((role) => can(role)),
+  };
+  const groups = buildNavGroups({ t, permissions });
   const closeMenu = () => setMenuOpen(false);
   return (
     <>
@@ -76,10 +35,10 @@ export default function Layout() {
         <Link to="/" className="brand" onClick={closeMenu}>{t('appName')}</Link>
         <nav className="main-nav" aria-label={t('ux.primaryNav')}>
           {groups.map((group) => (
-            <div className="nav-group" key={group.label}>
+            <div className="nav-group" key={group.key}>
               <span className="nav-label">{group.label}</span>
-              {group.links.map(([to, label]) => (
-                <NavLink key={to} to={to} end={to === '/'} className={activeClass}>{label}</NavLink>
+              {group.links.map((link) => (
+                <NavLink key={link.to} to={link.to} end={EXACT_NAV_PATHS.has(link.to)} className={activeClass}>{link.label}</NavLink>
               ))}
             </div>
           ))}
@@ -92,10 +51,10 @@ export default function Layout() {
           <summary>{t('ux.menu')}</summary>
           <nav aria-label={t('ux.primaryNav')}>
             {groups.map((group) => (
-              <div className="nav-group" key={group.label}>
+              <div className="nav-group" key={group.key}>
                 <span className="nav-label">{group.label}</span>
-                {group.links.map(([to, label]) => (
-                  <NavLink key={to} to={to} end={to === '/'} className={activeClass} onClick={closeMenu}>{label}</NavLink>
+                {group.links.map((link) => (
+                  <NavLink key={link.to} to={link.to} end={EXACT_NAV_PATHS.has(link.to)} className={activeClass} onClick={closeMenu}>{link.label}</NavLink>
                 ))}
               </div>
             ))}

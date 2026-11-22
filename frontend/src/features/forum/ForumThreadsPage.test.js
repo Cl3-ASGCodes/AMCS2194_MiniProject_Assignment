@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ForumThreadsPage from './ForumThreadsPage';
 
@@ -23,12 +23,13 @@ jest.mock('../../auth/AuthContext', () => ({
   hasRole: (user, role) => (user?.roles || []).includes(role),
   useAuth: jest.fn(),
 }));
-jest.mock('../moderation/ReportForm', () => ({ targetType, targetId }) => (
-  <button type="button">{`report:${targetType}:${targetId}`}</button>
+jest.mock('../moderation/ReportForm', () => ({ targetType, targetId, variant }) => (
+  <button type="button" data-variant={variant}>{`report:${targetType}:${targetId}`}</button>
 ));
 
 import { forum } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
 describe('ForumThreadsPage envelope handling', () => {
   const row = {
@@ -42,11 +43,15 @@ describe('ForumThreadsPage envelope handling', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    clearAsyncSectionCache();
     forum.listThreads.mockResolvedValue({ data: [row], meta: { page: 1, limit: 20, total: 1, hasMore: false } });
     forum.listCategories.mockResolvedValue({ data: [{ id: 3, categoryName: 'General' }] });
     forum.updateThread.mockResolvedValue({ data: { ...row, title: 'Updated title' } });
+    forum.moderateThread.mockResolvedValue({ data: { ...row, isPinned: true } });
     useAuth.mockReturnValue({ user: { id: 1, roles: ['user', 'moderator'], role: 'user', accountStatus: 'active' } });
   });
+
+  afterEach(() => clearAsyncSectionCache());
 
   const renderPage = () => render(
     <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -54,16 +59,56 @@ describe('ForumThreadsPage envelope handling', () => {
     </MemoryRouter>,
   );
 
-  it('uses the envelope returned by an inline edit', async () => {
+  const findThreadCard = () => screen.getAllByRole('article').find((node) => within(node).queryByText('Original title') !== null);
+
+  it('uses the envelope returned by a dialog edit', async () => {
     renderPage();
     await screen.findByText('Original title');
 
-    const article = screen.getByRole('article');
-    fireEvent.click(within(article).getByText('common.edit'));
-    fireEvent.change(within(article).getByLabelText('forum.titleField'), { target: { value: 'Updated title' } });
-    fireEvent.click(within(article).getByRole('button', { name: 'common.save' }));
+    const article = findThreadCard();
+    expect(article).toBeTruthy();
+    expect(screen.getByText('report:forum_thread:4').getAttribute('data-variant')).toBe('modal');
+    fireEvent.click(within(article).getByRole('button', { name: 'common.edit' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('forum.titleField'), { target: { value: 'Updated title' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'common.save' }));
 
     expect(await screen.findByText('Updated title')).toBeTruthy();
     expect(forum.updateThread).toHaveBeenCalledWith(4, { categoryId: 3, title: 'Updated title', threadBody: '<p>Body</p>' });
+  });
+
+  it('confirms moderation actions in a dialog before calling the API', async () => {
+    renderPage();
+    await screen.findByText('Original title');
+
+    const article = findThreadCard();
+    fireEvent.click(within(article).getByRole('button', { name: 'forum.pin' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'forum.pin' }));
+
+    expect(await screen.findByText('forum.unpin')).toBeTruthy();
+    expect(forum.moderateThread).toHaveBeenCalledWith(4, { isPinned: true });
+  });
+
+  it('gives the category section its own error with retry', async () => {
+    forum.listCategories.mockRejectedValueOnce(new Error('categories failed'));
+    renderPage();
+    expect(await screen.findByText('Original title')).toBeTruthy();
+    expect(await screen.findByText('categories failed')).toBeTruthy();
+
+    forum.listCategories.mockResolvedValueOnce({ data: [{ id: 3, categoryName: 'General' }] });
+    fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
+    expect(await screen.findByRole('button', { name: 'General' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('categories failed')).toBeNull());
+  });
+
+  it('shows a thread load error with retry and an empty state', async () => {
+    forum.listThreads.mockRejectedValueOnce(new Error('threads failed'));
+    renderPage();
+    expect(await screen.findByText('threads failed')).toBeTruthy();
+
+    forum.listThreads.mockResolvedValueOnce({ data: [], meta: { page: 1, limit: 20, total: 0, hasMore: false } });
+    fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
+    expect(await screen.findByText('forum.emptyThreads')).toBeTruthy();
   });
 });

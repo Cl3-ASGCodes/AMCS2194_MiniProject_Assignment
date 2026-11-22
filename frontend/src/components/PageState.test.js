@@ -20,6 +20,16 @@ describe('shared list state components', () => {
     expect(screen.getByText('boom')).toBeTruthy();
   });
 
+  it('supports render-prop children for deferred rendering', () => {
+    const child = jest.fn(() => <p data-testid="child">ready</p>);
+    const { rerender } = render(<PageState loading>{child}</PageState>);
+    expect(child).not.toHaveBeenCalled();
+
+    rerender(<PageState>{child}</PageState>);
+    expect(child).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('child').textContent).toBe('ready');
+  });
+
   it('calls retry from the error state', () => {
     const onRetry = jest.fn();
     render(<PageState error="boom" onRetry={onRetry} />);

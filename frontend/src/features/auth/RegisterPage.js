@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/AuthContext';
 import { errorMessage, fieldErrors } from '../../api/client';
 import Field from '../../components/Field';
+import { InlineAlert } from '../../components/ui';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -24,12 +25,12 @@ export default function RegisterPage() {
   };
 
   return (
-    <form className="card narrow" onSubmit={submit}>
+    <form className="card narrow" onSubmit={submit} aria-busy={busy}>
       <h1>{t('auth.registerTitle')}</h1>
-      <Field label={t('username')} value={form.username} onChange={set('username')} error={errors.username} autoComplete="username" required />
-      <Field label={t('email')} type="email" value={form.email} onChange={set('email')} error={errors.email} autoComplete="email" required />
-      <Field label={t('password')} type="password" value={form.password} onChange={set('password')} error={errors.password} autoComplete="new-password" minLength={8} required />
-      {error && !Object.keys(errors).length && <p className="err">{error}</p>}
+      <Field label={t('username')} value={form.username} onChange={set('username')} error={errors.username} autoComplete="username" disabled={busy} required />
+      <Field label={t('email')} type="email" value={form.email} onChange={set('email')} error={errors.email} autoComplete="email" disabled={busy} required />
+      <Field label={t('password')} type="password" value={form.password} onChange={set('password')} error={errors.password} autoComplete="new-password" minLength={8} disabled={busy} required />
+      {error && !Object.keys(errors).length && <InlineAlert tone="error">{error}</InlineAlert>}
       <button disabled={busy}>{t('auth.registerBtn')}</button>
       <p className="muted">{t('auth.haveAccount')} <Link to="/login">{t('nav.login')}</Link></p>
     </form>

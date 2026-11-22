@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { items } from '../../api/modules';
@@ -8,6 +8,7 @@ import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { InlineAlert, Money, PageHeader, StatusBadge } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
 
 const emptyForm = { itemName: '', description: '', price: '', itemType: 'other', mediaUrl: '' };
 
@@ -18,10 +19,6 @@ export default function CreatorItemManagePage() {
   const isAdmin = hasRole(user, 'admin');
   const canAct = user?.accountStatus === 'active';
   const [page, setPage] = useState(1);
-  const [rows, setRows] = useState([]);
-  const [meta, setMeta] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const [form, setForm] = useState({ ...emptyForm });
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -30,26 +27,19 @@ export default function CreatorItemManagePage() {
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
 
-  const load = useCallback(async () => {
-    if (!userId) {
-      setRows([]); setMeta(null); setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setLoadError('');
-    const params = { ...(!isAdmin ? { creator_id: userId } : {}), ...(page > 1 ? { page } : {}) };
-    try {
-      const data = await items.list(params);
-      setRows(data.data || []);
-      setMeta(data.meta || null);
-    } catch (err) {
-      setRows([]); setMeta(null); setLoadError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [userId, isAdmin, page]);
+  const loaders = useMemo(() => ({
+    list: async (params, { signal }) => {
+      if (!params?.userId) return { data: [], meta: null };
+      return items.list(params.query, { signal });
+    },
+  }), []);
+  const params = useMemo(() => ({
+    list: { userId, query: { ...(!isAdmin ? { creator_id: userId } : {}), ...(page > 1 ? { page } : {}) } },
+  }), [userId, isAdmin, page]);
+  const { sections, retry, loadAll } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
-  useEffect(() => { load(); }, [load]);
+  const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
+  const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
 
   const clearMessages = () => { setMsg(''); setError(''); setErrors({}); };
 
@@ -94,7 +84,7 @@ export default function CreatorItemManagePage() {
       }
       setEditingId(null);
       setForm({ ...emptyForm });
-      load();
+      loadAll(true);
     } catch (err) {
       setErrors(fieldErrors(err));
       setError(errorMessage(err));
@@ -109,7 +99,7 @@ export default function CreatorItemManagePage() {
     try {
       await items.remove(id);
       setMsg(t('items.deleted'));
-      load();
+      loadAll(true);
     } catch (err) {
       setErrors(fieldErrors(err));
       setError(errorMessage(err));
@@ -154,7 +144,7 @@ export default function CreatorItemManagePage() {
       )}
 
       <section className="card">
-        <PageState loading={loading} error={loadError} empty={!rows.length} onRetry={load}>
+        <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
           <div className="table-wrap">
             <table>
               <thead>

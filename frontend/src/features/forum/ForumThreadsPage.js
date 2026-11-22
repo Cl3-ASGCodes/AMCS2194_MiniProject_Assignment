@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { forum } from '../../api/modules';
 import { hasRole, useAuth } from '../../auth/AuthContext';
-import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { ChipFilter, formatDate, InlineAlert, LimitedText, PageHeader, StatusBadge } from '../../components/ui';
+import { ChipFilter, ConfirmDialog, formatDate, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
 import ReportForm from '../moderation/ReportForm';
 
 const LIMIT = 20;
 const EMPTY_THREAD = { categoryId: '', title: '', threadBody: '' };
+const EMPTY_ROWS = [];
 
 export default function ForumThreadsPage() {
   const { t, i18n } = useTranslation();
@@ -22,22 +23,38 @@ export default function ForumThreadsPage() {
   const q = searchParams.get('q') || '';
   const [filters, setFilters] = useState({ categoryId, q });
   const [page, setPage] = useState(1);
-  const [rows, setRows] = useState([]);
-  const [meta, setMeta] = useState(null);
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [categoryError, setCategoryError] = useState('');
   const [form, setForm] = useState(EMPTY_THREAD);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(null);
+  const [status, setStatus] = useState(null);
+  const [busyKey, setBusyKey] = useState('');
+  const [dialog, setDialog] = useState(null);
   const [edit, setEdit] = useState(EMPTY_THREAD);
   const [editErrors, setEditErrors] = useState({});
   const [editError, setEditError] = useState('');
-  const [rowError, setRowError] = useState('');
+  const [rowOverrides, setRowOverrides] = useState({});
+  const [removedIds, setRemovedIds] = useState([]);
+
+  const loaders = useMemo(() => ({
+    threads: (params, { signal }) => forum.listThreads(params, { signal }),
+    categories: (params, { signal }) => forum.listCategories(params, { signal }),
+  }), []);
+  const params = useMemo(() => ({
+    threads: {
+      ...(categoryId ? { category_id: categoryId } : {}),
+      ...(q ? { q } : {}),
+      page,
+      limit: LIMIT,
+    },
+    categories: { page: 1, limit: 100 },
+  }), [categoryId, q, page]);
+  const { sections, retry } = useAsyncSections(loaders, params);
+  const threadSection = sections.threads;
+  const categorySection = sections.categories;
+  const categories = categorySection.data || EMPTY_ROWS;
+  const rows = (threadSection.data || EMPTY_ROWS)
+    .filter((row) => !removedIds.includes(String(row.id)))
+    .map((row) => (rowOverrides[row.id] ? { ...row, ...rowOverrides[row.id] } : row));
 
   const canWrite = !!user && user.accountStatus === 'active';
   const canModerate = ['admin', 'moderator', 'post_moderator', 'forum_moderator', 'forum_owner'].some((role) => hasRole(user, role));
@@ -45,38 +62,14 @@ export default function ForumThreadsPage() {
 
   useEffect(() => { setFilters({ categoryId, q }); }, [categoryId, q]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await forum.listThreads({
-        ...(categoryId ? { category_id: categoryId } : {}),
-        ...(q ? { q } : {}),
-        page,
-        limit: LIMIT,
-      });
-      setRows(result.data || []);
-      setMeta(result.meta || null);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [categoryId, q, page]);
-
-  useEffect(() => { load(); }, [load]);
-
-  useEffect(() => {
-    let active = true;
-    forum.listCategories({ page: 1, limit: 100 })
-      .then((result) => { if (active) { setCategories(result.data || []); setCategoryError(''); } })
-      .catch((err) => { if (active) setCategoryError(errorMessage(err)); });
-    return () => { active = false; };
-  }, []);
+  const closeDialog = () => setDialog(null);
+  const showStatus = (message, tone = 'success') => setStatus({ title: t('forum.statusTitle'), message, tone });
 
   const refresh = () => {
+    setRowOverrides({});
+    setRemovedIds([]);
     setPage(1);
-    if (page === 1) load();
+    if (page === 1) retry('threads');
   };
 
   const applyFilters = (e) => {
@@ -86,103 +79,113 @@ export default function ForumThreadsPage() {
     if (filters.q) next.q = filters.q;
     setSearchParams(next, { replace: true });
     setPage(1);
-    setError('');
   };
 
   const resetFilters = () => {
     setFilters({ categoryId: '', q: '' });
     setSearchParams({}, { replace: true });
     setPage(1);
-    setError('');
+  };
+
+  const openCreate = () => {
+    setForm(EMPTY_THREAD);
+    setErrors({});
+    setFormError('');
+    setDialog({ type: 'create' });
   };
 
   const create = async (e) => {
     e.preventDefault();
-    setBusy(true);
-    setMsg('');
+    setBusyKey('create');
     setFormError('');
     setErrors({});
     try {
       await forum.createThread({ categoryId: Number(form.categoryId), title: form.title, threadBody: form.threadBody });
       setForm(EMPTY_THREAD);
-      setMsg(t('forum.created'));
+      closeDialog();
       refresh();
+      showStatus(t('forum.created'));
     } catch (err) {
       setErrors(fieldErrors(err));
       setFormError(errorMessage(err));
     } finally {
-      setBusy(false);
+      setBusyKey('');
     }
   };
 
   const startEdit = (row) => {
-    setEditing(row.id);
     setEdit({ categoryId: String(row.categoryId), title: row.title || '', threadBody: row.threadBody || '' });
     setEditErrors({});
     setEditError('');
-    setMsg('');
-    setRowError('');
+    setDialog({ type: 'edit', id: row.id });
   };
 
   const saveEdit = async (e) => {
     e.preventDefault();
-    setBusy(true);
+    const id = dialog?.id;
+    setBusyKey(`edit:${id}`);
     setEditErrors({});
     setEditError('');
-    setMsg('');
     try {
-      const updated = await forum.updateThread(editing, { categoryId: Number(edit.categoryId), title: edit.title, threadBody: edit.threadBody });
-      setRows((current) => current.map((row) => (row.id === editing ? updated?.data || updated : row)));
-      setEditing(null);
-      setMsg(t('forum.updated'));
+      const updated = await forum.updateThread(id, { categoryId: Number(edit.categoryId), title: edit.title, threadBody: edit.threadBody });
+      const next = updated?.data !== undefined ? updated.data : updated;
+      setRowOverrides((current) => ({ ...current, [id]: next }));
+      closeDialog();
+      showStatus(t('forum.updated'));
     } catch (err) {
       setEditErrors(fieldErrors(err));
       setEditError(errorMessage(err));
     } finally {
-      setBusy(false);
+      setBusyKey('');
     }
   };
 
-  const remove = async (id) => {
-    setBusy(true);
-    setMsg('');
-    setRowError('');
+  const remove = async () => {
+    const id = dialog?.id;
+    setBusyKey(`delete:${id}`);
     try {
       await forum.removeThread(id);
-      if (editing === id) setEditing(null);
-      setMsg(t('forum.deleted'));
+      setRemovedIds((current) => [...current, String(id)]);
+      closeDialog();
       refresh();
+      showStatus(t('forum.deleted'));
     } catch (err) {
-      setRowError(errorMessage(err));
+      closeDialog();
+      showStatus(errorMessage(err), 'error');
     } finally {
-      setBusy(false);
+      setBusyKey('');
     }
   };
 
-  const moderate = async (row, patch) => {
-    setBusy(true);
-    setMsg('');
-    setRowError('');
+  const openModerate = (row, patch, action, label) => {
+    setDialog({ type: 'moderate', id: row.id, patch, action, label });
+  };
+
+  const moderate = async () => {
+    const id = dialog?.id;
+    setBusyKey(`moderate:${id}:${dialog?.action}`);
     try {
-      const result = await forum.moderateThread(row.id, patch);
-      const updated = result?.data || result;
-      setRows((current) => current.map((item) => (String(item.id) === String(row.id) ? updated : item)));
-      setMsg(t('forum.threadUpdated'));
+      const result = await forum.moderateThread(id, dialog.patch);
+      const updated = result?.data !== undefined ? result.data : result;
+      setRowOverrides((current) => ({ ...current, [id]: updated }));
+      closeDialog();
+      showStatus(t('forum.threadUpdated'));
     } catch (err) {
-      setRowError(errorMessage(err));
+      closeDialog();
+      showStatus(errorMessage(err), 'error');
     } finally {
-      setBusy(false);
+      setBusyKey('');
     }
   };
 
   const statusTone = { hidden: 'warning', removed: 'error' };
-
-  const categoryOptions = categories.map((category) => (
+  const categoriesReady = !categorySection.loading && !categorySection.error;
+  const categoryOptions = categoriesReady ? categories.map((category) => (
     <option key={category.id} value={category.id}>{category.categoryName}</option>
-  ));
+  )) : [];
   const categoryChips = [
     { value: 'all', label: t('forum.allCategories') },
-    ...categories.map((category) => ({ value: String(category.id), label: <LimitedText>{category.categoryName}</LimitedText> })),
+    ...(categoriesReady ? categories.map((category) => ({ value: String(category.id), label: <LimitedText>{category.categoryName}</LimitedText> })) : []),
   ];
 
   return (
@@ -190,38 +193,45 @@ export default function ForumThreadsPage() {
       <PageHeader eyebrow={t('ux.community')} title={t('forum.threadTitle')} />
       <section className="card">
         <form onSubmit={applyFilters}>
-          <ChipFilter
-            label={t('forum.category')}
-            options={categoryChips}
-            value={filters.categoryId || 'all'}
-            onChange={(value) => setFilters({ ...filters, categoryId: value === 'all' ? '' : value })}
-          />
+          <PageState
+            loading={categorySection.loading}
+            error={categorySection.error}
+            onRetry={() => retry('categories')}
+            empty={!categories.length}
+            emptyText={t('forum.emptyCategories')}
+          >
+            {() => (
+              <ChipFilter
+                label={t('forum.category')}
+                options={categoryChips}
+                value={filters.categoryId || 'all'}
+                onChange={(value) => setFilters({ ...filters, categoryId: value === 'all' ? '' : value })}
+              />
+            )}
+          </PageState>
           <Field label={t('forum.search')} value={filters.q} maxLength={200} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
           <div className="actions">
-            <button type="submit" disabled={loading}>{t('common.apply')}</button>
-            <button type="button" className="ghost" disabled={loading} onClick={resetFilters}>{t('common.reset')}</button>
+            <button type="submit" disabled={threadSection.loading}>{t('common.apply')}</button>
+            <button type="button" className="ghost" disabled={threadSection.loading} onClick={resetFilters}>{t('common.reset')}</button>
           </div>
         </form>
-        {categoryError && <InlineAlert tone="error">{categoryError}</InlineAlert>}
       </section>
-      {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
       {canWrite && (
-        <form className="card" onSubmit={create}>
-          <h2>{t('forum.createThread')}</h2>
-          <Field as="select" label={t('forum.category')} value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} error={errors.categoryId} required>
-            <option value="">{t('forum.category')}</option>
-            {categoryOptions}
-          </Field>
-          <Field label={t('forum.titleField')} value={form.title} maxLength={255} onChange={(e) => setForm({ ...form, title: e.target.value })} error={errors.title} required />
-          <Field as="textarea" rows={5} label={t('forum.body')} value={form.threadBody} onChange={(e) => setForm({ ...form, threadBody: e.target.value })} error={errors.threadBody} required />
-          {formError && <InlineAlert tone="error">{formError}</InlineAlert>}
-          <button disabled={busy}>{busy ? t('common.saving') : t('forum.createThread')}</button>
-        </form>
+        <div className="actions">
+          <button type="button" onClick={openCreate}>{t('forum.createThread')}</button>
+        </div>
       )}
       <section className="card">
-        <PageState loading={loading} error={error} empty={!rows.length} emptyText={t('forum.emptyThreads')} onRetry={load}>
-          <>
-            <div className="quick-grid">
+        <PageState
+          loading={threadSection.loading}
+          error={threadSection.error}
+          empty={!rows.length}
+          emptyText={t('forum.emptyThreads')}
+          onRetry={() => retry('threads')}
+        >
+          {() => (
+            <>
+              <div className="quick-grid">
                 {rows.map((row) => {
                   const date = formatDate(row.createdAt, i18n.language);
                   const preview = String(row.threadBody).replace(/<[^>]*>/g, ' ');
@@ -229,66 +239,140 @@ export default function ForumThreadsPage() {
                     <article className="thread-card" key={row.id}>
                       <h3><Link to={`/forum/threads/${row.id}`}><LimitedText>{row.title}</LimitedText></Link></h3>
                       {row.threadBody && <p className="clamp-two wrap-anywhere" title={typeof preview === 'string' ? preview : undefined}>{preview}</p>}
-                    <div className="thread-meta">
-                      <span>{t('forum.category')}: {categories.find((category) => String(category.id) === String(row.categoryId))?.categoryName || row.categoryId}</span>
-                      {date && <span>{date}</span>}
-                      {row.moderationStatus && row.moderationStatus !== 'visible' && (
-                        <StatusBadge tone={statusTone[row.moderationStatus] || 'neutral'}>{t(`forum.postStatus.${row.moderationStatus}`)}</StatusBadge>
-                      )}
-                      <Link to={`/forum/threads/${row.id}`}><StatusBadge tone="info">{t('ux.openThread')}</StatusBadge></Link>
-                      {canWrite && String(row.creatorId) !== String(user.id) && (
-                        <ReportForm targetType="forum_thread" targetId={row.id} />
-                      )}
-                    </div>
-                    {canManage(row) && (
-                      <div className="actions">
-                        {editing === row.id ? (
-                          <form onSubmit={saveEdit}>
-                            <Field as="select" label={t('forum.category')} value={edit.categoryId} onChange={(e) => setEdit({ ...edit, categoryId: e.target.value })} error={editErrors.categoryId} required>
-                              <option value="">{t('forum.category')}</option>
-                              {categoryOptions}
-                            </Field>
-                            <Field label={t('forum.titleField')} value={edit.title} maxLength={255} onChange={(e) => setEdit({ ...edit, title: e.target.value })} error={editErrors.title} required />
-                            <Field as="textarea" rows={5} label={t('forum.body')} value={edit.threadBody} onChange={(e) => setEdit({ ...edit, threadBody: e.target.value })} error={editErrors.threadBody} required />
-                            {editError && <InlineAlert tone="error">{editError}</InlineAlert>}
-                            <button disabled={busy}>{busy ? t('common.saving') : t('common.save')}</button>
-                            <button type="button" className="ghost" disabled={busy} onClick={() => setEditing(null)}>{t('common.cancel')}</button>
-                          </form>
-                        ) : (
-                          <>
-                            <button type="button" className="ghost" onClick={() => startEdit(row)}>{t('common.edit')}</button>
-                            <ConfirmButton onClick={() => remove(row.id)} message={t('forum.confirmDelete')} disabled={busy}>{t('common.delete')}</ConfirmButton>
-                          </>
+                      <div className="thread-meta">
+                        <span>{t('forum.category')}: {categories.find((category) => String(category.id) === String(row.categoryId))?.categoryName || row.categoryId}</span>
+                        {date && <span>{date}</span>}
+                        {row.moderationStatus && row.moderationStatus !== 'visible' && (
+                          <StatusBadge tone={statusTone[row.moderationStatus] || 'neutral'}>{t(`forum.postStatus.${row.moderationStatus}`)}</StatusBadge>
                         )}
-                        {canModerate && (
-                          <>
-                            <button type="button" className="ghost" disabled={busy} onClick={() => moderate(row, { isPinned: !row.isPinned })}>
-                              {row.isPinned ? t('forum.unpin') : t('forum.pin')}
-                            </button>
-                            <button type="button" className="ghost" disabled={busy} onClick={() => moderate(row, { isLocked: !row.isLocked })}>
-                              {row.isLocked ? t('forum.unlock') : t('forum.lock')}
-                            </button>
-                            {row.moderationStatus === 'hidden' ? (
-                              <button type="button" className="ghost" disabled={busy} onClick={() => moderate(row, { moderationStatus: 'visible' })}>{t('forum.show')}</button>
-                            ) : (
-                              <button type="button" className="ghost" disabled={busy} onClick={() => moderate(row, { moderationStatus: 'hidden' })}>{t('forum.hide')}</button>
-                            )}
-                            <ConfirmButton className="ghost" disabled={busy} message={t('forum.removeConfirm')} onClick={() => moderate(row, { moderationStatus: 'removed' })}>
-                              {t('forum.remove')}
-                            </ConfirmButton>
-                          </>
+                        <Link to={`/forum/threads/${row.id}`}><StatusBadge tone="info">{t('ux.openThread')}</StatusBadge></Link>
+                        {canWrite && String(row.creatorId) !== String(user.id) && (
+                          <ReportForm targetType="forum_thread" targetId={row.id} variant="modal" />
                         )}
                       </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-            <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
-          </>
+                      {canManage(row) && (
+                        <div className="actions">
+                          <button type="button" className="ghost" onClick={() => startEdit(row)}>{t('common.edit')}</button>
+                          <button type="button" className="ghost" onClick={() => setDialog({ type: 'delete', id: row.id })}>{t('common.delete')}</button>
+                          {canModerate && (
+                            <>
+                              <button
+                                type="button"
+                                className="ghost"
+                                onClick={() => openModerate(row, { isPinned: !row.isPinned }, 'pin', row.isPinned ? t('forum.unpin') : t('forum.pin'))}
+                              >
+                                {row.isPinned ? t('forum.unpin') : t('forum.pin')}
+                              </button>
+                              <button
+                                type="button"
+                                className="ghost"
+                                onClick={() => openModerate(row, { isLocked: !row.isLocked }, 'lock', row.isLocked ? t('forum.unlock') : t('forum.lock'))}
+                              >
+                                {row.isLocked ? t('forum.unlock') : t('forum.lock')}
+                              </button>
+                              <button
+                                type="button"
+                                className="ghost"
+                                onClick={() => openModerate(
+                                  row,
+                                  { moderationStatus: row.moderationStatus === 'hidden' ? 'visible' : 'hidden' },
+                                  'status',
+                                  row.moderationStatus === 'hidden' ? t('forum.show') : t('forum.hide'),
+                                )}
+                              >
+                                {row.moderationStatus === 'hidden' ? t('forum.show') : t('forum.hide')}
+                              </button>
+                              <button
+                                type="button"
+                                className="ghost"
+                                onClick={() => openModerate(row, { moderationStatus: 'removed' }, 'remove', t('forum.remove'))}
+                              >
+                                {t('forum.remove')}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+              <Pagination meta={threadSection.meta} onChange={(next) => setPage(next.page)} />
+            </>
+          )}
         </PageState>
-        {rowError && <InlineAlert tone="error">{rowError}</InlineAlert>}
       </section>
+
+      <Modal
+        open={dialog?.type === 'create'}
+        onClose={closeDialog}
+        title={t('forum.createThread')}
+        closeLabel={t('common.close')}
+        size="wide"
+      >
+        <form onSubmit={create}>
+          <Field as="select" label={t('forum.category')} value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} error={errors.categoryId} required>
+            <option value="">{t('forum.category')}</option>
+            {categoryOptions}
+          </Field>
+          <Field label={t('forum.titleField')} value={form.title} maxLength={255} onChange={(e) => setForm({ ...form, title: e.target.value })} error={errors.title} required />
+          <Field as="textarea" rows={5} label={t('forum.body')} value={form.threadBody} onChange={(e) => setForm({ ...form, threadBody: e.target.value })} error={errors.threadBody} required />
+          {formError && <InlineAlert tone="error">{formError}</InlineAlert>}
+          <div className="actions">
+            <button disabled={!categoriesReady || busyKey === 'create'}>{busyKey === 'create' ? t('common.saving') : t('forum.createThread')}</button>
+            <button type="button" className="ghost" onClick={closeDialog}>{t('common.cancel')}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={dialog?.type === 'edit'}
+        onClose={closeDialog}
+        title={t('forum.editThread')}
+        closeLabel={t('common.close')}
+        size="wide"
+      >
+        <form onSubmit={saveEdit}>
+          <Field as="select" label={t('forum.category')} value={edit.categoryId} onChange={(e) => setEdit({ ...edit, categoryId: e.target.value })} error={editErrors.categoryId} required>
+            <option value="">{t('forum.category')}</option>
+            {categoryOptions}
+          </Field>
+          <Field label={t('forum.titleField')} value={edit.title} maxLength={255} onChange={(e) => setEdit({ ...edit, title: e.target.value })} error={editErrors.title} required />
+          <Field as="textarea" rows={5} label={t('forum.body')} value={edit.threadBody} onChange={(e) => setEdit({ ...edit, threadBody: e.target.value })} error={editErrors.threadBody} required />
+          {editError && <InlineAlert tone="error">{editError}</InlineAlert>}
+          <div className="actions">
+            <button disabled={busyKey === `edit:${dialog?.id}`}>{busyKey === `edit:${dialog?.id}` ? t('common.saving') : t('common.save')}</button>
+            <button type="button" className="ghost" onClick={closeDialog}>{t('common.cancel')}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={dialog?.type === 'delete'}
+        onClose={closeDialog}
+        onConfirm={remove}
+        title={t('forum.deleteThread')}
+        message={t('forum.confirmDelete')}
+        confirmLabel={t('common.delete')}
+        tone="error"
+        busy={busyKey === `delete:${dialog?.id}`}
+      />
+      <ConfirmDialog
+        open={dialog?.type === 'moderate'}
+        onClose={closeDialog}
+        onConfirm={moderate}
+        title={dialog?.label || t('forum.threadUpdated')}
+        message={dialog?.label ? `${dialog.label} ${t('forum.confirmAction')}` : t('forum.confirmAction')}
+        confirmLabel={dialog?.label || t('common.confirm')}
+        busy={busyKey === `moderate:${dialog?.id}:${dialog?.action}`}
+      />
+      <StatusDialog
+        open={Boolean(status)}
+        onClose={() => setStatus(null)}
+        title={status?.title || t('forum.statusTitle')}
+        message={status?.message || ''}
+        tone={status?.tone || 'info'}
+      />
     </>
   );
 }

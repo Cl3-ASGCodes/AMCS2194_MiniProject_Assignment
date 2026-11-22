@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../api/client';
+import { errorMessage } from '../api/client';
+import { auth } from '../api/modules';
 import { useAuth } from '../auth/AuthContext';
+import { InlineAlert } from './ui';
 
 export default function VerifyBanner() {
   const { user } = useAuth();
@@ -14,16 +16,17 @@ export default function VerifyBanner() {
   const resend = async () => {
     setBusy(true);
     setError('');
-    try { await api.post('/auth/resend-verification'); setSent(true); }
+    try { await auth.resendVerification(); setSent(true); }
     catch (err) { setError(errorMessage(err)); }
     finally { setBusy(false); }
   };
 
   return (
     <div className="banner warn">
-      <span>{sent ? t('auth.resent') : t('auth.verifyBanner')}</span>
+      <span>{t('auth.verifyBanner')}</span>
       {!sent && <button className="ghost" disabled={busy} onClick={resend}>{busy ? t('common.sending') : t('auth.resend')}</button>}
-      {error && <span className="err">{error}</span>}
+      {sent && <InlineAlert tone="success">{t('auth.resent')}</InlineAlert>}
+      {error && <InlineAlert tone="error">{error}</InlineAlert>}
     </div>
   );
 }

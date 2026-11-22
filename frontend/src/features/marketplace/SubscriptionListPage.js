@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { subscriptions } from '../../api/modules';
@@ -8,6 +8,7 @@ import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { formatDate, InlineAlert, PageHeader, StatusBadge } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
 
 export default function SubscriptionListPage() {
   const { t, i18n } = useTranslation();
@@ -15,31 +16,21 @@ export default function SubscriptionListPage() {
   const canAct = user?.accountStatus === 'active';
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
-  const [rows, setRows] = useState([]);
-  const [meta, setMeta] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError('');
-    const params = { ...(status ? { status } : {}), ...(page > 1 ? { page } : {}) };
-    try {
-      const data = await subscriptions.mine(params);
-      setRows(data.data || []);
-      setMeta(data.meta || null);
-    } catch (err) {
-      setRows([]); setMeta(null); setLoadError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [status, page]);
+  const loaders = useMemo(() => ({
+    list: (params, { signal }) => subscriptions.mine(params, { signal }),
+  }), []);
+  const params = useMemo(() => ({
+    list: { ...(status ? { status } : {}), ...(page > 1 ? { page } : {}) },
+  }), [status, page]);
+  const { sections, loadAll, retry } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
-  useEffect(() => { load(); }, [load]);
+  const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
+  const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
 
   const cancel = async (id) => {
     setMsg(''); setError(''); setErrors({});
@@ -47,9 +38,10 @@ export default function SubscriptionListPage() {
     try {
       await subscriptions.cancel(id);
       setMsg(t('subscriptions.cancelled'));
-      load();
+      loadAll(true);
     } catch (err) {
-      setErrors(fieldErrors(err));
+      const fe = fieldErrors(err);
+      setErrors(fe.id ? { [id]: fe.id } : fe);
       setError(errorMessage(err));
     } finally {
       setBusyId(null);
@@ -94,7 +86,7 @@ export default function SubscriptionListPage() {
       </section>
 
       <section className="card">
-        <PageState loading={loading} error={loadError} empty={!rows.length} onRetry={load}>
+        <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
           <div className="table-wrap">
             <table>
               <thead>

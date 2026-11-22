@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import AdminUsersPage from './AdminUsersPage';
+import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key) => key, i18n: { language: 'en' } }),
@@ -33,6 +34,8 @@ import { useAuth } from '../../auth/AuthContext';
 describe('AdminUsersPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    clearAsyncSectionCache();
+    window.confirm = jest.fn(() => true);
     useAuth.mockReturnValue({ user: { id: 1, role: 'admin' } });
     users.getByUsername.mockResolvedValue({
       data: { id: 2, username: 'target', role: 'user', roles: ['user'] },
@@ -72,6 +75,7 @@ describe('AdminUsersPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'admin.revokeRole' }));
 
     expect(await screen.findByText('admin.lastAdminProtected')).toBeTruthy();
+    expect(window.confirm).toHaveBeenCalled();
   });
 
   it('renders forum category options for scoped roles', async () => {
@@ -88,5 +92,25 @@ describe('AdminUsersPage', () => {
       scopeType: 'forum_category',
       scopeId: 7,
     }));
+  });
+
+  it('surfaces category load failures with a retry action', async () => {
+    forum.listCategories.mockRejectedValue(new Error('Categories unavailable'));
+    await search();
+
+    fireEvent.change(screen.getByLabelText('admin.roleName'), { target: { value: 'forum_moderator' } });
+
+    expect(await screen.findByText(/Categories unavailable/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'common.retry' })).toBeTruthy();
+  });
+
+  it('reloads role grants after a mutation', async () => {
+    await search();
+    expect(admin.listUserRoles).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'admin.grantRole' }));
+
+    await waitFor(() => expect(admin.grantUserRole).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(admin.listUserRoles).toHaveBeenCalledTimes(2));
   });
 });
