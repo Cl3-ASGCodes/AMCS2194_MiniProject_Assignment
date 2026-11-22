@@ -33,6 +33,7 @@ export function buildNavGroups({ t, permissions }) {
         ...(signedIn && verified ? [{ to: '/purchases/me', label: t('links.purchases') }] : []),
         ...(signedIn && verified ? [{ to: '/skins', label: t('links.skins') }] : []),
         ...(signedIn && verified ? [{ to: '/tips', label: t('links.tips') }] : []),
+        ...(creator && verified ? [{ to: '/creator/dashboard', label: t('social.creatorDashboard') }] : []),
         ...(creator && verified ? [{ to: '/creator/tiers', label: t('links.creatorTiers') }] : []),
         ...(manageItems && verified ? [{ to: '/creator/items', label: t('links.creatorItems') }] : []),
       ],

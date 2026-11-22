@@ -1,6 +1,6 @@
 # ACG Content Platform: Test Case Plan
 
-Scope: M4 Subscription & Marketplace, M5 Feed, M6 Forum, M8 Admin (ads + user status + role grants), Moderation/reports, Notifications, Profile Skins, Payment Gateway (mock), JWT auth layer, and the frontend pages for these.
+Scope: M4 Subscription & Marketplace, M5 Feed, M6 Forum, M8 Admin (ads + user status + role grants), Moderation/reports including confirmed-violation enforcement and legal packets, Notifications including violation notices, Profile Skins, Payment Gateway (mock), JWT auth layer, and the frontend pages for these.
 Canonical API contract: `Documentation/PRODUCT_AGENT_HANDOFF.md` sections 3 and 9. `AGENT_GUIDELINE.md` is retained as legacy planning context only.
 
 > **Honest limit:** no test plan can prove a system is bug-free. This plan aims for full coverage of the specified behaviour, boundary values, permissions, state transitions, failure paths and common security faults. Passing everything means "no known defects against this spec", which is the realistic exit bar.
@@ -265,6 +265,19 @@ Dev note: mint test tokens with `POST /api/v1/dev/token`; `X-Dev-Bypass: 1` is d
 | FEED-15 | P2 | P | Feed with 10,000 posts | | Response time within target; query uses index |
 | FEED-16 | P2 | F | Suggestion regeneration idempotent | run twice | No duplicate suggestion rows |
 
+## 9a. M5 social gating (`GATE`)
+
+| ID | Pri | Type | Scenario | Setup / Input | Expected |
+|---|---|---|---|---|---|
+| GATE-01 | P1 | F | Locked list entries expose only the teaser shape | Anonymous `GET /feed`, `/posts`, `/creators/:id/posts` with a `requiredTierId` post | `locked:true`, `teaser`, `access.reason='SUBSCRIPTION_REQUIRED'`; no `postContent`/`mediaUrl`/`contentId`/`artworkId` |
+| GATE-02 | P1 | N | Locked detail read is denied without leaking content | Anonymous or non-subscriber `GET /posts/:id` | 403 `CONTENT_LOCKED`; `error.details` carries tier id/name/price/reason; no body, content, or media key |
+| GATE-03 | P1 | F | Creator and admin bypass | Author or admin `GET /posts/:id` | 200; full post content returned |
+| GATE-04 | P1 | F | Higher-or-equal same-creator tier unlocks | Subscriber to a paid tier of the same creator reads a lower/equal-priced gated post | 200; full content unlocked |
+| GATE-05 | P1 | N | Lower-tier subscription does not unlock higher-priced post | Subscriber to a lower tier of the same creator reads a higher-priced post | 403 `CONTENT_LOCKED` |
+| GATE-06 | P1 | B | Cancelled but unexpired subscription keeps access | Cancel a subscription whose `endDate` is in the future, then read the post | 200 until `endDate` |
+| GATE-07 | P1 | F | Creator access/posts snapshots are actor-aware | `GET /creators/:id/access` and `/posts` anonymous vs authenticated | 200 with `hasAccess`, `activeTierIds`, `maxTierPrice`, `following`, `followerCount`, `tiers[]`; posts are `{ data, meta }` with locked/unlocked shapes |
+| GATE-08 | P1 | B | Expired subscription loses access | Subscription cancelled with `endDate` in the past | 403 `CONTENT_LOCKED` |
+
 ## 10. M6: Forum (`FOR`)
 
 | ID | Pri | Type | Scenario | Input | Expected |
@@ -291,6 +304,21 @@ Dev note: mint test tokens with `POST /api/v1/dev/token`; `X-Dev-Bypass: 1` is d
 | FOR-20 | P2 | I | Delete category with threads | | 409 (or cascade, documented); no FK 500 |
 | FOR-21 | P2 | S | XSS in title/body | | Inert, escaped on render |
 | FOR-22 | P2 | F | Category with zero threads | | 200 empty list |
+
+## 10a. Engagement and forum replies (`ENG`)
+
+| ID | Pri | Type | Scenario | Setup / Input | Expected |
+|---|---|---|---|---|---|
+| ENG-01 | P1 | F | List comments by target | `GET /comments?targetType=feed_post&targetId=<id>` | 200; paginated comments with author identity |
+| ENG-02 | P1 | F | Create comment and one-level reply | Verified user `POST /comments` with optional `parentId` | 201; reply nested under parent; one level only |
+| ENG-03 | P1 | N | Delete comment ownership | Owner and non-owner `DELETE /comments/:id` | Owner 200; non-owner 403/404 |
+| ENG-04 | P1 | F | Like is idempotent and removable | `PUT /likes` twice, then `DELETE /likes` with `{ targetType, targetId }` | One like row; removal clears it and counts |
+| ENG-05 | P1 | F | Follow/unfollow | `PUT`/`DELETE /follows/:id` | Follower count and `following` flag update; self-follow rejected |
+| ENG-06 | P1 | F | Share a post | Verified `POST /posts/:id/share` | 201; share row recorded and post `shareCount` incremented |
+| ENG-07 | P1 | F | List forum replies with authors | `GET /forum/threads/:id/replies` | 200; paginated replies with `{ id, username, displayName, avatarUrl }` authors |
+| ENG-08 | P1 | F | Create/delete forum reply | Verified `POST /forum/threads/:id/replies`, owner/admin `DELETE .../replies/:replyId` | 201/200; only owner or admin can delete |
+| ENG-09 | P1 | U | Engagement UI gates | Anonymous and unverified users view feed/post engagement controls | Controls disabled or prompt sign-in/verification; no engagement API calls |
+| ENG-10 | P1 | N | Unsupported targets and anonymous writes | Unsupported `targetType`, anonymous write for comments/likes/shares | 400/401; no rows created |
 
 ## 11. M8: Admin (`ADM`, `SKIN`)
 
@@ -386,6 +414,32 @@ Dev note: mint test tokens with `POST /api/v1/dev/token`; `X-Dev-Bypass: 1` is d
 | NOT-03 | P1 | F | Mark selected read | `POST /notifications/read` `{ ids:[...] }` | 200; `{ updated:n }`, only selected rows read |
 | NOT-04 | P1 | F | Mark all read | `POST /notifications/read` `{}` | 200; all U1 unread rows read |
 | NOT-05 | P1 | F | Lifecycle notification types | role grant, report resolution, post/thread moderation | Matching `role.granted`, `report.resolved`, `post.moderated`/`forum.thread.moderated` rows |
+| NOT-06 | P1 | F | Violation notice content | Three confirmations in 90 days for one user | Target receives `violation.confirmed` with payload `reportId`, `violationId`, category, count, and action; bell renders localized text or fallback |
+
+### 11.7 Moderation enforcement (`MOD`, continued)
+
+| ID | Pri | Type | Scenario | Setup / Input | Expected |
+|---|---|---|---|---|---|
+| MOD-11 | P1 | F | Repeated violations trigger auto-ban | Confirm three reports for one attributed user inside 90 days | Third action returns `accountStatus:'ban'`, sets user `banned`, records three violation rows, and notifies reporter/target |
+| MOD-12 | P1 | N | Duplicate confirmation is rejected | Confirm the same report twice | Second call 409 `CONFLICT`; no duplicate violation row |
+| MOD-13 | P1 | S | Restricted moderation actions require admin | Moderator calls confirm with `suspend`/`ban`, evidence preservation, and legal case endpoints | 403 for each admin-only action; no status, evidence, or case row created by the moderator |
+| MOD-14 | P1 | F | Evidence preservation | Admin `POST /moderation/reports/:id/evidence` with text/media/url/document kind | 201; snapshot, `sha256`, capturer, and legal hold persisted; audit recorded |
+| MOD-15 | P1 | F | Legal packet creation and listing | Admin `POST /moderation/legal-cases` with unique report IDs, then `GET /moderation/legal-cases` | 201 immutable snapshot with reference/hash and case items; 200 paginated list; non-admin 403 |
+| MOD-16 | P1 | F | Legal packet export formats | Admin `GET /moderation/legal-cases/:id/export?format=json|csv` and `format=pdf` | 200 JSON and quoted CSV with `Content-Disposition: attachment`; 400 for unsupported format |
+| MOD-17 | P1 | F | Own violation summary | Banned or warned user `GET /moderation/violations/me` | 200 with `count`, `recent`, 90-day window, ban threshold, account status, and latest action fields |
+
+## 11a. Creator dashboard reporting (`CRE`)
+
+Reporting only: supporter list is read-only; no payouts, withdrawals, provider actions, or complimentary grants.
+
+| ID | Pri | Type | Scenario | Setup / Input | Expected |
+|---|---|---|---|---|---|
+| CRE-01 | P1 | S | Creator dashboard role gate | Anonymous, plain user, and creator call the four `/creator/dashboard/*` routes | 401 anonymous; 403 plain user; 200 creator within date range |
+| CRE-02 | P1 | F | Overview aggregates are creator-scoped | Creator with tiers, subscriptions, tips, purchases, follows | 200 with supporter counts, tier/item counts, revenue totals, follower count, and range |
+| CRE-03 | P1 | F | Supporters list is read-only and paginated | Creator `GET /creator/dashboard/supporters` with filters/page | 200 `{ data, meta }` with identity, tier, and dates; no grant/payout action exposed |
+| CRE-04 | P1 | F | Income totals and breakdown | Creator `GET /creator/dashboard/income` | 200 with totals, by-currency breakdown, and time series |
+| CRE-05 | P1 | F | Activity is creator-scoped | Creator `GET /creator/dashboard/activity` | 200 paginated typed events; another creator's events absent |
+| CRE-06 | P1 | U | Dashboard UI load/refresh/states | Render `CreatorDashboardPage` with mocked APIs; refresh, fail, and empty responses | All sections load; refresh refetches; errors and empty states retry cleanly |
 
 ## 12. Mock layer and integration (`MOCK`, `INT`)
 
@@ -468,6 +522,21 @@ Dev note: mint test tokens with `POST /api/v1/dev/token`; `X-Dev-Bypass: 1` is d
 | UI-25 | P1 | U | Forum create/edit/delete/moderation actions call the API only after dialog confirmation and show status feedback | Pass |
 | UI-26 | P2 | U | Forum report action uses the modal `ReportForm` variant and shows a success status dialog | Pass |
 
+## 15a. Frontend social flows (`UI`, continued)
+
+| ID | Pri | Type | Scenario | Expected |
+|---|---|---|---|---|
+| UI-27 | P1 | U | `AuthorLink` destinations on posts, cards, and forum replies | Handle-based links point to `/u/:username`; no-handle fallback is `/posts?authorId=<id>`; author identity is serialized with `id`, `username`, `displayName`, `avatarUrl` |
+| UI-28 | P1 | U | Locked list card and detail paywall | Locked posts render `LockedPostCard` teasers only; `CONTENT_LOCKED` detail shows the tier paywall without rendering full content |
+| UI-29 | P1 | U | Engagement controls and `CommentModal` | Feed/post cards expose like/comment/share with count and busy states; comment modal creates, nests, and deletes one-level replies with notices |
+| UI-30 | P1 | U | Creator dashboard route and page states | `/creator/dashboard` is creator/admin verified-only; the page shows KPI/section load, refresh, retry, and empty states |
+| UI-31 | P1 | U | Tip modal reuse | `/tips` and tier card `onTip(tier)` use the shared `TipForm`/`TipModal`; API errors surface through the existing field/top-level error handling |
+| UI-32 | P1 | U | Moderation action controls | Admin/moderator views show confirm/dismiss, severity, and action controls; pending state disables submit and success/error notices render |
+| UI-33 | P1 | U | Legal packet tools | Admin can select reports, preserve evidence, prepare a packet, and download JSON/CSV without enabling admin tools for moderators |
+| UI-34 | P1 | U | Scam report attribution | Report form supports `scam` and optional `reportedUserId` and submits both fields through the moderation API wrapper |
+| UI-35 | P1 | U | Profile violation banner | Own profile shows the latest violation category/action and count from `myViolations()`; users with no violations see no banner |
+| UI-36 | P1 | U | Violation notification rendering | Bell renders `payload.text`, localized `violation.confirmed` type labels, and fallback copy for payloads without text |
+
 ## 16. Non-functional (`NFR`)
 
 | ID | Pri | Type | Scenario | Target |
@@ -507,17 +576,20 @@ Latest executed counts: 2026-11-22. Evidence and scope notes are in `POST_TEST_R
 | PUR + TIP | 22 | 8 | 0 | 14 | |
 | PAY | 13 | 4 | 0 | 9 | |
 | POST + FEED | 36 | 12 | 0 | 24 | |
+| GATE | 8 | 7 | 0 | 1 | Locked shapes, `CONTENT_LOCKED`, bypass/subscription rules, and creator snapshots; post-`endDate` expiry not automated. |
 | FOR | 22 | 11 | 0 | 11 | |
+| ENG | 10 | 10 | 0 | 0 | Comments/replies, likes, follows, shares, forum replies, UI gates, and invalid targets. |
 | ADM + SKIN | 37 | 15 | 0 | 22 | |
 | DASH | 6 | 6 | 0 | 0 | Admin-only access, event dedupe/rollup, aggregates, details, and UI load/refresh. |
+| CRE | 6 | 6 | 0 | 0 | Creator role gate, overview, read-only supporters, income, activity, and UI states. |
 | ROL | 10 | 5 | 0 | 5 | |
-| MOD | 10 | 5 | 0 | 5 | |
-| NOT | 5 | 3 | 0 | 2 | |
+| MOD | 17 | 12 | 0 | 5 | Adds repeated-violation auto-ban, duplicate confirmation, admin-only actions, evidence, legal packets/exports, and own summary. |
+| NOT | 6 | 4 | 0 | 2 | Adds violation notice payload/rendering intent. |
 | MOCK + INT + DB | 21 | 2 | 0 | 19 | |
 | SEC | 14 | 4 | 0 | 10 | |
-| UI | 26 | 11 | 0 | 15 | Nav grouping, verified gating, accessible dialogs, forum AJAX actions, and modal reports. |
+| UI | 36 | 21 | 0 | 15 | Adds moderation action/legal controls, scam attribution, profile banner, and violation notification rendering. |
 | NFR | 6 | 0 | 0 | 6 | |
-| **Total** | **334** | **121** | **0** | **213** | 36.2% of listed cases had passing automated intent coverage. |
+| **Total** | **376** | **162** | **0** | **214** | 43.1% of listed cases had passing automated intent coverage. |
 
 ## 18a. Admin dashboard metrics (`DASH`)
 

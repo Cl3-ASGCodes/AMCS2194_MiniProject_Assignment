@@ -36,7 +36,7 @@ const reports = z.object({
   query: z.object({
     ...rangeShape,
     status: z.enum(['open', 'reviewing', 'resolved', 'dismissed']).optional(),
-    category: z.enum(['inappropriate', 'cyberbullying', 'copyright', 'other']).optional(),
+    category: z.enum(['inappropriate', 'cyberbullying', 'copyright', 'scam', 'other']).optional(),
     targetType: z.enum(['content', 'artwork', 'feed_post', 'forum_thread', 'user']).optional(),
     groupBy: z.enum(['day', 'category', 'status', 'targetType']).default('day'),
   }).refine(validRange, 'Invalid range'),
@@ -50,4 +50,4 @@ const errors = z.object({
   }).refine(validRange, 'Invalid range'),
 });
 
-module.exports = { overview, performance, reports, errors };
+module.exports = { overview, performance, reports, errors, rangeShape, pageShape, validRange };

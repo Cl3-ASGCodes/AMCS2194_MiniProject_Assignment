@@ -1,6 +1,7 @@
 const { SubscriptionTier, UserSubscription } = require('../../db/models');
 const { withTransaction, paginate } = require('../../db/helpers');
 const payments = require('../../services/payments');
+const cache = require('../../services/cache');
 const AppError = require('../../utils/AppError');
 const { assertOwnerOrRole } = require('../../utils/ownership');
 
@@ -38,6 +39,7 @@ const subscribe = (userId, input, opts = {}) => withTransaction(async (transacti
     userId, tierId: input.tierId, status: 'active', startDate, endDate,
     stripeSubscriptionId: charge.ref,
   }, { transaction });
+  await cache.invalidateContentCache();
   return { subscription, charge };
 });
 
@@ -49,6 +51,7 @@ const cancel = async (id, user) => {
   const sub = await UserSubscription.findByPk(id);
   assertOwnerOrRole(sub, user, { ownerField: 'userId' });
   if (sub.status !== 'cancelled') await sub.update({ status: 'cancelled' });
+  await cache.invalidateContentCache();
   return sub;
 };
 

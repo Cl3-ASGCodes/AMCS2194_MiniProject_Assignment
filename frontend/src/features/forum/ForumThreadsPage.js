@@ -7,7 +7,7 @@ import { hasRole, useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { ChipFilter, ConfirmDialog, formatDate, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
+import { AuthorLink, ChipFilter, ConfirmDialog, formatDate, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import ReportForm from '../moderation/ReportForm';
 
@@ -240,6 +240,7 @@ export default function ForumThreadsPage() {
                       <h3><Link to={`/forum/threads/${row.id}`}><LimitedText>{row.title}</LimitedText></Link></h3>
                       {row.threadBody && <p className="clamp-two wrap-anywhere" title={typeof preview === 'string' ? preview : undefined}>{preview}</p>}
                       <div className="thread-meta">
+                        <AuthorLink author={row.author} authorId={row.creatorId} compact />
                         <span>{t('forum.category')}: {categories.find((category) => String(category.id) === String(row.categoryId))?.categoryName || row.categoryId}</span>
                         {date && <span>{date}</span>}
                         {row.moderationStatus && row.moderationStatus !== 'visible' && (

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import {
   ChipFilter, DataTable, KpiCard, MiniBar, SectionPanel, formatDate, formatMoney, formatNumber,
   formatPercent, ItemCard, LimitedText, PostCard, ReceiptCard, StatusBadge, translatedLabel,
@@ -87,12 +88,14 @@ describe('shared UX primitives', () => {
     const name = 'AnItemNameThatShouldNeverOverflowItsCard';
     const description = 'DescriptionWithNoSpaces中文😀AndMoreCharacters0123456789';
     render(
-      <ItemCard
-        item={{ itemName: name, description, itemType: 'other', price: 10, creatorId: 7 }}
-        creatorLabel="Creator"
-        priceLabel="Price"
-        buyLabel="Buy"
-      />,
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <ItemCard
+          item={{ itemName: name, description, itemType: 'other', price: 10, creatorId: 7 }}
+          creatorLabel="Creator"
+          priceLabel="Price"
+          buyLabel="Buy"
+        />
+      </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { name }).className).toContain('truncate');
     const detail = screen.getByText(description);
@@ -103,10 +106,12 @@ describe('shared UX primitives', () => {
   it('uses the media URL as the title for shortened post link text', () => {
     const url = 'https://example.com/a/very/long/media/path/file.png';
     render(
-      <PostCard
-        post={{ displayName: 'Creator', username: 'creator', postContent: 'Body', mediaUrl: url }}
-        mediaLabel="Open media"
-      />,
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <PostCard
+          post={{ displayName: 'Creator', username: 'creator', postContent: 'Body', mediaUrl: url }}
+          mediaLabel="Open media"
+        />
+      </MemoryRouter>,
     );
     const link = screen.getByRole('link', { name: 'Open media' });
     expect(link.querySelector('.truncate').getAttribute('title')).toBe(url);

@@ -282,16 +282,127 @@ export function Avatar({ name = '', src, size = '' }) {
     : <span className={`avatar placeholder ${size}`.trim()} aria-hidden="true">{initial}</span>;
 }
 
-export function PostCard({ post, badge, authorLabel, mediaLabel, viewLabel, detailTo, actions, children }) {
-  const author = post.displayName || post.username || (authorLabel ? `${authorLabel} ${post.authorId}` : '');
+export function AuthorLink({ author, authorId, username, displayName, avatarUrl, size = '', compact = false, to, className = '' }) {
+  const { t } = useTranslation();
+  const identity = author || {};
+  const id = authorId ?? identity.id ?? identity.authorId ?? identity.userId;
+  const handle = username ?? identity.username;
+  const name = displayName ?? identity.displayName ?? handle ?? id;
+  const src = avatarUrl ?? identity.avatarUrl;
+  const destination = to || (handle ? `/u/${encodeURIComponent(handle)}` : id != null ? `/posts?authorId=${encodeURIComponent(id)}` : null);
+  const content = (
+    <>
+      <Avatar name={name} src={src} size={size} />
+      <span className="author-link-text">
+        <LimitedText>{name}</LimitedText>
+        {!compact && handle && <LimitedText className="muted">@{handle}</LimitedText>}
+      </span>
+    </>
+  );
+  const classes = `author-link ${className}`.trim();
+  return destination
+    ? <Link className={classes} to={destination} aria-label={`${t('social.viewProfile')}: ${name}`}>{content}</Link>
+    : <span className={classes}>{content}</span>;
+}
+
+export function EngagementBar({ post = {}, canAct = false, busy = false, liked = false, onLike, onComment, onShare }) {
+  const { t, i18n } = useTranslation();
+  const number = (value) => formatNumber(value, i18n.language);
+  const count = (value) => (value == null ? null : <span className="engagement-count">{number(value)}</span>);
+  return (
+    <div className="engagement-bar" aria-label={t('social.engagement')}>
+      <button
+        type="button"
+        className={`engagement-button ${liked ? 'active' : ''}`}
+        disabled={!canAct || busy || !onLike}
+        aria-pressed={liked}
+        onClick={() => onLike?.(post)}
+      >
+        <span aria-hidden="true">♥</span> {liked ? t('social.liked') : t('social.like')}
+        {count(post.likeCount)}
+      </button>
+      <button
+        type="button"
+        className="engagement-button"
+        disabled={!canAct || !onComment}
+        onClick={() => onComment?.(post)}
+      >
+        <span aria-hidden="true">↩</span> {t('social.comment')}
+        {count(post.commentCount)}
+      </button>
+      <button
+        type="button"
+        className="engagement-button"
+        disabled={!canAct || busy || !onShare}
+        onClick={() => onShare?.(post)}
+      >
+        <span aria-hidden="true">↻</span> {t('social.repost')}
+        {count(post.shareCount)}
+      </button>
+    </div>
+  );
+}
+
+export function LockedPostCard({ post, badge, subscribeTo, onSubscribe, subscribeLabel, viewLabel, detailTo, children }) {
+  const { t } = useTranslation();
+  const access = post.access || {};
+  const actionLabel = subscribeLabel || (access.requiredTierName
+    ? t('social.unlockWith', { tier: access.requiredTierName })
+    : t('social.unlock'));
+  return (
+    <article className="post-card locked-post">
+      <div className="post-head">
+        <AuthorLink author={post.author} authorId={post.authorId} />
+        {badge && <StatusBadge>{badge}</StatusBadge>}
+        <StatusBadge tone="warning">{t('social.locked')}</StatusBadge>
+      </div>
+      <div className="locked-teaser" aria-label={t('social.lockedTeaser')}>
+        <p className="eyebrow">{post.teaser?.title || t('social.lockedPost')}</p>
+        <p className="clamp-two wrap-anywhere">{post.teaser?.excerpt || t('social.lockedExcerpt')}</p>
+      </div>
+      <div className="post-foot locked-actions">
+        {onSubscribe
+          ? <button type="button" className="btn" onClick={() => onSubscribe(post)}>{actionLabel}</button>
+          : subscribeTo
+            ? <Link className="btn" to={subscribeTo}>{actionLabel}</Link>
+            : <span className="muted">{t('social.subscriptionRequired')}</span>}
+        {viewLabel && detailTo && <Link className="link" to={detailTo}>{viewLabel}</Link>}
+      </div>
+      {children}
+    </article>
+  );
+}
+
+export function PostCard({
+  post = {}, badge, authorLabel, mediaLabel, viewLabel, detailTo, actions, children,
+  showEngagement = false, canEngage = false, engagementBusy = false, onLike, onComment, onShare,
+}) {
+  if (post.locked) {
+    return (
+      <LockedPostCard
+        post={post}
+        badge={badge}
+        subscribeTo={post.subscribeTo}
+        onSubscribe={post.onSubscribe}
+        viewLabel={viewLabel}
+        detailTo={detailTo}
+      >
+        {children}
+      </LockedPostCard>
+    );
+  }
+  const authorName = post.author?.displayName || post.author?.username || post.displayName
+    || post.username || (authorLabel ? `${authorLabel} ${post.authorId}` : '');
   return (
     <article className="post-card">
       <div className="post-head">
-        <Avatar name={author || post.username || post.authorId} src={post.avatarUrl} />
-        <div className="post-identity">
-          <strong><LimitedText>{author}</LimitedText></strong>
-          <LimitedText className="muted">@{post.username || post.authorId}</LimitedText>
-        </div>
+        <AuthorLink
+          author={post.author}
+          authorId={post.authorId}
+          username={post.username}
+          displayName={post.displayName || authorName}
+          avatarUrl={post.avatarUrl}
+        />
         {badge && <StatusBadge>{badge}</StatusBadge>}
       </div>
       <p className="post-content wrap-anywhere">{post.postContent}</p>
@@ -299,6 +410,17 @@ export function PostCard({ post, badge, authorLabel, mediaLabel, viewLabel, deta
         <a className="post-media-link" href={post.mediaUrl} target="_blank" rel="noreferrer">
           <LimitedText title={post.mediaUrl}>{mediaLabel}</LimitedText>
         </a>
+      )}
+      {(showEngagement || onLike || onComment || onShare) && (
+        <EngagementBar
+          post={post}
+          canAct={canEngage}
+          busy={engagementBusy}
+          liked={!!post.likedByMe}
+          onLike={onLike}
+          onComment={onComment}
+          onShare={onShare}
+        />
       )}
       <div className="post-foot">
         {detailTo && <Link to={detailTo}>{viewLabel}</Link>}
@@ -309,7 +431,7 @@ export function PostCard({ post, badge, authorLabel, mediaLabel, viewLabel, deta
   );
 }
 
-export function ItemCard({ item, badge, badgeTone = 'neutral', creatorLabel, priceLabel, buyLabel, buyTo, canBuy, typeLabel, freeLabel, artIcon }) {
+export function ItemCard({ item, badge, badgeTone = 'neutral', creatorLabel, priceLabel, buyLabel, buyTo, canBuy, typeLabel, freeLabel, artIcon, creator }) {
   const type = String(item.itemType || 'other').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'other';
   const isFree = Number(item.price) === 0;
   const descriptionTitle = typeof item.description === 'string' ? item.description : undefined;
@@ -323,7 +445,7 @@ export function ItemCard({ item, badge, badgeTone = 'neutral', creatorLabel, pri
         <LimitedText as="h3">{item.itemName}</LimitedText>
         <p className="muted clamp-two wrap-anywhere" title={descriptionTitle}>{item.description}</p>
         <div className="item-card-meta wrap-anywhere">
-          <span>{creatorLabel}: {item.creatorId}</span>
+          <span className="item-creator">{creatorLabel}: <AuthorLink author={creator || item.creator} authorId={item.creatorId} compact /></span>
           <span>{typeLabel || type}</span>
           <strong className={isFree ? 'free-label' : ''}>{isFree && freeLabel ? freeLabel : <>{priceLabel}: <Money value={item.price} currency="MYR" /></>}</strong>
         </div>
@@ -352,6 +474,7 @@ export function TierCard({
   selectedCurrencyLabel,
   tipTo,
   tipLabel,
+  onTip,
   hideCurrency = false,
 }) {
   const { t } = useTranslation();
@@ -369,7 +492,9 @@ export function TierCard({
       <p className="muted wrap-anywhere">{baseLabel || t('ux.baseMYR')} · {selectedCurrencyLabel || t('ux.selectedCurrency')} {currency}</p>
       <p className="muted wrap-anywhere">{benefitsLabel}</p>
       <p className="tier-benefits clamp-three" title={benefitsTitle}>{tier.benefits}</p>
-      {tipTo && <Link className="btn ghost" to={tipTo}>{tipLabel || t('links.tips')}</Link>}
+      {onTip
+        ? <button type="button" className="btn ghost" onClick={() => onTip(tier)}>{tipLabel || t('links.tips')}</button>
+        : tipTo && <Link className="btn ghost" to={tipTo}>{tipLabel || t('links.tips')}</Link>}
       {canSubscribe && (
         <div className="tier-actions">
           {!hideCurrency && (

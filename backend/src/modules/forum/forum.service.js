@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { FeedPost, ForumCategory, ForumThread, User } = require('../../db/models');
+const { FeedPost, ForumCategory, ForumThread, ForumReply, User } = require('../../db/models');
 const { paginate } = require('../../db/helpers');
 const AppError = require('../../utils/AppError');
 const sanitize = require('../../utils/sanitize');
@@ -8,6 +8,8 @@ const audit = require('../../services/audit');
 const cache = require('../../services/cache');
 const { notify } = require('../../services/notify');
 const roles = require('../roles/roles.service');
+const engagement = require('../engagement/engagement.service');
+const { authorMap } = require('../users/users.serializer');
 const { isOwner } = require('../../utils/ownership');
 
 const FORUM_SCOPE = 'forum_category';
@@ -150,7 +152,35 @@ const visibleThreadWhere = (query, actor) => {
   return where;
 };
 
-const listThreads = (query, page, actor) => paginate(ForumThread, { where: visibleThreadWhere(query, actor) }, page);
+const serializeThreads = async (threads, actor, userId = null) => {
+  const authors = await authorMap(threads.map((thread) => ({ authorId: thread.creatorId })));
+  const counts = await engagement.countsFor('forum_thread', threads.map((thread) => thread.id), userId);
+  const liked = await engagement.likedByMe('forum_thread', threads.map((thread) => thread.id), userId);
+  const following = await engagement.followingAuthors(threads.map((thread) => thread.creatorId), userId);
+  const replies = threads.length
+    ? await ForumReply.count({ where: { threadId: threads.map((thread) => thread.id) }, group: ['threadId'] })
+    : [];
+  const replyCounts = new Map(replies.map((row) => [String(row.threadId), Number(row.count)]));
+  return threads.map((thread) => {
+    const entryCounts = counts.get(String(thread.id)) || { likeCount: 0, commentCount: 0, shareCount: 0 };
+    return {
+      ...thread.toJSON(),
+      author: authors.get(String(thread.creatorId)) || null,
+      likeCount: entryCounts.likeCount,
+      commentCount: entryCounts.commentCount + (replyCounts.get(String(thread.id)) || 0),
+      shareCount: entryCounts.shareCount,
+      ...(userId && {
+        likedByMe: liked.has(String(thread.id)),
+        followingAuthor: following.has(String(thread.creatorId)),
+      }),
+    };
+  });
+};
+
+const listThreads = async (query, page, actor, userId = null) => {
+  const { rows, meta } = await paginate(ForumThread, { where: visibleThreadWhere(query, actor) }, page);
+  return { rows: await serializeThreads(rows, actor, userId), meta };
+};
 
 const findThreadRaw = async (id) => {
   const thread = await ForumThread.findByPk(id);
@@ -158,10 +188,32 @@ const findThreadRaw = async (id) => {
   return thread;
 };
 
-const findThread = async (id, actor) => {
+const findThread = async (id, actor, userId = null) => {
   const thread = await ForumThread.findOne({ where: { id, ...visibleThreadWhere({}, actor) } });
   if (!thread) throw AppError.notFound('Thread not found');
-  return thread;
+  return (await serializeThreads([thread], actor, userId))[0];
+};
+
+const listReplies = async (id, page, actor, userId = null) => {
+  await findThread(id, actor, userId);
+  return engagement.listReplies(id, page, userId);
+};
+
+const createReply = async (id, userId, input, req, actor) => {
+  await findThread(id, actor, userId);
+  const reply = await engagement.createReply(id, userId, input, req);
+  return engagement.serializeReply(reply, userId);
+};
+
+const removeReply = async (id, replyId, actor, req) => {
+  const thread = await findThreadRaw(id);
+  const reply = await ForumReply.findByPk(replyId);
+  if (!reply || String(reply.threadId) !== String(id)) throw AppError.notFound('Reply not found');
+  if (!isOwner(reply, actor, 'userId')) {
+    try { assertThreadModerator(actor, thread.categoryId); }
+    catch (e) { assertForumManager(actor, thread.categoryId, thread); }
+  }
+  return engagement.deleteReply(reply, req);
 };
 
 const updateThread = async (id, actor, input) => {
@@ -232,4 +284,7 @@ module.exports = {
   updateThread,
   removeThread,
   moderateThread,
+  listReplies,
+  createReply,
+  removeReply,
 };

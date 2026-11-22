@@ -14,6 +14,9 @@ router.use('/subscriptions', require('./modules/subscriptions/subscriptions.rout
 router.use('/items', require('./modules/items/items.routes'));
 router.use('/purchases', require('./modules/purchases/purchases.routes'));
 router.use('/tips', require('./modules/tips/tips.routes'));
+router.use('/creators', require('./modules/access/access.routes'));
+router.use('/creator/dashboard', require('./modules/creator/creator.routes'));
+router.use('/', require('./modules/engagement/engagement.routes'));
 router.use('/posts', require('./modules/posts/posts.routes'));
 router.use('/feed', require('./modules/feed/feed.routes'));
 router.use('/forum', require('./modules/forum/forum.routes'));

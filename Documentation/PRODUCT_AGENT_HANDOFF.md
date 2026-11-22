@@ -6,12 +6,12 @@ As-built product context for the next LLM/agent, human maintainer, or reviewer. 
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
-| Last verified | 2026-11-21 |
+| Version | 1.3 |
+| Last verified | 2026-11-22 |
 | Branch in workspace | `Cl3-branch` |
-| HEAD at verification | `062964d` |
-| Worktree at verification | Dirty: modified tracked files plus untracked module/page/test/doc files |
-| Tracking status | This file and `AGENT_GUIDELINE.md` are tracked and dirty; `Documentation/TEST_CASES.md`, `Documentation/POST_TEST_REPORT.md`, and the handoff snapshots are untracked |
+| HEAD at verification | `e67ee08` (last commit; **not** `062964d`) |
+| Worktree at verification | Dirty with the uncommitted M4/M5/M6 social-layer and moderation-enforcement updates: new backend modules/models/migrations, frontend social/moderation UI, and new/updated tests |
+| Tracking status | The five synced documents are tracked; this pass leaves the social-layer and moderation-enforcement source changes uncommitted |
 | Owner | Project maintainer / assigned agent |
 | Committed verification artifacts | None; results below are command summaries, not stored logs |
 
@@ -31,7 +31,7 @@ Do not copy values from the root `.env` into docs or code. Document variable nam
 
 ## 1. Product snapshot
 
-ACG is an Anime / Comic / Games community platform. The delivered build is full-stack for the assignment modules but backend-heavy for the broader platform spec: auth/profile/upload/notification primitives plus M4/M5/M6/M8, skins, and mock-first payments.
+ACG is an Anime / Comic / Games community platform. The delivered build is full-stack for the assignment modules but backend-heavy for the broader platform spec: auth/profile/upload/notification primitives plus M4/M5/M6/M8, skins, mock-first payments, an uncommitted social layer of backend-enforced post gating, engagement APIs, and creator dashboard reporting, plus uncommitted moderation enforcement with violation tracking, repeated-violation auto-bans, legal evidence snapshots, and JSON/CSV exports.
 
 | Area | Current state |
 |---|---|
@@ -40,8 +40,8 @@ ACG is an Anime / Comic / Games community platform. The delivered build is full-
 | Database | MySQL 8 via Sequelize; additive migrations via Umzug |
 | Cache / queues / realtime | Redis for response/account cache and BullMQ; Socket.io with Redis adapter but no module handlers |
 | Storage | S3-compatible storage; RustFS in dev, external S3/R2 in prod |
-| Delivered modules | M4 tiers/subscriptions/marketplace/purchases/tips, M5 posts/feed, M6 forum with scoped roles, M8 admin ads/user status/role grants, moderation/reports, notifications, profile skins, mock-first payments |
-| Frontend | React SPA with auth/profile primitives plus role-aware pages for M4/M5/M6/M8, moderation, skins, checkout, tips, public ads, and a dev-only role switcher |
+| Delivered modules | M4 tiers/subscriptions/marketplace/purchases/tips, M5 posts/feed with backend-enforced subscription gating, M6 forum with replies and scoped roles, social engagement (comments/likes/follows/shares), creator dashboard reporting, M8 admin ads/user status/role grants, moderation/reports with violation enforcement and legal packets, notifications, profile skins, mock-first payments |
+| Frontend | React SPA with auth/profile primitives plus role-aware pages for M4/M5/M6/M8, social feed/profile/tipping flows, creator dashboard, moderation actions/legal tools, profile violation banner, violation notifications, skins, checkout, tips, public ads, and a dev-only role switcher |
 | Platform primitives | auth, users, uploads, notifications, mail, audit, tags, i18n, FX, moderation, translate, Stripe webhook verification |
 
 Module status summary:
@@ -50,10 +50,11 @@ Module status summary:
 |---|---|---|
 | Auth/profile/users/uploads | Delivered primitives | Real JWT sessions, profile/settings, presigned uploads |
 | M4 marketplace | Delivered | Tiers, subscriptions, items, purchases, tips; no admin user-list route |
-| M5 posts/feed | Delivered | CRUD posts + paginated feed with relevance sort and actor-aware hidden-post filtering |
-| M6 forum | Delivered | Category create/update/leave, scoped owner/moderators, hidden-thread visibility, full thread CRUD |
+| M5 posts/feed | Delivered | CRUD posts + paginated feed with relevance sort, actor-aware hidden-post filtering, and `requiredTierId` gating through the shared post serializer |
+| M6 forum | Delivered | Category create/update/leave, scoped owner/moderators, hidden-thread visibility, full thread CRUD, and forum replies |
+| Social layer (M4/M5/M6 continuation) | Delivered, uncommitted | Central entitlement checks with creator/admin bypass and same-creator tier-price rule; locked list teasers and `CONTENT_LOCKED` detail errors; comments, likes, follows, shares, and creator dashboard reporting |
 | M8 admin/ads | Delivered | Admin ad CRUD, user status, user role grants, dashboard metrics, and public active-ads listing |
-| Roles/moderation/notifications | Delivered | Global/scoped roles, report queue, post/thread moderation, reporter/author notifications |
+| Roles/moderation/notifications | Delivered, uncommitted enforcement additions | Global/scoped roles, report queue, post/thread moderation, confirmed-violation records, 90-day auto-ban at three violations, admin-only evidence/legal packets, reporter and violator notifications, and own-profile violation banner |
 | Skins | Delivered | Skin item browse/apply/reset; ownership enforced via paid purchases |
 | Payments | Delivered mock-first; Stripe partial | Mock charge helpers and webhook verification exist; no mounted checkout/connect API routes |
 | Reader/content/artwork/chat | Planned or schema-only | Tables may exist; no mounted API module |
@@ -102,7 +103,9 @@ Queue defaults are centralized in `backend/src/queues/index.js`: 3 attempts, exp
 - `backend/src/services/events.js` is an in-process event bus.
 - `backend/src/listeners.js` handles `USER_DELETED` and `USER_PURGE`.
 - `backend/src/sockets/index.js` initializes Socket.io with Redis pub/sub, JWT handshake auth, and a per-user room `user:{id}`. No module-specific socket handlers are registered yet.
-- Redis keys in use include `acct:{userId}`, `http:{locale}:{url}`, `stripe:evt:{id}`, and BullMQ/Socket.io internal keys.
+- Redis keys in use include `acct:{userId}`, `actor:{userId}`, `http:{locale}:{url}`, `stripe:evt:{id}`, and BullMQ/Socket.io internal keys.
+- `backend/src/middleware/cache.js` now sets `Vary: Authorization` on cached GETs and `Cache-Control: private, no-store` for authenticated responses or responses containing a locked post. Creator access/post routes set the same headers directly.
+- `backend/src/services/cache.js` exposes `invalidate()` and `invalidateContentCache()`, which clear feed/post/creator-post HTTP cache keys; post create/update/delete call the content invalidation helper.
 
 ### 2.4 Dev vs prod
 
@@ -153,7 +156,7 @@ Exceptions: `GET /health`, `GET /api/v1/docs.json`, and the Stripe webhook retur
 
 ### 3.4 Caching and rate limits
 
-- Anonymous GET responses may be cached by `cacheResponse(ttl)`; logged-in requests are never response-cached. Cache hits add `X-Cache: HIT`, misses add `X-Cache: MISS`.
+- Anonymous GET responses may be cached by `cacheResponse(ttl)`; logged-in requests are never response-cached and receive `Vary: Authorization` plus `Cache-Control: private, no-store`. Locked-post list responses are also emitted with `no-store`. Cache hits add `X-Cache: HIT`, misses add `X-Cache: MISS`.
 - Rate limits from `backend/src/middleware/rateLimit.js`:
 
 | Limiter | Window / limit |
@@ -178,11 +181,13 @@ Exceptions: `GET /health`, `GET /api/v1/docs.json`, and the Stripe webhook retur
 - Public: `/`, `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/u/:username`, `/unauthorized`, `/tiers`, `/items`, `/posts`, `/posts/:id`, `/feed`, `/forum`, `/forum/threads`, `/forum/threads/:id`, `/ads/active`.
 - Auth: `/profile`, `/settings`, `/subscriptions/me`, `/purchases/me`.
 - Verified: `/checkout/:id`, `/tips`, `/skins`.
-- Creator/admin: `/creator/tiers` (creator only), `/creator/items` (creator/admin).
+- Creator/admin: `/creator/dashboard` (creator/admin, `requireVerified`; reporting only), `/creator/tiers` (creator only), `/creator/items` (creator/admin).
+- `/tips` shares the reusable `TipForm` with tier cards via `TipModal`; tier cards call `onTip(tier)` rather than navigating away.
 - Admin: `/admin/ads`, `/admin/users`, `/admin/dashboard`; Moderation: `/moderation`.
 - `RoleRoute` (`frontend/src/components/RoleRoute.js`) checks `user.roles[]` (with legacy `user.role` fallback) and `user.accountStatus === 'active'` when `requireVerified` is set; backend guards remain authoritative.
 - `DevRoleSwitcher` (`frontend/src/components/DevRoleSwitcher.js`) is a one-click role-login panel hidden unless `REACT_APP_ENABLE_DEV_ROLE_SWITCHER=1` and `NODE_ENV !== 'production'`. It offers User, Creator, Moderator and Admin buttons; `useDevRoleLogin` calls `POST /api/v1/dev/token`, applies the access token, reloads the user from `/users/me`, enables `X-Dev-Bypass` in non-prod, then opens the role landing page (`user`/`moderator` → `/posts`, `creator` → `/creator/tiers`, `admin` → `/admin/users`). The JWT carries only `user`/`admin`; the selected role is granted in `user_roles` and returned as `user.devRole` before reload. The dev token is memory-only, so a full browser refresh loses the session. Enable the flag in `.env` and restart the frontend container.
-- All module API calls go through `frontend/src/api/modules.js` and the shared Axios client; do not duplicate endpoint URLs in page components.
+- All module API calls go through `frontend/src/api/modules.js` and the shared Axios client; do not duplicate endpoint URLs in page components. Moderation wrappers are `actOnReport`, `preserveEvidence`, `listViolations`, `myViolations`, `listLegalCases`, `createLegalCase`, and `exportLegalCase`.
+- `/moderation` exposes confirm/dismiss and severity/action controls, evidence preservation, and legal packet selection/download to moderator/admin roles; `/profile` consumes `myViolations()` for the violation banner; `NotificationBell` renders localized `violation.confirmed` notice text with a fallback.
 - Module pages use existing React patterns: functional components, React Router, `useTranslation`, `PageState`, `Pagination`, local component state, `Modal`/`ConfirmDialog`/`StatusDialog` for forum actions, and `ConfirmButton` for legacy/non-forum flows. Header grouping is defined in `frontend/src/config/navigation.js`. There is no React Query, React Hook Form, Tailwind, or Tiptap setup in this build.
 - `npm run build` is the only static frontend check; it runs CRA's ESLint plugin. There is no separate frontend lint script or CI pipeline.
 
@@ -255,13 +260,24 @@ Sources: `backend/src/modules/{tiers,subscriptions,items,purchases,tips}`.
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/posts` | Public/Auth | Paginated posts, `?authorId=`, `?sort=relevance`; hidden posts filtered by actor |
-| POST | `/posts` | Verified, strict | Create post; optional `contentId`/`artworkId` must exist |
-| GET | `/posts/:id` | Public/Auth | Single post; hidden posts visible only to author/moderators/scoped owners |
-| PUT | `/posts/:id` | Owner/Admin, verified | Edit content/media only |
+| POST | `/posts` | Verified, strict | Create post; optional `contentId`/`artworkId` must exist; optional `requiredTierId` must belong to the author |
+| GET | `/posts/:id` | Public/Auth | Single post; hidden posts visible only to author/moderators/scoped owners; locked posts return 403 `CONTENT_LOCKED` with access details |
+| PUT | `/posts/:id` | Owner/Admin, verified | Edit content/media and nullable `requiredTierId` |
 | DELETE | `/posts/:id` | Owner/Admin, verified | Delete post |
-| GET | `/feed` | Public/Auth | Paginated feed; `?sort=relevance` affects signed-in users |
+| GET | `/feed` | Public/Auth | Paginated feed; `?sort=relevance` affects signed-in users; locked posts appear as teasers |
+
+`backend/src/modules/posts/post.serializer.js` is the shared serializer for `/posts`, `/feed`, and creator posts. Locked list entries contain only `{ locked: true, teaser, access: { requiredTierId, requiredTierName, requiredTierPrice, reason: 'SUBSCRIPTION_REQUIRED' } }` plus identity/metadata fields; they omit `postContent`, `mediaUrl`, `contentId`, and `artworkId`. A locked detail read returns 403 `CONTENT_LOCKED` with the same `access` object in `error.details`.
 
 Sources: `backend/src/modules/posts`, `backend/src/modules/feed`.
+
+### 4.4b Creator access and creator posts
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/creators/:creatorId/access` | Public/Auth | Access snapshot: `hasAccess`, `activeTierIds`, `maxTierPrice`, `following`, `followerCount`, and a `tiers[]` array |
+| GET | `/creators/:creatorId/posts` | Public/Auth | Paginated `{ data, meta }` posts by a creator, serialized as unlocked or locked teasers |
+
+Source: `backend/src/modules/access`. Access rules live in `backend/src/modules/access/access.service.js`: admin and the creator bypass gates, active or cancelled-but-unexpired subscriptions grant access, and a paid tier unlocks same-creator tiers priced equal or lower.
 
 ### 4.5 M6 — forum
 
@@ -282,6 +298,24 @@ Sources: `backend/src/modules/posts`, `backend/src/modules/feed`.
 | DELETE | `/forum/threads/:id` | Owner/Scoped forum moderator/Global moderator/Admin, verified | Delete thread; audited |
 
 Source: `backend/src/modules/forum`.
+
+### 4.5b Engagement and forum replies
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/comments?targetType=&targetId=` | Public/Auth | Paginated comments and one-level replies for a target |
+| POST | `/comments` | Verified, strict | Create comment or one-level reply |
+| DELETE | `/comments/:id` | Auth (owner or privileged) | Delete a comment |
+| PUT | `/likes` | Auth | Like a target by `{ targetType, targetId }`; idempotent |
+| DELETE | `/likes` | Auth | Remove a like; `{ targetType, targetId }` in the request body |
+| PUT | `/follows/:id` | Auth | Follow a user; idempotent, self-follow rejected |
+| DELETE | `/follows/:id` | Auth | Unfollow a user |
+| POST | `/posts/:id/share` | Verified, strict | Record a share and update post share counts |
+| GET | `/forum/threads/:id/replies` | Public/Auth | Paginated forum replies with author identities |
+| POST | `/forum/threads/:id/replies` | Verified, strict | Create a forum reply |
+| DELETE | `/forum/threads/:id/replies/:replyId` | Verified (owner/admin) | Delete a forum reply |
+
+Sources: `backend/src/modules/engagement` and the reply routes in `backend/src/modules/forum/forum.routes.js`.
 
 ### 4.6 M8 — admin ads and public ads
 
@@ -315,10 +349,30 @@ Sources: `backend/src/modules/admin`, `backend/src/modules/ads`, `backend/src/se
 | POST | `/moderation/reports` | Verified | Report content; audited |
 | GET | `/moderation/reports` | Moderator/Post moderator/Scoped forum moderator or owner/Admin | Paginated report queue, `?status=`; scoped actors see only their forum targets |
 | PATCH | `/moderation/reports/:id` | Moderator/Post moderator/Scoped forum moderator or owner/Admin | Review, resolve or dismiss; audited and notifies reporter |
+| POST | `/moderation/reports/:id/action` | Moderator/Post moderator/Scoped forum moderator or owner/Admin | Confirm violation or dismiss; supports `none`, `warning`, `remove_content`, and admin-only `suspend`/`ban`; records violation, enforces 90-day auto-ban at three confirmed violations, notifies reporter and target |
+| POST | `/moderation/reports/:id/evidence` | Admin | Preserve a hashed report evidence snapshot (`text_snapshot`, `media_reference`, `url`, `document_reference`) |
 | PATCH | `/moderation/posts/:id` | Moderator/Post moderator/Scoped forum moderator or owner/Admin | Hide/unhide/remove/pin/lock; syncs linked forum thread |
+| GET | `/moderation/violations` | Moderator/Post moderator/Scoped forum moderator or owner/Admin | Paginated confirmed violations with `summary.total`, `summary.recent`, `summary.windowDays`, and `summary.banThreshold`; filters `userId`, `category`, `from`, `to` |
+| GET | `/moderation/violations/me` | Auth | Own violation summary with counts, account status, and latest action for the profile banner |
 | GET | `/moderation/moderators` | Moderator/Post moderator/Scoped forum moderator or owner/Admin | List global post moderators and scoped forum moderators |
+| POST | `/moderation/legal-cases` | Admin | Freeze report/evidence/violation/account/audit snapshot into an immutable legal case packet |
+| GET | `/moderation/legal-cases` | Admin | Paginated legal case packets, optional `?status=draft|prepared|closed` |
+| GET | `/moderation/legal-cases/:id/export?format=json|csv` | Admin | Download the stored snapshot as pretty JSON or quoted CSV with `Content-Disposition: attachment` |
+
+Reports now accept `category='scam'` and optional `reportedUserId` for target attribution. Legal case creation accepts 1–100 unique `reportIds` plus an optional title. Non-admin calls to evidence/legal/manual status actions return 403; duplicate violation confirmations return 409; unsupported export formats return 400.
 
 Source: `backend/src/modules/moderation`.
+
+### 4.6c Creator dashboard (reporting only)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/creator/dashboard/overview` | Creator/Admin, verified | Supporter, tier/item, follower, and revenue KPIs for the authenticated creator within a date range |
+| GET | `/creator/dashboard/supporters` | Creator/Admin, verified | Paginated, read-only supporter list with identity, tier and dates |
+| GET | `/creator/dashboard/income` | Creator/Admin, verified | Income totals, by-currency breakdown, and time series |
+| GET | `/creator/dashboard/activity` | Creator/Admin, verified | Paginated creator-scoped activity events |
+
+Source: `backend/src/modules/creator`. These endpoints report existing records only: no payouts, withdrawals, provider actions, or complimentary grants are implemented.
 
 ### 4.7 Skins
 
@@ -363,12 +417,13 @@ Models live in `backend/src/db/models/*.model.js` and are auto-loaded by `backen
 | Identity/session | `User`, `RefreshToken`, `EmailVerification`, `PasswordReset`, `Role`, `UserRole` | `User.role` is legacy `user`/`admin`; `Role`/`UserRole` hold global and scoped grants with optional eligibility JSON |
 | Audit/notification/tags | `AuditLog`, `Notification`, `Tag`, `Tagging` | Audit is best-effort; notifications feed Socket.io events; taggings are polymorphic |
 | M4 money/creator | `SubscriptionTier`, `UserSubscription`, `MarketplaceItem`, `Purchase`, `Tip` | `Purchase`/`Tip` store MYR base amounts and platform fees; tips use a dedicated `Tip` table |
-| M5 social | `FeedPost`, `FeedSuggestion` | `FeedPost.contentId`/`artworkId` are optional FKs validated on write |
+| M5 social | `FeedPost`, `FeedSuggestion` | `FeedPost.contentId`/`artworkId` are optional FKs validated on write; `requiredTierId` is an optional FK to `SubscriptionTier` (`ON DELETE SET NULL`) used by the shared post serializer |
 | M6 forum | `ForumCategory`, `ForumThread` | Thread belongs to category and creator; category has `ownerId`; both support moderation state |
-| Moderation | `Report` | Polymorphic report target with status, reviewer and resolution note |
+| Engagement | `Comment`, `Like`, `Follow`, `Share`, `ForumReply` | Polymorphic targets plus one-level comment replies; all now have mounted APIs under `/comments`, `/likes`, `/follows`, `/posts/:id/share`, and `/forum/threads/:id/replies` |
+| Moderation | `Report`, `ModerationViolation`, `ModerationEvidence`, `ModerationLegalCase`, `ModerationLegalCaseItem` | Polymorphic report target with status/reviewer/resolution note; confirmed violations with severity/action and 90-day window index; hashed evidence snapshots; immutable hashed legal case JSON plus report/evidence link rows |
 | M8 ads | `AdPost` | `adminId` references the creating admin |
 
-The database schema contains additional tables from the broader platform spec (content, chapters, artwork, reports, messaging, comments, likes, follows, shares, commissions, forum replies) that do **not** currently have mounted API modules. See [ERD changes](../backend/docs/ERD_changes.md) for the additive schema history.
+The social-layer tables (comments, likes, follows, shares, forum replies) now have mounted APIs; `backend/src/db/migrations/20261122000000-engagement-access.js` adds `required_tier_id` to `feed_posts` and extends the engagement target enums. `backend/src/db/migrations/20261122120000-moderation-enforcement.js` adds `scam`, the four moderation enforcement tables, and indexes/FKs; `backend/src/db/migrations/20261122130000-add-legal-case-items-updated-at.js` adds the missing `updated_at` column required by Sequelize timestamps. Other tables from the broader platform spec (content, chapters, artwork, messaging, commissions) still have **no** mounted API module. See [ERD changes](../backend/docs/ERD_changes.md) for the additive schema history.
 
 Do not rename tables or columns. Additive migrations belong in `backend/src/db/migrations/`, run by `npm run migrate`.
 
@@ -377,11 +432,16 @@ Do not rename tables or columns. Additive migrations belong in `backend/src/db/m
 | Service file | Behavior |
 |---|---|
 | `backend/src/services/payments.js` | Mock-first `quote()`/`charge()`; currencies `MYR,USD,SGD,JPY,EUR`; JPY zero-decimal; configurable platform fee via `PLATFORM_FEE_PERCENT` / `STRIPE_PLATFORM_FEE_PERCENT`, default 6%, exposed as `stripe.feeAmount`; routes `local-my`, `apac`, `global`; deterministic failure when base amount minor ends in `13` or explicit fail flag; refs `mock_<timestamp>_<random>` |
-| `backend/src/services/cache.js` | Redis client plus `getJSON`/`setJSON`/`del`/`wrap`; best-effort degradation if Redis is down |
+| `backend/src/services/cache.js` | Redis client plus `getJSON`/`setJSON`/`del`/`wrap`/`invalidate`/`invalidateContentCache`; best-effort degradation if Redis is down; content invalidation clears feed/post/creator-post HTTP keys |
+| `backend/src/middleware/cache.js` | Public GET response cache with `Vary: Authorization`, authenticated `no-store`, and locked-response `no-store` |
+| `backend/src/modules/access/access.service.js` | Central entitlement decisions: creator/admin bypass, active/cancelled-unexpired subscriptions, same-creator tier-price rule, and creator access snapshots |
+| `backend/src/modules/posts/post.serializer.js` | Shared post/feed/creator-post serialization, author identity attachment, engagement counts, and locked-teaser shape |
+| `backend/src/modules/users/users.serializer.js` | Author identity helper emitting `{ id, username, displayName, avatarUrl }` for posts, feed, forum, and creator dashboards |
 | `backend/src/services/events.js` | In-process event emitter used by webhook and lifecycle listeners |
 | `backend/src/services/storage.js` | S3-compatible presign and object-key helpers; browser URLs must be signed against `S3_PUBLIC_ENDPOINT` |
 | `backend/src/services/mail.js` | Nodemailer transport plus queued template mail |
-| `backend/src/services/notify.js` | DB notification + Socket.io emit + optional queued email |
+| `backend/src/services/notify.js` | DB notification + Socket.io emit + optional queued email; accepts `options.transaction` so moderation notices commit with the enforcement transaction |
+| `backend/src/services/userStatus.js` | Shared account-status writes with actor/audit details, cache invalidation, and moderation reuse |
 | `backend/src/services/push.js` | Push helper; device-token delivery path is not fully integrated |
 | `backend/src/services/audit.js` | Best-effort admin/system audit records |
 | `backend/src/services/fx.js` | FX fetch/cache with stale fallback; refreshed by `fx` queue |
@@ -438,7 +498,7 @@ Run DB-backed suites inside the backend container so the dev env is loaded:
 docker compose -f docker-compose.dev.yml exec -T -e ACG_TEST_DB=dev backend npm test -- --runInBand
 ```
 
-Host-side `npm run test:integration` does not load the dev env and fails env validation. The container command targets the dev database and creates temporary users plus related rows. Cleanup in `backend/tests/helpers/db.js` force-deletes rows owned by those generated users and their related forum/report/notification/audit rows; do not point it at data you want to keep.
+Plain host-side `npm run test:integration` does not load the dev env and fails env validation; the container command above or the host mapping in §8.2 works. The integration run targets the dev database and creates temporary users plus related rows. Cleanup in `backend/tests/helpers/db.js` force-deletes rows owned by those generated users and their related forum/report/notification/audit/engagement rows; do not point it at data you want to keep.
 
 From repo root:
 
@@ -458,39 +518,46 @@ Frontend:
 ```bash
 cd frontend
 npm start
-CI=true npm test -- --watchAll=false
-npm run build
+CI=true npm test -- --watchAll=false --runInBand
+CI=true npm run build
 ```
 
 There is no frontend lint script and no CI configuration in the repo; `npm run build` includes CRA's ESLint check.
 
 ### 8.2 Host-side tests against dev containers
 
-When running Jest from the host while MySQL/Redis run in Docker, map the root `.env` names to backend names without printing values:
+When running Jest from the host while MySQL/Redis run in Docker, load the root `../.env` through dotenv (without printing values) and map its names to backend names. The successful 2026-11-22 integration run used `DB_HOST=localhost`, `DB_PORT=$MYSQL_HOST_PORT`, `ACG_TEST_DB=dev`, an inline Redis password in `REDIS_URL`, and then ran `./node_modules/jest/bin/jest.js --runInBand` from `backend/`. Omitting the inline password produces `NOAUTH` against the password-protected Redis container.
 
 ```bash
-export DB_HOST=127.0.0.1
+cd backend
+export DB_HOST=localhost
 export DB_PORT="$MYSQL_HOST_PORT"
 export DB_NAME="$MYSQL_DATABASE"
 export DB_USER="$MYSQL_USER"
 export DB_PASSWORD="$MYSQL_PASSWORD"
-export REDIS_URL="redis://127.0.0.1:${REDIS_HOST_PORT}"
-export REDIS_PASSWORD="$REDIS_PASSWORD"
+export REDIS_URL="redis://:${REDIS_PASSWORD}@localhost:${REDIS_HOST_PORT}"
+export JWT_ACCESS_SECRET="$JWT_SECRET"
+export S3_ENDPOINT="${S3_ENDPOINT:-$S3_PUBLIC_ENDPOINT}"
 export S3_ACCESS_KEY="${S3_ACCESS_KEY_ID:-$S3_ACCESS_KEY}"
 export S3_SECRET_KEY="${S3_SECRET_ACCESS_KEY:-$S3_SECRET_KEY}"
+export ACG_TEST_DB=dev
+./node_modules/jest/bin/jest.js --runInBand
 ```
 
 ### 8.3 Last known results
 
+Current results for the uncommitted social-layer and moderation-enforcement update, verified 2026-11-22; older rows below are labeled historical:
+
 | Check | Result |
 |---|---|
-| `cd backend && npm test -- --runInBand` | PASS — 5 suites, 30 tests; 10 suites/30 DB tests skipped by design |
-| `docker compose -f docker-compose.dev.yml exec -T -e ACG_TEST_DB=dev backend npm test -- --runInBand` | PASS — 16 suites, 65 tests |
-| `cd backend && npm run lint` | PASS with warning — 0 errors, 1 pre-existing warning (`services/notify.js:6`) |
-| `cd frontend && CI=true npm test -- --watchAll=false` | PASS — 21 suites, 61 tests |
-| `cd frontend && npm run build` | Compiled successfully with CRA ESLint plugin |
+| `cd backend && npm run lint` | PASS — 0 errors, 1 pre-existing warning in `backend/src/services/notify.js:6` |
+| `cd backend && npm test -- --runInBand` | PASS — 5 suites, 30 tests; 15 suites/56 DB tests skipped by design; 20 suites/86 tests total |
+| Backend integration (host-side mapping from §8.2) | PASS — 20 suites, 86 tests; plain `npm run test:integration` fails env validation from the host |
+| `cd frontend && CI=true npm test -- --watchAll=false --runInBand` | PASS — 44 suites, 181 tests |
+| `cd frontend && CI=true npm run build` | PASS — production build compiled successfully |
 | `git diff --check` | PASS — no output |
-| Fresh schema + seed load in isolated DB | PASS — `users=2000`, `roles=7`, `user_roles=2536`, `post_moderators=4`, `forum_moderators=8`, `forum_owners=8`, `forum_posts=25` |
+| Historical: `docker compose -f docker-compose.dev.yml exec -T -e ACG_TEST_DB=dev backend npm test -- --runInBand` | PASS at the earlier baseline — 16 suites, 65 tests |
+| Historical: fresh schema + seed load in isolated DB | PASS at the earlier baseline — `users=2000`, `roles=7`, `user_roles=2536`, `post_moderators=4`, `forum_moderators=8`, `forum_owners=8`, `forum_posts=25` |
 | Static serving of `/dev/deliverables.html` and `/dev/deliverables.js` | Earlier verification: HTTP 200 |
 | Deliverables tester smoke suite | Earlier ad-hoc jsdom verification: 7 passed, 0 failed; suite updated with role/report/notification checks but not re-driven headlessly |
 | `curl http://localhost:5000/dev` | Earlier verification: HTTP 301 to `/dev/`; `/dev/` returns HTTP 200 |
@@ -499,7 +566,7 @@ export S3_SECRET_KEY="${S3_SECRET_ACCESS_KEY:-$S3_SECRET_KEY}"
 | Browser click-through of both tester pages | Not automated in repo |
 | Browser click-through of frontend module pages | Not automated in repo |
 
-Jest uses `forceExit: true` because Redis/Socket handles remain open; this is a known tradeoff, not a test failure.
+Jest uses `forceExit: true` because Redis/Socket handles remain open; this is a known tradeoff, not a test failure. No final reseed was performed after the 2026-11-22 run; integration tests clean up the users they generate.
 
 ## 9. Drift, gaps, and safe assumptions
 
@@ -521,15 +588,20 @@ Jest uses `forceExit: true` because Redis/Socket handles remain open; this is a 
 | Stripe checkout/connect flows described as absent | Helper functions exist in `backend/src/services/stripe.js`; no API route calls them |
 | `README.md:435` says sharp, translation, email and FX all use BullMQ | Worker only registers `mail`, `retention`, and `fx` (`backend/src/worker.js:7-11`) |
 | Older modelBase wording implied soft delete | `backend/src/db/modelBase.js:9` sets `paranoid: false`; underscores come from `backend/src/db/index.js:10` |
+| Earlier snapshots said comments/likes/follows/shares/forum replies had no API surface | All five now have mounted engagement/reply APIs and models |
+| Earlier snapshots said post access gating did not exist | `requiredTierId` gating is enforced server-side; locked lists expose teasers and locked detail reads return 403 `CONTENT_LOCKED` |
+| Earlier snapshots described moderation as report queue/review only | Confirmed violations, 90-day auto-ban, admin evidence snapshots, legal packets, JSON/CSV export, own-profile banner, and violation notifications are implemented |
+| Earlier baseline counts (`062964d`) | Superseded by the 2026-11-22 results at HEAD `e67ee08` in §8.3 |
 | Validation spec lists many modules/checks | Many remain outside current scope and unimplemented |
 
 ### 9.2 Known gaps
 
 - Frontend module pages are functional but partial: they use existing components/local state, not React Query/RHF/Tailwind; i18n strings are machine-written and need native review; no browser automation covers them yet.
+- Moderation enforcement has integration and component coverage but no browser click-through for admin action controls, legal packet downloads, profile banner, or violation notification rendering.
 - Stripe webhook verifies, dedupes, and emits events, but no `stripe.*` consumers are registered.
 - Socket server exists, but no module handlers are registered.
 - Push delivery is present as a helper but not integrated end-to-end.
-- Several schema tables have no API surface yet.
+- Several broader-platform schema tables (content, chapters, artwork, messaging, commissions) still have no API surface; social engagement tables now do.
 - Optional integrations (DeepL, Stripe, Firebase, GeoIP, image moderation) return 503/no-op until configured.
 - No CI, no frontend lint script, no end-to-end browser automation.
 - Validation spec sign-off sheet is blank; use the module status summary in section 1 for a coarse delivered/partial/planned view, not formal acceptance.
@@ -545,7 +617,9 @@ Jest uses `forceExit: true` because Redis/Socket handles remain open; this is a 
 - Skin ownership means a `Purchase` with `paymentStatus='paid'` for that `MarketplaceItem`.
 - Last-admin protection is enforced on role revoke, status change and deletion with `409 LAST_ADMIN_PROTECTED`.
 - Forum owner exit promotes the longest-serving scoped moderator, or requires `confirm=true` before deleting an ownerless forum (`409 FORUM_WITHOUT_OWNER`).
-- Hidden posts/threads are visible to their author, global moderators/admins, and scoped forum moderators/owners; anonymous and unrelated users get a 404.
+- Hidden posts/threads are visible to their author, global moderators/admins, and scoped forum moderators/owners; anonymous and unrelated users get a 404. Tier-locked posts are a separate case: creator/admin/author bypass, qualifying subscriptions unlock, and locked lists must never include full content.
+- A confirmed violation requires report target attribution (`reportedUserId`); three confirmed violations in any rolling 90-day window ban the user, and the resulting action label is localized from `moderation.action.*`.
+- Evidence and legal case actions are admin-only; manual `suspend`/`ban` through a report action is admin-only even for moderators; legal snapshots are frozen at creation and exports must not rebuild them from live rows.
 - Self-tips return `422 SELF_TIP` even when the target account is not a creator; the self-check runs before the creator-role check.
 - Rate limits are process-local in the current build; do not assume multi-replica enforcement.
 - Never expose `/dev*` in production and never add a production auth bypass.
@@ -591,7 +665,7 @@ If a conflict appears between the assignment guideline, validation spec, docs, a
 | `backend/src/db/index.js` / `modelBase.js` | Sequelize global conventions and PK mapping |
 | `backend/src/db/models/*` | Sequelize model definitions |
 | `backend/src/db/migrations/*` | Umzug migrations |
-| `backend/src/modules/*` | API modules including dev tools |
+| `backend/src/modules/*` | API modules including dev tools; social layer adds `access/`, `engagement/`, `creator/`, and `posts/post.serializer.js`; moderation enforcement lives in `moderation/` and status side effects in `backend/src/services/userStatus.js` |
 | `backend/tests/**` | Unit and integration suites; integration cleanup is destructive to generated users |
 | `frontend/src/App.js` | Authoritative SPA route map and guards |
 | `frontend/src/components/*` | Shared layout, role/page/list-state components, one-click dev role-login panel |

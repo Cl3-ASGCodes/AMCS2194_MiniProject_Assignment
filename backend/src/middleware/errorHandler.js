@@ -22,7 +22,7 @@ const errorHandler = (err, req, res, next) => {
   res.locals.apiErrorCode = code;
   res.locals.apiErrorMessage = message;
   res.status(status).json({
-    error: { code, message, requestId: req.id },
+    error: { code, message, requestId: req.id, ...(err.details && { details: err.details }) },
   });
 };
 module.exports = { notFound, errorHandler };

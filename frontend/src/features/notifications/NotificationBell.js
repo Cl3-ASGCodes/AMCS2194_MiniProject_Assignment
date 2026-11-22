@@ -88,8 +88,10 @@ export default function NotificationBell() {
           {!loading && !error && items.length === 0 && <p className="muted">{t('notifications.empty')}</p>}
           {items.map((n) => (
             <div key={keyFor(n)} className={n.readAt ? 'item' : 'item unread'}>
-              <small>{n.type}</small>
-              <div className="clamp-two wrap-anywhere" title={typeof n.payload?.text === 'string' ? n.payload.text : undefined}>{n.payload?.text || ''}</div>
+              <small>{t(`notifications.type.${n.type}`, { defaultValue: n.type })}</small>
+              <div className="clamp-two wrap-anywhere" title={typeof n.payload?.text === 'string' ? n.payload.text : undefined}>
+                {n.payload?.text || (n.type === 'violation.confirmed' ? t('notifications.violationFallback', n.payload || {}) : '')}
+              </div>
             </div>
           ))}
         </div>

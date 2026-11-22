@@ -10,6 +10,7 @@ const create = z.object({
     mediaUrl: z.string().max(500).optional(),
     contentId: z.number().int().positive().optional(),
     artworkId: z.number().int().positive().optional(),
+    requiredTierId: z.number().int().positive().optional(),
     content_id: z.number().int().positive().optional(),
     artwork_id: z.number().int().positive().optional(),
   }),
@@ -20,6 +21,7 @@ const update = z.object({
   body: z.object({
     postContent: z.string().trim().min(1).max(500).optional(),
     mediaUrl: z.string().max(500).nullable().optional(),
+    requiredTierId: z.number().int().positive().nullable().optional(),
   }).refine((b) => Object.keys(b).length > 0, 'Nothing to update'),
 });
 

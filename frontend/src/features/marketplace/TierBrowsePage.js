@@ -9,6 +9,7 @@ import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { InlineAlert, PageHeader, ReceiptCard, TierCard } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import TipModal from './TipModal';
 
 const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 
@@ -25,6 +26,7 @@ export default function TierBrowsePage() {
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
   const [receipt, setReceipt] = useState(null);
+  const [tipTarget, setTipTarget] = useState(null);
 
   const userId = user?.id;
   const isAuthed = Boolean(user);
@@ -160,8 +162,8 @@ export default function TierBrowsePage() {
                   canSubscribe={canSubscribe(tier)}
                   baseLabel={t('ux.baseMYR')}
                   selectedCurrencyLabel={t('ux.selectedCurrency')}
-                  tipTo={`/tips?creatorId=${tier.creatorId}`}
-                  tipLabel={t('links.tips')}
+                  onTip={() => setTipTarget({ id: tier.creatorId, name: tier.creator?.displayName || tier.creator?.username || '' })}
+                  tipLabel={t('social.sendTip')}
                   hideCurrency
                 />
               );
@@ -183,6 +185,12 @@ export default function TierBrowsePage() {
           ]}
         />
       )}
+      <TipModal
+        open={Boolean(tipTarget)}
+        onClose={() => setTipTarget(null)}
+        creatorId={tipTarget?.id}
+        creatorName={tipTarget?.name}
+      />
     </>
   );
 }

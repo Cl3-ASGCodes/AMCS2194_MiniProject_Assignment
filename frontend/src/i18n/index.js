@@ -21,9 +21,14 @@ const resources = {
       settingsTitle: 'Settings', country: 'Country (2 letters)', birthDate: 'Birth date', tutorial: 'Hide the quick tour',
       dangerTitle: 'Delete account', dangerText: 'Your account is closed immediately and your data is erased after the retention period.',
       confirmPassword: 'Confirm with your password', deleteBtn: 'Delete my account', notFound: 'User not found',
+      violationTitle: 'Policy violation notice', violationText: 'You have {{count}} confirmed violations ({{recent}} in the last 90 days).', violationAction: 'Latest: {{category}} — {{action}}.',
     },
     tutorial: { text: 'Welcome! Upload art, read comics, follow creators, and join the forum. You can skip this tour any time.' },
-    notifications: { title: 'Notifications', empty: 'Nothing yet', markRead: 'Mark all read' },
+    notifications: {
+      title: 'Notifications', empty: 'Nothing yet', markRead: 'Mark all read',
+      type: { violation: { confirmed: 'Violation confirmed' }, report: { resolved: 'Report result' }, post: { moderated: 'Post moderated' } },
+      violationFallback: 'You have {{count}} confirmed violations. Action: {{actionTaken}}.',
+    },
     home: { intro: 'Backend modules available in this build', ready: 'ready', planned: 'planned' },
   } },
   ms: { translation: {
@@ -43,9 +48,14 @@ const resources = {
       settingsTitle: 'Tetapan', country: 'Negara (2 huruf)', birthDate: 'Tarikh lahir', tutorial: 'Sembunyikan lawatan ringkas',
       dangerTitle: 'Padam akaun', dangerText: 'Akaun anda ditutup serta-merta dan data dipadam selepas tempoh pengekalan.',
       confirmPassword: 'Sahkan dengan kata laluan', deleteBtn: 'Padam akaun saya', notFound: 'Pengguna tidak dijumpai',
+      violationTitle: 'Notis pelanggaran dasar', violationText: 'Anda mempunyai {{count}} pelanggaran disahkan ({{recent}} dalam 90 hari terakhir).', violationAction: 'Terkini: {{category}} — {{action}}.',
     },
     tutorial: { text: 'Selamat datang! Muat naik seni, baca komik, ikuti pencipta dan sertai forum. Anda boleh langkau lawatan ini bila-bila masa.' },
-    notifications: { title: 'Pemberitahuan', empty: 'Belum ada', markRead: 'Tandakan semua dibaca' },
+    notifications: {
+      title: 'Pemberitahuan', empty: 'Belum ada', markRead: 'Tandakan semua dibaca',
+      type: { violation: { confirmed: 'Pelanggaran disahkan' }, report: { resolved: 'Hasil laporan' }, post: { moderated: 'Siaran disederhanakan' } },
+      violationFallback: 'Anda mempunyai {{count}} pelanggaran disahkan. Tindakan: {{actionTaken}}.',
+    },
     home: { intro: 'Modul bahagian belakang dalam binaan ini', ready: 'sedia', planned: 'dirancang' },
   } },
   zh: { translation: {
@@ -65,9 +75,14 @@ const resources = {
       settingsTitle: '设置', country: '国家（2 个字母）', birthDate: '出生日期', tutorial: '隐藏新手引导',
       dangerTitle: '删除账号', dangerText: '账号将立即关闭，数据会在保留期结束后清除。',
       confirmPassword: '输入密码确认', deleteBtn: '删除我的账号', notFound: '未找到用户',
+      violationTitle: '违规通知', violationText: '你有 {{count}} 项已确认违规（近 90 天内 {{recent}} 项）。', violationAction: '最近：{{category}} — {{action}}。',
     },
     tutorial: { text: '欢迎！你可以上传作品、阅读漫画、关注创作者并加入论坛。随时可以跳过本引导。' },
-    notifications: { title: '通知', empty: '暂无通知', markRead: '全部标为已读' },
+    notifications: {
+      title: '通知', empty: '暂无通知', markRead: '全部标为已读',
+      type: { violation: { confirmed: '违规已确认' }, report: { resolved: '举报结果' }, post: { moderated: '动态已处理' } },
+      violationFallback: '你有 {{count}} 项已确认违规。处理措施：{{actionTaken}}。',
+    },
     home: { intro: '当前版本可用的后端模块', ready: '可用', planned: '计划中' },
   } },
   ja: { translation: {
@@ -87,9 +102,14 @@ const resources = {
       settingsTitle: '設定', country: '国（2文字）', birthDate: '生年月日', tutorial: 'ツアーを非表示',
       dangerTitle: 'アカウント削除', dangerText: 'アカウントはすぐに閉鎖され、保持期間の後にデータが削除されます。',
       confirmPassword: 'パスワードで確認', deleteBtn: 'アカウントを削除', notFound: 'ユーザーが見つかりません',
+      violationTitle: '規約違反のお知らせ', violationText: '確認済みの違反が {{count}} 件あります（過去90日間は {{recent}} 件）。', violationAction: '最新: {{category}} — {{action}}。',
     },
     tutorial: { text: 'ようこそ！作品の投稿、漫画の閲覧、クリエイターのフォロー、フォーラムへの参加ができます。このツアーはいつでもスキップできます。' },
-    notifications: { title: '通知', empty: 'まだありません', markRead: 'すべて既読にする' },
+    notifications: {
+      title: '通知', empty: 'まだありません', markRead: 'すべて既読にする',
+      type: { violation: { confirmed: '違反を確認しました' }, report: { resolved: '通報の結果' }, post: { moderated: '投稿を処理しました' } },
+      violationFallback: '確認済みの違反が {{count}} 件あります。対応: {{actionTaken}}。',
+    },
     home: { intro: 'このビルドで利用できるバックエンドモジュール', ready: '利用可能', planned: '予定' },
   } },
 };

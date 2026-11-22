@@ -10,6 +10,10 @@ jest.mock('../../api/client', () => ({
 }));
 jest.mock('../../api/modules', () => ({
   feed: { list: jest.fn() },
+  engagement: {
+    like: jest.fn(), unlike: jest.fn(), comments: jest.fn(),
+    createComment: jest.fn(), removeComment: jest.fn(), share: jest.fn(),
+  },
 }));
 jest.mock('../../auth/AuthContext', () => ({
   useAuth: jest.fn(),
@@ -18,7 +22,7 @@ jest.mock('../moderation/ReportForm', () => ({ targetType, targetId }) => (
   <button type="button">{`report:${targetType}:${targetId}`}</button>
 ));
 
-import { feed } from '../../api/modules';
+import { engagement, feed } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
@@ -29,6 +33,11 @@ describe('FeedPage', () => {
     jest.clearAllMocks();
     clearAsyncSectionCache();
     useAuth.mockReturnValue({ user: { id: 1, accountStatus: 'active' } });
+    engagement.like.mockResolvedValue({ data: { liked: true, likeCount: 3 } });
+    engagement.unlike.mockResolvedValue({ data: { liked: false, likeCount: 2 } });
+    engagement.share.mockResolvedValue({ data: { shareCount: 1 } });
+    engagement.comments.mockResolvedValue({ data: { data: [], meta: {} } });
+    engagement.createComment.mockResolvedValue({ data: { id: 101, body: 'hello', author: { id: 1 } } });
   });
 
   afterEach(() => clearAsyncSectionCache());
@@ -38,6 +47,16 @@ describe('FeedPage', () => {
       <FeedPage />
     </MemoryRouter>,
   );
+
+  const postItem = () => ({
+    data: [{
+      type: 'post',
+      post: {
+        id: 1, authorId: 2, postContent: 'Feed post', likeCount: 2, commentCount: 0, shareCount: 0,
+      },
+    }],
+    meta,
+  });
 
   it('switches sort tabs and resets pagination', async () => {
     feed.list.mockImplementation((params) => Promise.resolve({
@@ -98,5 +117,71 @@ describe('FeedPage', () => {
     feed.list.mockResolvedValue({ data: [], meta });
     renderPage();
     expect(await screen.findByText('feed.empty')).toBeTruthy();
+  });
+
+  it('adds a Following tab for signed-in users', async () => {
+    feed.list.mockResolvedValue({ data: [], meta });
+    renderPage();
+    expect(await screen.findByText('feed.empty')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'social.following' }));
+    await waitFor(() => expect(feed.list).toHaveBeenCalledWith(
+      expect.objectContaining({ following: 1, page: 1 }),
+      expect.objectContaining({ signal: expect.anything() }),
+    ));
+  });
+
+  it('hides the Following tab and prompts anonymous users without calling engagement APIs', async () => {
+    useAuth.mockReturnValue({ user: null });
+    feed.list.mockResolvedValue(postItem());
+    renderPage();
+    expect(await screen.findByText('Feed post')).toBeTruthy();
+
+    expect(screen.queryByRole('tab', { name: 'social.following' })).toBeNull();
+    expect(screen.getByText('social.signInToEngage')).toBeTruthy();
+    const likeButton = screen.getByRole('button', { name: /social.like/ });
+    expect(likeButton.disabled).toBe(true);
+    fireEvent.click(likeButton);
+    expect(engagement.like).not.toHaveBeenCalled();
+    expect(engagement.comments).not.toHaveBeenCalled();
+  });
+
+  it('gates engagement for unverified accounts', async () => {
+    useAuth.mockReturnValue({ user: { id: 1, accountStatus: 'pending' } });
+    feed.list.mockResolvedValue(postItem());
+    renderPage();
+    await screen.findByText('Feed post');
+
+    expect(screen.getByText('social.verifiedToEngage')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /social.comment/ }).disabled).toBe(true);
+  });
+
+  it('likes, shares, and opens the comment modal from a feed post', async () => {
+    feed.list.mockResolvedValue(postItem());
+    renderPage();
+    expect(await screen.findByText('Feed post')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /social.like/ }));
+    await waitFor(() => expect(engagement.like).toHaveBeenCalledWith({
+      targetType: 'feed_post', targetId: 1,
+    }));
+    expect(await screen.findByRole('button', { name: /social.liked/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /social.repost/ }));
+    await waitFor(() => expect(engagement.share).toHaveBeenCalledWith(1, {}));
+
+    fireEvent.click(screen.getByRole('button', { name: /social.comment/ }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(engagement.comments).toHaveBeenCalledWith(
+      expect.objectContaining({ targetType: 'feed_post', targetId: 1 }),
+      expect.anything(),
+    );
+
+    fireEvent.change(screen.getByLabelText('social.addComment'), { target: { value: 'hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'social.comment' }));
+    await waitFor(() => expect(engagement.createComment).toHaveBeenCalledWith(
+      expect.objectContaining({ targetType: 'feed_post', targetId: 1, body: 'hello' }),
+    ));
+    expect(await screen.findByText('hello')).toBeTruthy();
   });
 });

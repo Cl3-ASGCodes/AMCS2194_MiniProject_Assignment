@@ -13,6 +13,9 @@ jest.mock('../../api/modules', () => ({
   subscriptions: { create: jest.fn() },
 }));
 jest.mock('../../auth/AuthContext', () => ({ useAuth: jest.fn() }));
+jest.mock('./TipModal', () => ({ open, creatorId, creatorName }) => (
+  open ? <div data-testid="tip-modal">{`${creatorId}:${creatorName}`}</div> : null
+));
 jest.mock('../../hooks/useAsyncSections', () => {
   const actual = jest.requireActual('../../hooks/useAsyncSections');
   return { __esModule: true, ...actual, default: actual.default, clearAsyncSectionCache: actual.clearAsyncSectionCache };
@@ -27,7 +30,7 @@ describe('TierBrowsePage', () => {
     jest.clearAllMocks();
     clearAsyncSectionCache();
     useAuth.mockReturnValue({ user: { id: 1, roles: ['user'], accountStatus: 'active' } });
-    tiers.list.mockResolvedValue({ data: [{ id: 10, creatorId: 2, tierName: 'Gold', price: 5, billingCycle: 'monthly', benefits: 'Perks' }], meta: { page: 1, limit: 20, total: 1, hasMore: false } });
+    tiers.list.mockResolvedValue({ data: [{ id: 10, creatorId: 2, tierName: 'Gold', price: 5, billingCycle: 'monthly', benefits: 'Perks', creator: { displayName: 'Creator Two' } }], meta: { page: 1, limit: 20, total: 1, hasMore: false } });
     tiers.access.mockResolvedValue({ data: { hasAccess: false } });
     subscriptions.create.mockResolvedValue({ data: { charge: { ref: 'r1', status: 'paid' } } });
   });
@@ -46,5 +49,12 @@ describe('TierBrowsePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'tiers.subscribe' }));
     await waitFor(() => expect(subscriptions.create).toHaveBeenCalled());
     expect((await screen.findAllByText('subscriptions.subscribed')).length).toBeGreaterThan(0);
+  });
+
+  it('opens tip modal from tier card', async () => {
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><TierBrowsePage /></MemoryRouter>);
+    await screen.findByText('Gold');
+    fireEvent.click(screen.getByRole('button', { name: 'social.sendTip' }));
+    expect(screen.getByTestId('tip-modal').textContent).toContain('2:Creator Two');
   });
 });

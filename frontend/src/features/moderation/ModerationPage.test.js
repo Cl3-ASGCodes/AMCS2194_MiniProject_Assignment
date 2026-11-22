@@ -13,18 +13,31 @@ jest.mock('../../api/modules', () => ({
   moderation: {
     listReports: jest.fn(),
     updateReport: jest.fn(),
+    actOnReport: jest.fn(),
+    preserveEvidence: jest.fn(),
+    listViolations: jest.fn(),
+    listLegalCases: jest.fn(),
+    createLegalCase: jest.fn(),
+    exportLegalCase: jest.fn(),
     moderatePost: jest.fn(),
     listModerators: jest.fn(),
   },
 }));
+jest.mock('../../auth/AuthContext', () => ({
+  useAuth: jest.fn(),
+  isAdmin: jest.fn(),
+}));
 
 import { feed, moderation } from '../../api/modules';
+import { isAdmin, useAuth } from '../../auth/AuthContext';
 
 describe('ModerationPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearAsyncSectionCache();
     window.confirm = jest.fn(() => true);
+    useAuth.mockReturnValue({ user: { id: 9, role: 'user' } });
+    isAdmin.mockReturnValue(false);
     moderation.listReports.mockResolvedValue({
       data: [{
         id: 11,
@@ -43,6 +56,12 @@ describe('ModerationPage', () => {
       meta: {},
     });
     moderation.listModerators.mockResolvedValue({ data: [] });
+    moderation.listViolations.mockResolvedValue({ data: [], meta: {}, summary: { banThreshold: 3 } });
+    moderation.listLegalCases.mockResolvedValue({ data: [], meta: {} });
+    moderation.actOnReport.mockResolvedValue({ data: { actionTaken: 'warning' } });
+    moderation.preserveEvidence.mockResolvedValue({ data: { id: 1 } });
+    moderation.createLegalCase.mockResolvedValue({ data: { id: 4, caseReference: 'LEGAL-TEST' } });
+    moderation.exportLegalCase.mockResolvedValue(new Blob(['{}']));
     moderation.updateReport.mockResolvedValue({ data: { id: 11 } });
     moderation.moderatePost.mockResolvedValue({
       data: { id: 5, postContent: 'Spam post', authorId: 3, moderationStatus: 'hidden', isPinned: false, isLocked: false },
@@ -98,5 +117,40 @@ describe('ModerationPage', () => {
     expect(await screen.findByText('Feed down')).toBeTruthy();
     expect(await screen.findByText('Spam content here')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'common.retry' })).toBeTruthy();
+  });
+
+  it('lets admins confirm a violation with a selected action and preserve evidence', async () => {
+    isAdmin.mockReturnValue(true);
+    useAuth.mockReturnValue({ user: { id: 9, role: 'admin' } });
+    render(<ModerationPage />);
+    await screen.findByText('Spam content here');
+
+    fireEvent.change(screen.getByLabelText('moderation.actionTakenLabel'), { target: { value: 'ban' } });
+    fireEvent.click(screen.getByRole('button', { name: 'moderation.confirmViolation' }));
+
+    await waitFor(() => expect(moderation.actOnReport).toHaveBeenCalledWith(11, expect.objectContaining({
+      decision: 'confirm_violation',
+      action: 'ban',
+      violationType: 'other',
+      severity: 'medium',
+    })));
+
+    const evidenceButton = screen.getByRole('button', { name: 'moderation.preserveEvidence' });
+    await waitFor(() => expect(evidenceButton.disabled).toBe(false));
+    fireEvent.click(evidenceButton);
+    await waitFor(() => expect(moderation.preserveEvidence).toHaveBeenCalledWith(11, { note: '' }));
+  });
+
+  it('prepares and downloads a legal packet from selected reports', async () => {
+    isAdmin.mockReturnValue(true);
+    useAuth.mockReturnValue({ user: { id: 9, role: 'admin' } });
+    render(<ModerationPage />);
+    await screen.findByText('Spam content here');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'moderation.selectForLegal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'moderation.prepareLegal' }));
+
+    await waitFor(() => expect(moderation.createLegalCase).toHaveBeenCalledWith({ reportIds: [11] }));
+    expect(moderation.exportLegalCase).toHaveBeenCalledWith(4, 'json');
   });
 });

@@ -6,9 +6,9 @@ import Field from '../../components/Field';
 import Modal from '../../components/Modal';
 import { InlineAlert, StatusDialog } from '../../components/ui';
 
-const CATEGORIES = ['inappropriate', 'cyberbullying', 'copyright', 'other'];
+const CATEGORIES = ['inappropriate', 'cyberbullying', 'copyright', 'scam', 'other'];
 
-export default function ReportForm({ targetType, targetId, onDone, variant = 'inline' }) {
+export default function ReportForm({ targetType, targetId, reportedUserId, onDone, variant = 'inline' }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState('inappropriate');
@@ -28,7 +28,13 @@ export default function ReportForm({ targetType, targetId, onDone, variant = 'in
     setError('');
     setMsg('');
     try {
-      await moderation.createReport({ targetType, targetId: Number(targetId), category, reason: trimmed });
+      await moderation.createReport({
+        targetType,
+        targetId: Number(targetId),
+        category,
+        reason: trimmed,
+        ...(reportedUserId ? { reportedUserId: Number(reportedUserId) } : {}),
+      });
       setMsg(t('moderation.reportCreated'));
       setReason('');
       setOpen(false);

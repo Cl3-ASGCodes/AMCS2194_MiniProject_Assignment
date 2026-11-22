@@ -8,6 +8,8 @@ import Pagination from '../../components/Pagination';
 import { LimitedText, PageHeader, PostCard, StatusBadge, Tabs } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import ReportForm from '../moderation/ReportForm';
+import CommentModal from './CommentModal';
+import useEngagementControls, { EngagementNotice } from './engagement';
 
 const LIMIT = 20;
 
@@ -20,11 +22,17 @@ export default function FeedPage() {
     items: (params, { signal }) => feed.list(params, { signal }),
   }), []);
   const params = useMemo(() => ({
-    items: { ...(sort === 'relevance' ? { sort } : {}), page, limit: LIMIT },
-  }), [sort, page]);
+    items: {
+      ...(sort === 'relevance' ? { sort } : {}),
+      ...(sort === 'following' && user ? { following: 1 } : {}),
+      page,
+      limit: LIMIT,
+    },
+  }), [sort, page, user]);
   const { sections, retry } = useAsyncSections(loaders, params);
   const section = sections.items;
   const items = section.data || [];
+  const engagement = useEngagementControls();
 
   const changeSort = (next) => {
     if (next === sort) return;
@@ -40,7 +48,7 @@ export default function FeedPage() {
       return (
         <PostCard
           key={`post-${post?.id || index}`}
-          post={post || {}}
+          {...engagement.controls(post)}
           badge={t('feed.postLabel')}
           authorLabel={t('posts.author')}
           mediaLabel={<LimitedText title={post?.mediaUrl}>{t('posts.mediaUrl')}</LimitedText>}
@@ -84,10 +92,12 @@ export default function FeedPage() {
             tabs={[
               { value: 'newest', label: t('feed.sortNewest') },
               { value: 'relevance', label: t('feed.sortRelevant') },
+              ...(user ? [{ value: 'following', label: t('social.following') }] : []),
             ]}
           />
         )}
       />
+      <EngagementNotice gate={engagement.gate} notice={engagement.notice} />
       <div className="card signin-prompt">
         <span>{user ? t('ux.composer') : t('ux.signInToPost')}</span>
         {user
@@ -110,6 +120,14 @@ export default function FeedPage() {
           </>
         )}
       </PageState>
+      <CommentModal
+        open={!!engagement.commentPost}
+        post={engagement.commentPost}
+        onClose={engagement.closeComment}
+        canEngage={engagement.gate.canEngage}
+        onCreated={engagement.onCommentCreated}
+        onDeleted={engagement.onCommentDeleted}
+      />
     </>
   );
 }

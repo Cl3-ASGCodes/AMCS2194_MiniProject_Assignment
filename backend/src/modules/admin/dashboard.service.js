@@ -2,7 +2,7 @@ const { Op, QueryTypes } = require('sequelize');
 const { RequestErrorLog, sequelize } = require('../../db/models');
 
 const DAY = 86_400_000;
-const SUSPICIOUS_CATEGORIES = ['inappropriate', 'cyberbullying', 'copyright'];
+const SUSPICIOUS_CATEGORIES = ['inappropriate', 'cyberbullying', 'copyright', 'scam'];
 
 const toDay = (value) => new Date(value).toISOString().slice(0, 10);
 
@@ -32,7 +32,7 @@ const overview = async (input) => {
       COUNT(*) AS total,
       COALESCE(SUM(status = 'open'), 0) AS open,
       COALESCE(SUM(status = 'reviewing'), 0) AS reviewing,
-      COALESCE(SUM(category IN ('inappropriate', 'cyberbullying', 'copyright') AND status IN ('open', 'reviewing')), 0) AS suspicious
+      COALESCE(SUM(category IN ('inappropriate', 'cyberbullying', 'copyright', 'scam') AND status IN ('open', 'reviewing')), 0) AS suspicious
     FROM reports
     WHERE DATE(created_at) BETWEEN :fromDay AND :toDay`, { replacements, type: QueryTypes.SELECT });
   const requestRows = await sequelize.query(`SELECT

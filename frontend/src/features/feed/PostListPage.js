@@ -8,12 +8,14 @@ import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { InlineAlert, PageHeader, PostCard, Shelf } from '../../components/ui';
+import { InlineAlert, PageHeader, PostCard, Shelf, translatedLabel } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import ReportForm from '../moderation/ReportForm';
+import CommentModal from './CommentModal';
+import useEngagementControls, { EngagementNotice } from './engagement';
 
 const LIMIT = 20;
-const EMPTY_FORM = { postContent: '', mediaUrl: '', contentId: '', artworkId: '' };
+const EMPTY_FORM = { postContent: '', mediaUrl: '', contentId: '', artworkId: '', requiredTierId: '' };
 const EMPTY_EDIT = { postContent: '', mediaUrl: '' };
 const EMPTY_ROWS = [];
 
@@ -50,6 +52,7 @@ export default function PostListPage() {
   const { sections, retry } = useAsyncSections(loaders, params);
   const section = sections.posts;
   const rows = (section.data || EMPTY_ROWS).map((row) => (editedRows[row.id] ? { ...row, ...editedRows[row.id] } : row));
+  const engagement = useEngagementControls();
 
   const canWrite = !!user && user.accountStatus === 'active';
   const canManage = (row) => canWrite && (String(row.authorId) === String(user.id) || hasRole(user, 'moderator') || hasRole(user, 'admin'));
@@ -72,6 +75,7 @@ export default function PostListPage() {
         mediaUrl: form.mediaUrl || undefined,
         ...(form.contentId ? { contentId: Number(form.contentId) } : {}),
         ...(form.artworkId ? { artworkId: Number(form.artworkId) } : {}),
+        ...(form.requiredTierId ? { requiredTierId: Number(form.requiredTierId) } : {}),
       });
       setForm(EMPTY_FORM);
       setMsg(t('posts.created'));
@@ -138,6 +142,7 @@ export default function PostListPage() {
       />
       {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
       {rowError && <InlineAlert tone="error">{rowError}</InlineAlert>}
+      <EngagementNotice gate={engagement.gate} notice={engagement.notice} />
       {!user && (
         <div className="card signin-prompt">
           <span>{t('ux.signInToPost')}</span>
@@ -158,6 +163,7 @@ export default function PostListPage() {
             <summary>{t('posts.advanced')}</summary>
             <Field label={t('posts.contentId')} type="number" value={form.contentId} onChange={(e) => setForm({ ...form, contentId: e.target.value })} error={errors.contentId} />
             <Field label={t('posts.artworkId')} type="number" value={form.artworkId} onChange={(e) => setForm({ ...form, artworkId: e.target.value })} error={errors.artworkId} />
+            <Field label={translatedLabel(t, 'posts.requiredTierId', 'Required tier ID')} type="number" value={form.requiredTierId} onChange={(e) => setForm({ ...form, requiredTierId: e.target.value })} error={errors.requiredTierId} />
           </details>
           {formError && <InlineAlert tone="error">{formError}</InlineAlert>}
           <button disabled={busyKey === 'create'}>{busyKey === 'create' ? t('common.saving') : t('posts.create')}</button>
@@ -177,7 +183,7 @@ export default function PostListPage() {
                 {rows.map((row) => (
                   <PostCard
                     key={row.id}
-                    post={row}
+                    {...engagement.controls(row)}
                     authorLabel={t('posts.author')}
                     mediaLabel={t('posts.mediaUrl')}
                     viewLabel={t('ux.viewPost')}
@@ -215,6 +221,14 @@ export default function PostListPage() {
           )}
         </PageState>
       </Shelf>
+      <CommentModal
+        open={!!engagement.commentPost}
+        post={engagement.commentPost}
+        onClose={engagement.closeComment}
+        canEngage={engagement.gate.canEngage}
+        onCreated={engagement.onCommentCreated}
+        onDeleted={engagement.onCommentDeleted}
+      />
     </>
   );
 }

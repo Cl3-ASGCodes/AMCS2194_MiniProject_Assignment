@@ -4,5 +4,12 @@
     "verify": { "subject": "Sahkan e-mel anda", "body": "Selamat datang! Sahkan alamat e-mel anda melalui pautan ini:" },
     "reset": { "subject": "Tetapkan semula kata laluan", "body": "Gunakan pautan ini untuk memilih kata laluan baharu. Pautan akan tamat tempoh tidak lama lagi:" },
     "notification": { "subject": "Anda ada pemberitahuan baharu" }
+  },
+  "moderation": {
+    "action": { "none": "tiada tindakan", "warning": "amaran", "remove_content": "kandungan dibuang", "suspend": "akaun digantung", "ban": "akaun disekat" },
+    "notify": {
+      "reporter": "Laporan {{reportId}} ditandakan sebagai {{status}}.",
+      "violation": "Anda mempunyai {{count}} pelanggaran dasar disahkan dalam 90 hari terakhir untuk {{category}}. Tindakan: {{action}}."
+    }
   }
 }

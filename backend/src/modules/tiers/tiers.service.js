@@ -2,6 +2,8 @@ const { SubscriptionTier, UserSubscription } = require('../../db/models');
 const { paginate } = require('../../db/helpers');
 const AppError = require('../../utils/AppError');
 const sanitize = require('../../utils/sanitize');
+const cache = require('../../services/cache');
+const access = require('../access/access.service');
 const { assertOwnerOrRole } = require('../../utils/ownership');
 const audit = require('../../services/audit');
 
@@ -25,18 +27,7 @@ const find = async (id) => {
   return tier;
 };
 
-const hasAccess = async (userId, tierId) => {
-  const tier = await find(tierId);
-  if (String(tier.creatorId) === String(userId)) return true;
-  const now = new Date();
-  const sub = await UserSubscription.findOne({
-    where: { userId, tierId },
-    order: [['startDate', 'DESC']],
-  });
-  if (!sub) return false;
-  if (sub.status === 'active') return true;
-  return sub.status === 'cancelled' && !!sub.endDate && new Date(sub.endDate) > now;
-};
+const hasAccess = (userId, tierId) => access.hasTierAccess(userId, tierId);
 
 const update = async (id, user, input) => {
   const tier = await find(id);
@@ -47,7 +38,9 @@ const update = async (id, user, input) => {
   if ('benefits' in input) patch.benefits = input.benefits === null ? null : sanitize.plain(input.benefits, 5000);
   if ('billingCycle' in input) patch.billingCycle = input.billingCycle;
   if ('currency' in input) patch.currency = input.currency;
-  return tier.update(patch);
+  const updated = await tier.update(patch);
+  await cache.invalidateContentCache();
+  return updated;
 };
 
 const remove = async (id, user, req) => {
@@ -62,6 +55,7 @@ const remove = async (id, user, req) => {
     throw e;
   }
   audit.record(req, 'tier.delete', 'tier', id, { tierName: tier.tierName });
+  await cache.invalidateContentCache();
   return { deleted: true };
 };
 

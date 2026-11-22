@@ -32,6 +32,18 @@ describe('ReportForm', () => {
     expect(await screen.findByText('moderation.reportCreated')).toBeTruthy();
   });
 
+  it('submits scam reports with an attributed user', async () => {
+    render(<ReportForm targetType="content" targetId={7} reportedUserId={42} />);
+    fireEvent.click(screen.getByRole('button', { name: 'moderation.report' }));
+    fireEvent.change(screen.getByLabelText('moderation.reportCategory'), { target: { value: 'scam' } });
+    fireEvent.change(screen.getByLabelText('moderation.reportReason'), { target: { value: 'fake storefront' } });
+    fireEvent.click(screen.getByRole('button', { name: 'moderation.reportSubmit' }));
+
+    await waitFor(() => expect(moderation.createReport).toHaveBeenCalledWith({
+      targetType: 'content', targetId: 7, category: 'scam', reason: 'fake storefront', reportedUserId: 42,
+    }));
+  });
+
   it('rejects short reasons before calling the API', () => {
     render(<ReportForm targetType="forum_thread" targetId={9} />);
     fireEvent.click(screen.getByRole('button', { name: 'moderation.report' }));

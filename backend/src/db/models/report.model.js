@@ -6,7 +6,7 @@ module.exports = (sequelize, DataTypes) =>
     reportedUserId: DataTypes.BIGINT.UNSIGNED,
     targetType: { type: DataTypes.ENUM('content', 'artwork', 'feed_post', 'forum_thread', 'user'), allowNull: false },
     targetId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
-    category: { type: DataTypes.ENUM('inappropriate', 'cyberbullying', 'copyright', 'other'), allowNull: false, defaultValue: 'inappropriate' },
+    category: { type: DataTypes.ENUM('inappropriate', 'cyberbullying', 'copyright', 'scam', 'other'), allowNull: false, defaultValue: 'inappropriate' },
     reason: { type: DataTypes.TEXT, allowNull: false },
     reviewedBy: DataTypes.BIGINT.UNSIGNED,
     resolutionNote: DataTypes.TEXT,

@@ -227,6 +227,7 @@ CREATE TABLE IF NOT EXISTS feed_posts (
   author_id     BIGINT UNSIGNED NOT NULL,
   content_id    BIGINT UNSIGNED NULL,
   artwork_id    BIGINT UNSIGNED NULL,
+  required_tier_id BIGINT UNSIGNED NULL,
   post_content  TEXT NULL,
   media_url     VARCHAR(500) NULL,
   moderation_status ENUM('visible','hidden','removed') NOT NULL DEFAULT 'visible',
@@ -243,11 +244,13 @@ CREATE TABLE IF NOT EXISTS feed_posts (
   KEY idx_feed_author (author_id),
   KEY idx_feed_content (content_id),
   KEY idx_feed_artwork (artwork_id),
+  KEY idx_feed_posts_required_tier (required_tier_id),
   KEY idx_feed_posts_moderation (moderation_status, is_pinned),
   KEY idx_feed_posts_forum (forum_category_id, forum_thread_id),
   CONSTRAINT fk_feed_author  FOREIGN KEY (author_id)  REFERENCES users(user_id) ON DELETE CASCADE,
   CONSTRAINT fk_feed_content FOREIGN KEY (content_id) REFERENCES contents(content_id) ON DELETE SET NULL,
   CONSTRAINT fk_feed_artwork FOREIGN KEY (artwork_id) REFERENCES artwork_posts(artwork_id) ON DELETE SET NULL,
+  CONSTRAINT fk_feed_posts_required_tier FOREIGN KEY (required_tier_id) REFERENCES subscription_tiers(tier_id) ON DELETE SET NULL,
   CONSTRAINT fk_feed_posts_moderated_by FOREIGN KEY (moderated_by) REFERENCES users(user_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -325,7 +328,7 @@ CREATE TABLE IF NOT EXISTS reports (
   reported_user_id  BIGINT UNSIGNED NULL,
   target_type       ENUM('content','artwork','feed_post','forum_thread','user') NOT NULL,
   target_id         BIGINT UNSIGNED NOT NULL,
-  category          ENUM('inappropriate','cyberbullying','copyright','other') NOT NULL DEFAULT 'other',
+  category          ENUM('inappropriate','cyberbullying','copyright','scam','other') NOT NULL DEFAULT 'other',
   reason            TEXT NOT NULL,
   reviewed_by       BIGINT UNSIGNED NULL,
   resolution_note   TEXT NULL,
@@ -342,6 +345,81 @@ CREATE TABLE IF NOT EXISTS reports (
   CONSTRAINT fk_reports_reporter      FOREIGN KEY (reporter_id)      REFERENCES users(user_id) ON DELETE CASCADE,
   CONSTRAINT fk_reports_reported_user FOREIGN KEY (reported_user_id) REFERENCES users(user_id) ON DELETE SET NULL,
   CONSTRAINT fk_reports_reviewed_by   FOREIGN KEY (reviewed_by)       REFERENCES users(user_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS moderation_violations (
+  violation_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  report_id BIGINT UNSIGNED NOT NULL,
+  violation_type ENUM('inappropriate','cyberbullying','copyright','scam','other') NOT NULL,
+  severity ENUM('low','medium','high') NOT NULL DEFAULT 'medium',
+  action_taken ENUM('none','warning','remove_content','suspend','ban') NOT NULL DEFAULT 'none',
+  confirmed_by BIGINT UNSIGNED NULL,
+  confirmed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  resolution_note TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (violation_id),
+  UNIQUE KEY uq_moderation_violations_report (report_id),
+  KEY idx_moderation_violations_user_time (user_id, confirmed_at),
+  KEY idx_moderation_violations_type (violation_type),
+  CONSTRAINT fk_moderation_violations_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_moderation_violations_report FOREIGN KEY (report_id) REFERENCES reports(report_id) ON DELETE CASCADE,
+  CONSTRAINT fk_moderation_violations_confirmed_by FOREIGN KEY (confirmed_by) REFERENCES users(user_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS moderation_evidence (
+  evidence_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  report_id BIGINT UNSIGNED NOT NULL,
+  kind ENUM('text_snapshot','media_reference','url','document_reference') NOT NULL DEFAULT 'text_snapshot',
+  title VARCHAR(255) NULL,
+  content_snapshot LONGTEXT NULL,
+  storage_key VARCHAR(512) NULL,
+  sha256 CHAR(64) NOT NULL,
+  captured_by BIGINT UNSIGNED NULL,
+  captured_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  legal_hold BOOLEAN NOT NULL DEFAULT TRUE,
+  metadata JSON NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (evidence_id),
+  KEY idx_moderation_evidence_report (report_id),
+  KEY idx_moderation_evidence_sha (sha256),
+  CONSTRAINT fk_moderation_evidence_report FOREIGN KEY (report_id) REFERENCES reports(report_id) ON DELETE CASCADE,
+  CONSTRAINT fk_moderation_evidence_captured_by FOREIGN KEY (captured_by) REFERENCES users(user_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS moderation_legal_cases (
+  case_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  case_reference VARCHAR(64) NOT NULL,
+  title VARCHAR(255) NULL,
+  status ENUM('draft','prepared','closed') NOT NULL DEFAULT 'prepared',
+  snapshot_json LONGTEXT NOT NULL,
+  sha256 CHAR(64) NOT NULL,
+  created_by BIGINT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (case_id),
+  UNIQUE KEY uq_moderation_legal_cases_reference (case_reference),
+  KEY idx_moderation_legal_cases_status (status),
+  KEY idx_moderation_legal_cases_created (created_at),
+  CONSTRAINT fk_moderation_legal_cases_created_by FOREIGN KEY (created_by) REFERENCES users(user_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS moderation_legal_case_items (
+  item_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  case_id BIGINT UNSIGNED NOT NULL,
+  report_id BIGINT UNSIGNED NULL,
+  evidence_id BIGINT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (item_id),
+  UNIQUE KEY uq_moderation_legal_case_items (case_id, report_id, evidence_id),
+  KEY idx_moderation_legal_case_items_report (report_id),
+  KEY idx_moderation_legal_case_items_evidence (evidence_id),
+  CONSTRAINT fk_moderation_legal_case_items_case FOREIGN KEY (case_id) REFERENCES moderation_legal_cases(case_id) ON DELETE CASCADE,
+  CONSTRAINT fk_moderation_legal_case_items_report FOREIGN KEY (report_id) REFERENCES reports(report_id) ON DELETE SET NULL,
+  CONSTRAINT fk_moderation_legal_case_items_evidence FOREIGN KEY (evidence_id) REFERENCES moderation_evidence(evidence_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------- Added in dev ERD changes (20261117000001-schema-additions) ----------
@@ -459,11 +537,12 @@ CREATE TABLE IF NOT EXISTS commissions (
 CREATE TABLE IF NOT EXISTS comments (
   comment_id   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id      BIGINT UNSIGNED NOT NULL,
-  target_type  ENUM('content','chapter','artwork','feed_post') NOT NULL,
+  target_type  ENUM('content','chapter','artwork','feed_post','comment','forum_thread','forum_reply') NOT NULL,
   target_id    BIGINT UNSIGNED NOT NULL,
   parent_id    BIGINT UNSIGNED NULL,
   body         TEXT NOT NULL,
   created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (comment_id),
   KEY idx_comments_target (target_type, target_id),
   KEY idx_comments_user (user_id),
@@ -489,7 +568,7 @@ CREATE TABLE IF NOT EXISTS forum_replies (
 CREATE TABLE IF NOT EXISTS likes (
   like_id      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id      BIGINT UNSIGNED NOT NULL,
-  target_type  ENUM('feed_post','artwork','content','comment','forum_reply') NOT NULL,
+  target_type  ENUM('feed_post','artwork','content','comment','forum_thread','forum_reply') NOT NULL,
   target_id    BIGINT UNSIGNED NOT NULL,
   created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (like_id),

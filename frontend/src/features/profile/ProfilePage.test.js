@@ -11,12 +11,13 @@ jest.mock('../../api/client', () => ({
 jest.mock('../../api/modules', () => ({
   users: { updateMe: jest.fn(), updateAvatar: jest.fn() },
   uploads: { presign: jest.fn() },
+  moderation: { myViolations: jest.fn() },
 }));
 jest.mock('../../auth/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
 
-import { uploads, users } from '../../api/modules';
+import { moderation, uploads, users } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 
 describe('ProfilePage', () => {
@@ -33,6 +34,7 @@ describe('ProfilePage', () => {
     uploads.presign.mockResolvedValue({
       data: { key: 'avatar/1/a.png', uploadUrl: 'https://storage/upload', method: 'PUT', headers: { 'Content-Type': 'image/png' } },
     });
+    moderation.myViolations.mockReturnValue(new Promise(() => {}));
     global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200 });
   });
 
@@ -96,6 +98,22 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('Storage returned 500')).toBeTruthy();
     expect(users.updateAvatar).not.toHaveBeenCalled();
     expect(inputValue(container)).toBe('');
+  });
+
+  it('shows a violation notice with the latest action taken', async () => {
+    moderation.myViolations.mockResolvedValue({
+      data: {
+        count: 3,
+        recent: 3,
+        accountStatus: 'banned',
+        latest: { id: 8, category: 'copyright', actionTaken: 'ban', confirmedAt: '2026-01-01T00:00:00Z' },
+      },
+    });
+    render(<ProfilePage />);
+
+    expect(await screen.findByText('profile.violationTitle')).toBeTruthy();
+    expect(screen.getByText('profile.violationText')).toBeTruthy();
+    expect(screen.getByText('profile.violationAction')).toBeTruthy();
   });
 });
 

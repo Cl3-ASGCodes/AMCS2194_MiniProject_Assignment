@@ -6,12 +6,12 @@ Hands-off instructions for LLM/agents and maintainers regenerating or improving 
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Last verified | 2026-11-21 |
+| Version | 1.2 |
+| Last verified | 2026-11-22 |
 | Branch in workspace | `Cl3-branch` |
-| HEAD at verification | `062964d` |
-| Worktree at verification | Dirty: prior module work, SQL seed changes, and uncommitted UX refactor |
-| Artifact status | New standalone guide; no commit made |
+| HEAD at verification | `e67ee08` (last commit; **not** `062964d`) |
+| Worktree at verification | Dirty with the uncommitted M4/M5/M6 social-layer and moderation-enforcement updates (backend modules/migrations, frontend social/moderation UI, tests) |
+| Artifact status | Existing standalone guide updated for the social layer; no commit made |
 | Owner | Project maintainer / assigned agent |
 | Committed verification artifacts | None; results below are command summaries, not stored logs |
 
@@ -63,7 +63,7 @@ Stop and report instead of guessing when:
 
 ### 2.1 Shared UI kit
 
-All shared presentational primitives live in [ui.js](../frontend/src/components/ui.js).
+All shared presentational primitives live in [ui.js](../frontend/src/components/ui.js). Line numbers are indicative of the earlier UX pass; primitives added in the social-layer update have no pinned line numbers.
 
 | Primitive | Lines | Contract |
 |---|---:|---|
@@ -73,11 +73,14 @@ All shared presentational primitives live in [ui.js](../frontend/src/components/
 | `InlineAlert` | 51–54 | `info`, `success`, `warning`, `error`; error uses `role="alert"`. |
 | `StatusBadge` | 56–59 | `neutral`, `info`, `success`, `warning`, `error`. |
 | `Avatar` | 61–66 | Image or initial placeholder; `small`/`large` size modifiers. |
-| `PostCard` | 68–91 | Post author/content/media/detail link plus `actions` and `children` slots. |
-| `ItemCard` | 93–112 | Card art by `item.itemType`, creator/price metadata, optional buy link. |
-| `TierCard` | 114–160 | Tier display plus optional currency/subscribe controls; heavy prop contract. |
+| `PostCard` | 68–91 | Post content/media/detail link plus `actions`/`children` slots; renders `AuthorLink`, delegates locked posts to `LockedPostCard`, and can show `EngagementBar`. |
+| `ItemCard` | 93–112 | Card art by `item.itemType`, creator/price metadata via `AuthorLink`, optional buy link. |
+| `TierCard` | 114–160 | Tier display plus optional currency/subscribe controls; `onTip(tier)` renders a tip button, `tipTo` keeps the old link behavior. |
 | `ReceiptCard` | 162–179 | First row becomes header status badge; remaining rows render in a definition grid. |
 | `StatePage` | 181–192 | Full-page empty/error/unauthorized/404 state with optional CTA. |
+| `AuthorLink` | n/a | Links to `/u/:username` when a handle exists, otherwise `/posts?authorId=<id>`; `compact`, `size`, and custom `to` are supported. |
+| `EngagementBar` | n/a | Like/comment/share controls with counts, `aria-pressed`, `canAct` and `busy` gates; callbacks `onLike`, `onComment`, `onShare`. |
+| `LockedPostCard` | n/a | Locked teaser card using `post.teaser` and `post.access`, with a subscribe link or `onSubscribe(post)` action. |
 
 Supporting primitives:
 
@@ -86,6 +89,9 @@ Supporting primitives:
 - [ConfirmButton.js](../frontend/src/components/ConfirmButton.js): destructive action confirmation for legacy/non-forum flows.
 - [Modal.js](../frontend/src/components/Modal.js) and `ConfirmDialog`/`StatusDialog` in [ui.js](../frontend/src/components/ui.js): reusable accessible dialogs with focus trap, Escape/backdrop close, focus restore, and body scroll lock.
 - [Pagination.js](../frontend/src/components/Pagination.js): shared pagination controls.
+- [CommentModal.js](../frontend/src/features/feed/CommentModal.js): accessible comment/reply list, composer, and owner-only delete dialog.
+- [TipForm.js](../frontend/src/features/marketplace/TipForm.js) and [TipModal.js](../frontend/src/features/marketplace/TipModal.js): shared tip form reused by `/tips` and tier cards.
+- [engagement.js](../frontend/src/features/feed/engagement.js): shared feed/post engagement action helpers.
 - [ProtectedRoute.js](../frontend/src/components/ProtectedRoute.js) and [RoleRoute.js](../frontend/src/components/RoleRoute.js): route guards.
 
 ### 2.2 App shell
@@ -101,25 +107,27 @@ Supporting primitives:
 
 [TutorialBanner.js](../frontend/src/components/TutorialBanner.js) is a three-step onboarding card shown to logged-in users with `tutorialDismissed !== true`; skip calls `PATCH /users/me/settings`.
 
-[App.js](../frontend/src/App.js) keeps every route under `Layout`, uses `RoleRoute requireVerified` for checkout/tips/skins/moderation, uses `MODERATION_ROLES` for `/moderation`, checks `user.roles[]` for creator/admin pages, and `NotFoundPage` for the catch-all.
+[App.js](../frontend/src/App.js) keeps every route under `Layout`, uses `RoleRoute requireVerified` for checkout/tips/skins/moderation, uses `MODERATION_ROLES` for `/moderation`, checks `user.roles[]` for creator/admin pages (including `/creator/dashboard` with `roles={['creator', 'admin']}` and `requireVerified`), and `NotFoundPage` for the catch-all.
 
 ### 2.3 Page map
 
 | Route / area | File | UX target |
 |---|---|---|
 | `/` | [HomePage.js](../frontend/src/features/home/HomePage.js) | Role-aware dashboard: hero, quick actions, delivered/planned module catalogue. |
-| `/feed` | [FeedPage.js](../frontend/src/features/feed/FeedPage.js) | X/HoYoLAB-style feed with tabs, `PostCard` posts, distinct sponsored cards. |
-| `/posts` | [PostListPage.js](../frontend/src/features/feed/PostListPage.js) | Composer plus paginated `PostCard` list with inline edit/delete. |
-| `/posts/:id` | [PostDetailPage.js](../frontend/src/features/feed/PostDetailPage.js) | Bounded detail layout: post card plus author aside and owner actions. |
-| `/u/:username` | [PublicProfilePage.js](../frontend/src/features/profile/PublicProfilePage.js) | Creator hero, stats, posts/tiers/items tabs. |
-| `/tiers` | [TierBrowsePage.js](../frontend/src/features/marketplace/TierBrowsePage.js) | Membership cards with access badge, currency select, subscribe action. |
+| `/feed` | [FeedPage.js](../frontend/src/features/feed/FeedPage.js) | X/HoYoLAB-style feed with tabs (including a signed-in **Following** tab), `PostCard` posts, engagement controls, and distinct sponsored cards. |
+| `/posts` | [PostListPage.js](../frontend/src/features/feed/PostListPage.js) | Composer with optional `requiredTierId` gating field, paginated `PostCard` list with inline edit/delete and engagement controls. |
+| `/posts/:id` | [PostDetailPage.js](../frontend/src/features/feed/PostDetailPage.js) | Bounded detail layout: post card, `AuthorLink` aside, owner actions, engagement controls, and a `CONTENT_LOCKED` paywall using the tier details in the error response. |
+| `/u/:username` | [PublicProfilePage.js](../frontend/src/features/profile/PublicProfilePage.js) | Creator hero backed by real access/posts APIs; stats, follow/tip actions, locked teasers, posts/tiers/items tabs, and a view-creator-feed link. |
+| `/profile` | [ProfilePage.js](../frontend/src/features/profile/ProfilePage.js) | Own profile with settings/skins plus a violation banner from `myViolations()` showing latest action, category, count, and account status. |
+| `/tiers` | [TierBrowsePage.js](../frontend/src/features/marketplace/TierBrowsePage.js) | Membership cards with access badge, currency select, subscribe action, and tip buttons via `TipModal`. |
 | `/items` | [ItemBrowsePage.js](../frontend/src/features/marketplace/ItemBrowsePage.js) | Marketplace shelves/cards with type/creator filters. |
-| `/forum`, `/forum/threads`, `/forum/threads/:id` | [ForumCategoriesPage.js](../frontend/src/features/forum/ForumCategoriesPage.js), [ForumThreadsPage.js](../frontend/src/features/forum/ForumThreadsPage.js), [ForumThreadPage.js](../frontend/src/features/forum/ForumThreadPage.js) | Create/update forums and threads, manage scoped moderators, and run leave/delete/moderation/report actions through accessible dialogs with owner-exit warnings. |
-| `/moderation` | [ModerationPage.js](../frontend/src/features/moderation/ModerationPage.js) | Report queue plus post hide/remove/pin/lock controls; scoped to moderator roles. |
+| `/forum`, `/forum/threads`, `/forum/threads/:id` | [ForumCategoriesPage.js](../frontend/src/features/forum/ForumCategoriesPage.js), [ForumThreadsPage.js](../frontend/src/features/forum/ForumThreadsPage.js), [ForumThreadPage.js](../frontend/src/features/forum/ForumThreadPage.js) | Create/update forums and threads, manage scoped moderators, run leave/delete/moderation/report actions through accessible dialogs, and show `AuthorLink` plus reply list/composer/delete dialogs on threads. |
+| `/creator/dashboard` | [CreatorDashboardPage.js](../frontend/src/features/creator/CreatorDashboardPage.js) | Creator/admin verified-only reporting page: overview KPIs, read-only supporter list, income breakdown, activity feed, and per-section refresh/retry/empty states. |
+| `/moderation` | [ModerationPage.js](../frontend/src/features/moderation/ModerationPage.js) | Report queue, post hide/remove/pin/lock controls, confirm/dismiss with severity/action, violation counts, admin-only evidence preservation, and legal packet selection/JSON-CSV download; scoped to moderator roles. |
 | `/admin/users` | [AdminUsersPage.js](../frontend/src/features/admin/AdminUsersPage.js) | Account status plus global/scoped role grants; eligibility floors and destructive confirmations. |
 | `/admin/dashboard` | [AdminDashboardPage.js](../frontend/src/features/admin/AdminDashboardPage.js) | Admin-only ad/report/request KPI cards, ad performance table, report signal groups, request error log, date-range chips, and per-section retry/refresh. |
 | `/checkout/:id` | [CheckoutPage.js](../frontend/src/features/marketplace/CheckoutPage.js) | Order summary + payment form + receipt card. |
-| `/tips` | [TipPage.js](../frontend/src/features/marketplace/TipPage.js) | Support card, preset amounts, tip form, receipt card. |
+| `/tips` | [TipPage.js](../frontend/src/features/marketplace/TipPage.js) | Support card, preset amounts, and receipt card; the form is the shared `TipForm` also used by `TipModal`. |
 | `/purchases/me` | [PurchaseHistoryPage.js](../frontend/src/features/marketplace/PurchaseHistoryPage.js) | Receipt cards instead of a raw table. |
 | `/unauthorized`, `*` | [UnauthorizedPage.js](../frontend/src/features/misc/UnauthorizedPage.js), [NotFoundPage.js](../frontend/src/features/misc/NotFoundPage.js) | Shared `StatePage` treatment. |
 
@@ -133,7 +141,7 @@ Supporting primitives:
 - App shell at lines 24–38; cards/page header/shelf at lines 39–52.
 - Grids at lines 53–56 and 167–171.
 - Controls/feedback at lines 57–86 and 114–117.
-- Domain patterns at lines 87–174: profile, tabs, notifications, states, feed, item, tier, receipt, checkout.
+- Domain patterns at lines 87–174: profile, tabs, notifications, states, feed, item, tier, receipt, checkout, plus `.legal-tools`, `.moderation-controls`, and `.inline-check` for moderation action/legal UI.
 - Responsive breakpoints: 900px collapses nav/two-column layouts; 768px and 360px tighten spacing and grids.
 
 Rules:
@@ -147,7 +155,7 @@ Rules:
 
 [i18n/index.js](../frontend/src/i18n/index.js) defines base namespaces for `en`, `ms`, `zh`, `ja`, shallow-merges module resources at lines 97–99, syncs `document.documentElement.lang` at lines 102–114, and exports `LANGUAGES`.
 
-[i18n/modules.js](../frontend/src/i18n/modules.js) contains full copies of `common`, `links`, `modules`, `moduleHome`, `ux`, `unauthorized`, and all domain namespaces.
+[i18n/modules.js](../frontend/src/i18n/modules.js) contains full copies of `common`, `links`, `modules`, `moduleHome`, `ux`, `unauthorized`, the `social.*` namespace, and all domain namespaces. `social.*` covers follow/following, tip actions, engagement actions, comments/replies, locked post/paywall copy, creator stats, and success/notice messages. Moderation additions cover `scam`, action/severity labels, legal packet controls, profile violation banner copy, and `notifications.type.violation.confirmed`/fallback text in all four locales.
 
 Rules:
 
@@ -166,7 +174,12 @@ Rules:
 - Non-navigation forum actions use AJAX plus `Modal`/`ConfirmDialog`/`StatusDialog`; other legacy flows may still use `ConfirmButton` with the domain `*.confirmDelete` key.
 - Dev payment-failure toggles are gated by `process.env.NODE_ENV !== 'production'`.
 - `canAct = user?.accountStatus === 'active'` gates marketplace mutations.
-- API calls go through [api/modules.js](../frontend/src/api/modules.js); keep envelope unwrapping and `X-Dev-Bypass` behavior intact.
+- Engagement actions use the same active-account gate: anonymous visitors are prompted to sign in, unverified users see the verification notice, and no engagement API is called for either group. `EngagementBar` disables buttons through `canAct`/`busy`.
+- `CommentModal` owns comment loading, one-level replies, create/delete confirmations, and success messages; the CRUD calls use the `engagement` API wrappers rather than page-local URLs.
+- Locked posts are rendered from the backend teaser shape only. Detail loads that return 403 `CONTENT_LOCKED` show the paywall using `error.details.requiredTierName` and never render cached full content.
+- Creator dashboard data comes from the `creatorDashboard` wrappers; supporter rows are read-only and no payout/provider affordance should be added.
+- Moderation actions use `actOnReport`, `preserveEvidence`, `listViolations`, `myViolations`, `listLegalCases`, `createLegalCase`, and `exportLegalCase`. Admin-only evidence/legal controls must stay hidden for moderators and still be enforced by the backend; legal downloads are Blob/object-URL downloads of `{ data, meta? }`-independent attachment responses, so keep the existing client error handling around them.
+- API calls go through [api/modules.js](../frontend/src/api/modules.js); the social layer adds `creators`, `engagement`, `creatorDashboard`, and forum reply wrappers there. Keep envelope unwrapping and `X-Dev-Bypass` behavior intact.
 
 ## 3. Non-negotiable rules
 
@@ -226,26 +239,41 @@ Decision rules:
 
 ## 6. Known improvement backlog
 
-Items marked fixed were covered by the prototype-inspired UX pass; remaining items are still backlog.
+Items marked fixed were covered by the prototype-inspired UX pass or the later social-layer pass; remaining items are still backlog.
 
-1. Fixed: mobile nav Home link now uses `end={to === '/'}` in [Layout.js](../frontend/src/components/Layout.js).
-2. Fixed: `ItemCard` emits item type art classes/styles through [app.css](../frontend/src/styles/app.css).
-3. Mitigated: checkout supports query snapshot fallback; a direct by-id lookup is still absent.
-4. Partially addressed: `TierCard` supports `hideCurrency`; display-only pages still pass no-op callbacks.
-5. Partially addressed: shared primitives now have [ui.test.js](../frontend/src/components/ui.test.js); [Layout.test.js](../frontend/src/components/Layout.test.js), [Modal.test.js](../frontend/src/components/Modal.test.js), [ReportForm.test.js](../frontend/src/features/moderation/ReportForm.test.js), and the three forum page tests cover the new shell/dialog flows.
-6. Open: i18n has four full copies and shallow merge; there is no automated key-parity check.
-7. Open: Legacy pages still use raw `.err`/`.ok` text and older classes such as `.avatar.ph`; [ProfilePage.js:40](../frontend/src/features/profile/ProfilePage.js#L40) is one example.
-8. Open: `package.json` lists unused Tailwind/React Query/etc.; docs say the delivered pattern does not use them.
-9. Open: `PostDetailPage` does not reset `busy` on the successful delete path because it navigates immediately.
+1. Fixed: locked posts are backend-gated; feed/list cards show `LockedPostCard` teasers and detail pages handle 403 `CONTENT_LOCKED` paywalls.
+2. Fixed: comments, likes, follows, shares, and forum replies have engagement APIs, `EngagementBar`, and `CommentModal`/reply dialogs.
+3. Fixed: `/tips` and tier cards share `TipForm`/`TipModal`; `TierCard` now has `onTip(tier)`.
+4. Fixed: `AuthorLink` renders author identities on posts, feed cards, item cards, and forum thread/reply lists.
+5. Fixed: `/creator/dashboard` exists with reporting sections and a creator/admin verified-only guard.
+6. Fixed: mobile nav Home link now uses `end={to === '/'}` in [Layout.js](../frontend/src/components/Layout.js).
+7. Fixed: moderation pages expose report action/severity controls, violation counts, admin-only evidence/legal tools, and JSON/CSV downloads; profile banner and violation notifications are localized in all four languages.
+8. Fixed: `ItemCard` emits item type art classes/styles through [app.css](../frontend/src/styles/app.css).
+9. Mitigated: checkout supports query snapshot fallback; a direct by-id lookup is still absent.
+10. Partially addressed: `TierCard` supports `hideCurrency` and `onTip`; purely display-only pages still pass no-op callbacks.
+11. Partially addressed: shared primitives now have [ui.test.js](../frontend/src/components/ui.test.js); [Layout.test.js](../frontend/src/components/Layout.test.js), [Modal.test.js](../frontend/src/components/Modal.test.js), [ReportForm.test.js](../frontend/src/features/moderation/ReportForm.test.js), the three forum page tests, and the new social/moderation tests cover shell/dialog/engagement/enforcement flows.
+12. Open: i18n has four full copies, including `social.*` and moderation keys, and shallow merge; there is no automated key-parity check.
+13. Open: Legacy pages still use raw `.err`/`.ok` text and older classes such as `.avatar.ph`; [ProfilePage.js:40](../frontend/src/features/profile/ProfilePage.js#L40) is one example.
+14. Open: `package.json` lists unused Tailwind/React Query/etc.; docs say the delivered pattern does not use them.
+15. Open: `PostDetailPage` does not reset `busy` on the successful delete path because it navigates immediately.
 
 ## 7. Verification
+
+From `backend/` (lint and unit tests are host-safe; integration needs the dev DB):
+
+```bash
+npm run lint
+npm test -- --runInBand
+```
 
 From `frontend/`:
 
 ```bash
-CI=true npm test -- --watchAll=false
-npm run build
+CI=true npm test -- --watchAll=false --runInBand
+CI=true npm run build
 ```
+
+Host-side integration needs the root `.env` loaded via dotenv and host mappings, not a plain `npm run test:integration`: use `DB_HOST=localhost`, `DB_PORT="$MYSQL_HOST_PORT"`, `DB_NAME="$MYSQL_DATABASE"`, `DB_USER="$MYSQL_USER"`, `DB_PASSWORD="$MYSQL_PASSWORD"`, `REDIS_URL="redis://:${REDIS_PASSWORD}@localhost:${REDIS_HOST_PORT}"`, `JWT_ACCESS_SECRET="$JWT_SECRET"`, S3 key/endpoint fallbacks, and `ACG_TEST_DB=dev`, then `./node_modules/jest/bin/jest.js --runInBand`. The inline Redis password is required; omitting it produced `NOAUTH`. See `PRODUCT_AGENT_HANDOFF.md` §8.2.
 
 From repo root:
 
@@ -258,18 +286,21 @@ curl -fsS -o /dev/null -w 'deliverables_http=%{http_code}\n' http://127.0.0.1:50
 
 For the deliverables smoke suite, open `http://127.0.0.1:5000/dev/deliverables.html`, click **Run deliverables checks**, and copy the evidence block. An ad-hoc jsdom runner was used previously but is not committed automation.
 
-Last known baseline results:
+Current verified results (2026-11-22, HEAD `e67ee08`, uncommitted social-layer and moderation-enforcement updates):
 
-| Check | Expected baseline |
+| Check | Result |
 |---|---|
-| Frontend tests | `21 suites, 61 tests passed` |
-| Production build | `Compiled successfully` |
-| Deliverables smoke | `7 passed, 0 failed, 0 skipped` |
-| `git diff --check` | No output |
-| `/health` | `{"ok":true,...}` |
-| `/dev/deliverables.html` | `deliverables_http=200` |
+| Backend lint | PASS — 0 errors, 1 pre-existing warning at `backend/src/services/notify.js:6` |
+| Backend unit tests | PASS — 5 suites, 30 tests; 15 suites/56 DB tests skipped by design; 20 suites/86 tests total |
+| Backend integration (host-side mapping) | PASS — 20 suites, 86 tests |
+| Frontend tests | PASS — 44 suites, 181 tests |
+| Production build | PASS — `CI=true npm run build` compiled successfully |
+| `git diff --check` | PASS — no output |
+| Historical: deliverables smoke | Earlier ad-hoc verification: `7 passed, 0 failed, 0 skipped`; not re-driven in this run |
+| Historical: `/health` | Earlier verification: `{"ok":true,...}` |
+| Historical: `/dev/deliverables.html` | Earlier verification: `deliverables_http=200` |
 
-If tests are added, exact counts may change; the requirement is zero failures, no unexplained skips, and a successful build.
+If tests are added, exact counts may change; the requirement is zero failures, no unexplained skips, and a successful build. No final reseed was performed after this run; integration tests clean up their generated users.
 
 Manual UX checks:
 
@@ -279,6 +310,8 @@ Manual UX checks:
 - Visible focus ring on every interactive element.
 - Loading, empty, error, retry, disabled, and success states.
 - Role switcher: anonymous, user, creator, moderator, admin; verify JWT stays `user`/`admin` while `user.roles[]` drives UI.
+- Social flows: Following tab, engagement gates, `CommentModal` replies/deletes, locked teaser and `CONTENT_LOCKED` paywall, tip modal from a tier card, `AuthorLink` destinations, and `/creator/dashboard` role gating.
+- Moderation flows: confirm/dismiss with severity/action, auto-ban feedback, admin-only evidence/legal tools, JSON/CSV packet download, own-profile violation banner, and violation notification text/fallback.
 - No dev toggle or bypass visible in production build.
 
 ## 8. Agent handoff report template
@@ -327,9 +360,10 @@ Use plain React and CSS only. Do not add dependencies. Preserve existing routes,
 guards, API wrappers, and behavior. Reuse frontend/src/components/ui.js primitives
 and frontend/src/styles/app.css tokens. Keep loading/empty/error/retry/disabled
 states. Localize every user-facing string in en, ms, zh, and ja. Do not touch
-PRODUCT_AGENT_HANDOFF.md unless asked. Do not commit. Verify with frontend tests,
-production build, git diff --check, /health, /dev/deliverables.html, and the 7-check
-deliverables smoke suite. Report exact evidence, deviations, and backlog items.
+PRODUCT_AGENT_HANDOFF.md unless asked. Do not commit. Verify with backend lint/unit tests, host-mapped integration
+tests when DB-backed changes are involved, frontend tests, production build,
+git diff --check, /health, /dev/deliverables.html, and the 7-check deliverables
+smoke suite. Report exact evidence, deviations, and backlog items.
 ```
 
 Related docs: [PRODUCT_AGENT_HANDOFF.md](./PRODUCT_AGENT_HANDOFF.md), [SEED_DATA_COMPATIBILITY_SPEC.md](./SEED_DATA_COMPATIBILITY_SPEC.md), [validation spec](./ACG%20Platform%20Module%20Validation%20Specification.md), [README.md](../README.md).

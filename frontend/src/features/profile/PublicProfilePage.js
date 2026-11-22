@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { errorCode } from '../../api/client';
-import { items, posts, tiers, users } from '../../api/modules';
+import { errorCode, errorMessage, fieldErrors } from '../../api/client';
+import { creators, engagement, items, subscriptions, tiers, users } from '../../api/modules';
 import { hasRole, useAuth } from '../../auth/AuthContext';
 import PageState from '../../components/PageState';
-import { Avatar, ItemCard, LimitedText, PageHeader, PostCard, Shelf, StatePage, StatusBadge, Tabs, TierCard } from '../../components/ui';
+import { Avatar, InlineAlert, ItemCard, LimitedText, PageHeader, PostCard, Shelf, StatePage, StatusBadge, Tabs, TierCard } from '../../components/ui';
+import TipModal from '../marketplace/TipModal';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const isNotFound = (err) => errorCode(err) === 'NOT_FOUND' || err?.response?.status === 404;
@@ -17,6 +18,13 @@ export default function PublicProfilePage() {
   const [tab, setTab] = useState('posts');
   const [missing, setMissing] = useState(false);
   const [profileId, setProfileId] = useState(null);
+  const [tipOpen, setTipOpen] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
+  const [followState, setFollowState] = useState({ following: false, followerCount: 0 });
+  const [subBusyId, setSubBusyId] = useState(null);
+  const [subMsg, setSubMsg] = useState('');
+  const [subError, setSubError] = useState('');
+  const [subErrors, setSubErrors] = useState({});
 
   const loaders = useMemo(() => ({
     profile: async (params, { signal }) => {
@@ -27,8 +35,11 @@ export default function PublicProfilePage() {
         throw err;
       }
     },
+    access: (params, { signal }) => (params.profileId
+      ? creators.access(params.profileId, { signal })
+      : Promise.resolve({ data: null })),
     posts: (params, { signal }) => (params.profileId
-      ? posts.list({ authorId: params.profileId, limit: 20 }, { signal })
+      ? creators.posts(params.profileId, { limit: 20 }, { signal })
       : Promise.resolve({ data: [] })),
     tiers: (params, { signal }) => (params.profileId
       ? tiers.list({ creator_id: params.profileId }, { signal })
@@ -40,14 +51,19 @@ export default function PublicProfilePage() {
 
   const { sections, retry } = useAsyncSections(loaders, {
     profile: { username },
+    access: { profileId },
     posts: { profileId },
     tiers: { profileId },
     items: { profileId },
   });
   const profile = sections.profile.data;
+  const access = sections.access.data;
 
-  useEffect(() => { setMissing(false); setTab('posts'); }, [username]);
+  useEffect(() => { setMissing(false); setTab('posts'); setSubMsg(''); setSubError(''); setSubErrors({}); }, [username]);
   useEffect(() => { setProfileId(profile?.id ?? null); }, [profile?.id]);
+  useEffect(() => {
+    if (access) setFollowState({ following: Boolean(access.following), followerCount: Number(access.followerCount || 0) });
+  }, [access]);
 
   const roleLabel = (value) => t(
     hasRole(value, 'admin') ? 'ux.roleAdmin'
@@ -73,6 +89,50 @@ export default function PublicProfilePage() {
   const retryProfile = () => { setMissing(false); retry('profile'); };
   const count = (name) => (Array.isArray(sections[name].data) ? sections[name].data.length : 0);
   const rows = (name) => (Array.isArray(sections[name].data) ? sections[name].data : []);
+  const accessTiers = Array.isArray(access?.tiers) ? access.tiers : [];
+  const accessByTier = Object.fromEntries(accessTiers.map((tier) => [tier.id, Boolean(tier.hasAccess)]));
+  const canAct = Boolean(user) && user.accountStatus === 'active';
+  const canFollow = canAct && profile?.id && String(user?.id) !== String(profile.id);
+
+  const toggleFollow = async () => {
+    if (!profile?.id || !canFollow || followBusy) return;
+    setFollowBusy(true);
+    try {
+      if (followState.following) {
+        await engagement.unfollow(profile.id);
+        setFollowState((prev) => ({ following: false, followerCount: Math.max(0, Number(prev.followerCount || 0) - 1) }));
+      } else {
+        await engagement.follow(profile.id);
+        setFollowState((prev) => ({ following: true, followerCount: Number(prev.followerCount || 0) + 1 }));
+      }
+      retry('access');
+    } catch (err) {
+      setSubError(errorMessage(err));
+    } finally {
+      setFollowBusy(false);
+    }
+  };
+
+  const subscribe = async (tier) => {
+    setSubMsg(''); setSubError(''); setSubErrors({});
+    setSubBusyId(tier.id);
+    try {
+      await subscriptions.create({ tierId: tier.id, currency: 'MYR' });
+      setSubMsg(t('subscriptions.subscribed'));
+      retry('access');
+      retry('posts');
+    } catch (err) {
+      const code = errorCode(err);
+      if (code === 'PAYMENT_FAILED') setSubError(t('subscriptions.paymentFailed'));
+      else if (code === 'SELF_SUBSCRIPTION') setSubError(t('subscriptions.self'));
+      else setSubError(errorMessage(err));
+      setSubErrors(fieldErrors(err));
+    } finally {
+      setSubBusyId(null);
+    }
+  };
+
+  const creatorName = profile?.displayName || profile?.username || '';
 
   if (missing) {
     return (
@@ -103,8 +163,22 @@ export default function PublicProfilePage() {
             </div>
             <div className="status-line">
               <StatusBadge tone="success">{roleLabel(profile)}</StatusBadge>
+              <StatusBadge tone="neutral">{t('social.followerCount')}: {followState.followerCount}</StatusBadge>
               {profile?.profileSkin && <StatusBadge tone="info">{t('skins.current')}: <LimitedText title={typeof profile.profileSkin === 'string' ? profile.profileSkin : undefined}>{profile.profileSkin}</LimitedText></StatusBadge>}
             </div>
+            <div className="actions">
+              {canFollow && (
+                <button type="button" className={followState.following ? 'ghost' : 'btn'} disabled={followBusy} onClick={toggleFollow}>
+                  {followBusy ? t('common.busy') : t(followState.following ? 'social.following' : 'social.follow')}
+                </button>
+              )}
+              {profile?.id && (
+                <button type="button" className="btn ghost" onClick={() => setTipOpen(true)}>{t('social.sendTip')}</button>
+              )}
+            </div>
+            {subError && <InlineAlert tone="error">{subError}</InlineAlert>}
+            {(subErrors.currency || subErrors.tierId) && <InlineAlert tone="error">{subErrors.currency || subErrors.tierId}</InlineAlert>}
+            {subMsg && <InlineAlert tone="success">{subMsg}</InlineAlert>}
           </section>
           <section className="card">
             <p className="eyebrow">{t('ux.about')}</p>
@@ -127,8 +201,8 @@ export default function PublicProfilePage() {
           />
           {tab === 'posts' && (
             <Shelf
-              title={t('ux.latestPost')}
-              actions={count('posts') ? <Link className="link" to={`/posts?authorId=${profile?.id}`}>{t('common.view')}</Link> : null}
+              title={t('social.postsByCreator')}
+              actions={profile?.id ? <Link className="link" to={`/posts?authorId=${profile.id}`}>{t('social.viewCreatorFeed')}</Link> : null}
             >
               <PageState
                 loading={sections.posts.loading}
@@ -142,7 +216,7 @@ export default function PublicProfilePage() {
                     {rows('posts').map((post) => (
                       <PostCard
                         key={post.id}
-                        post={post}
+                        post={{ ...post, subscribeTo: post.locked ? `/tiers?creatorId=${profile?.id || ''}` : post.subscribeTo }}
                         authorLabel={t('posts.author')}
                         mediaLabel={t('posts.mediaUrl')}
                         viewLabel={t('ux.viewPost')}
@@ -157,34 +231,38 @@ export default function PublicProfilePage() {
           {tab === 'tiers' && (
             <Shelf title={t('tiers.browseTitle')} actions={<Link className="link" to={`/tiers?creatorId=${profile?.id}`}>{t('common.view')}</Link>}>
               <PageState
-                loading={sections.tiers.loading}
-                error={sections.tiers.error}
+                loading={sections.tiers.loading || sections.access.loading}
+                error={sections.tiers.error || sections.access.error}
                 empty={!count('tiers')}
                 emptyText={t('common.empty')}
-                onRetry={() => retry('tiers')}
+                onRetry={() => { retry('tiers'); retry('access'); }}
               >
                 {() => (
                   <div className="tier-grid">
-                    {rows('tiers').map((tier) => (
-                      <TierCard
-                        key={tier.id}
-                        tier={{ ...tier, tierName: <LimitedText>{tier.tierName}</LimitedText>, benefits: <span className="wrap-anywhere">{tier.benefits}</span> }}
-                        cycleLabel={t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}
-                        benefitsLabel={t('tiers.benefits')}
-                        accessLabel={t('tiers.noAccess')}
-                        hasAccess={false}
-                        currencyLabel={t('common.currency')}
-                        currencies={['MYR']}
-                        currency="MYR"
-                        onCurrencyChange={() => {}}
-                        subscribeLabel={t('tiers.subscribe')}
-                        onSubscribe={() => {}}
-                        canSubscribe={false}
-                        tipTo={`/tips?creatorId=${profile?.id}`}
-                        tipLabel={t('links.tips')}
-                        hideCurrency
-                      />
-                    ))}
+                    {rows('tiers').map((tier) => {
+                      const hasAccess = Boolean(accessByTier[tier.id]);
+                      return (
+                        <TierCard
+                          key={tier.id}
+                          tier={{ ...tier, tierName: <LimitedText>{tier.tierName}</LimitedText>, benefits: <span className="wrap-anywhere">{tier.benefits}</span> }}
+                          cycleLabel={t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}
+                          benefitsLabel={t('tiers.benefits')}
+                          accessLabel={hasAccess ? t('tiers.hasAccess') : t('tiers.noAccess')}
+                          hasAccess={hasAccess}
+                          currencyLabel={t('common.currency')}
+                          currencies={['MYR']}
+                          currency="MYR"
+                          onCurrencyChange={() => {}}
+                          subscribeLabel={subBusyId === tier.id ? t('common.saving') : t('tiers.subscribe')}
+                          onSubscribe={() => subscribe(tier)}
+                          busy={subBusyId === tier.id}
+                          canSubscribe={canAct && String(tier.creatorId ?? profile?.id) !== String(user?.id)}
+                          onTip={() => setTipOpen(true)}
+                          tipLabel={t('social.sendTip')}
+                          hideCurrency
+                        />
+                      );
+                    })}
                   </div>
                 )}
               </PageState>
@@ -221,6 +299,7 @@ export default function PublicProfilePage() {
               </PageState>
             </Shelf>
           )}
+          <TipModal open={tipOpen} onClose={() => setTipOpen(false)} creatorId={profile?.id} creatorName={creatorName} />
         </>
       )}
     </PageState>

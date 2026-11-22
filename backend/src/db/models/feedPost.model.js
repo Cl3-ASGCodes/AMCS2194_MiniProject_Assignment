@@ -5,6 +5,7 @@ module.exports = (sequelize, DataTypes) =>
     authorId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
     contentId: DataTypes.BIGINT.UNSIGNED,
     artworkId: DataTypes.BIGINT.UNSIGNED,
+    requiredTierId: DataTypes.BIGINT.UNSIGNED,
     postContent: DataTypes.TEXT,
     mediaUrl: DataTypes.STRING(500),
     moderationStatus: { type: DataTypes.ENUM('visible', 'hidden', 'removed'), allowNull: false, defaultValue: 'visible' },

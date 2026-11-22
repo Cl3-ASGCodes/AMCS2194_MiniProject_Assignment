@@ -106,6 +106,32 @@ export const forum = {
   updateThread: (id, body) => unwrap(api.put(`/forum/threads/${id}`, body)),
   moderateThread: (id, body) => unwrap(api.patch(`/forum/threads/${id}/moderate`, body)),
   removeThread: (id) => unwrap(api.delete(`/forum/threads/${id}`)),
+  listReplies: (threadId, params = {}, options = {}) => get(`/forum/threads/${threadId}/replies`, params, options),
+  createReply: (threadId, body) => unwrap(api.post(`/forum/threads/${threadId}/replies`, body)),
+  removeReply: (threadId, replyId) => unwrap(api.delete(`/forum/threads/${threadId}/replies/${replyId}`)),
+};
+
+export const creators = {
+  access: (creatorId, options = {}) => get(`/creators/${creatorId}/access`, {}, options),
+  posts: (creatorId, params = {}, options = {}) => get(`/creators/${creatorId}/posts`, params, options),
+};
+
+export const engagement = {
+  comments: (params = {}, options = {}) => get('/comments', params, options),
+  createComment: (body) => unwrap(api.post('/comments', body)),
+  removeComment: (id) => unwrap(api.delete(`/comments/${id}`)),
+  like: (body) => unwrap(api.put('/likes', body)),
+  unlike: (body) => unwrap(api.delete('/likes', { data: body })),
+  follow: (userId) => unwrap(api.put(`/follows/${userId}`)),
+  unfollow: (userId) => unwrap(api.delete(`/follows/${userId}`)),
+  share: (postId, body = {}) => unwrap(api.post(`/posts/${postId}/share`, body)),
+};
+
+export const creatorDashboard = {
+  overview: (params = {}, options = {}) => get('/creator/dashboard/overview', params, options),
+  supporters: (params = {}, options = {}) => get('/creator/dashboard/supporters', params, options),
+  income: (params = {}, options = {}) => get('/creator/dashboard/income', params, options),
+  activity: (params = {}, options = {}) => get('/creator/dashboard/activity', params, options),
 };
 
 export const admin = {
@@ -128,6 +154,16 @@ export const moderation = {
   createReport: (body) => unwrap(api.post('/moderation/reports', body)),
   listReports: (params = {}, options = {}) => get('/moderation/reports', params, options),
   updateReport: (id, body) => unwrap(api.patch(`/moderation/reports/${id}`, body)),
+  actOnReport: (id, body) => unwrap(api.post(`/moderation/reports/${id}/action`, body)),
+  preserveEvidence: (id, body = {}) => unwrap(api.post(`/moderation/reports/${id}/evidence`, body)),
+  listViolations: (params = {}, options = {}) => get('/moderation/violations', params, options),
+  myViolations: (options = {}) => getOptional('/moderation/violations/me', options),
+  listLegalCases: (params = {}, options = {}) => get('/moderation/legal-cases', params, options),
+  createLegalCase: (body) => unwrap(api.post('/moderation/legal-cases', body)),
+  exportLegalCase: (id, format = 'json') => api.get(`/moderation/legal-cases/${id}/export`, {
+    params: { format },
+    responseType: 'blob',
+  }).then((response) => response.data),
   moderatePost: (id, body) => unwrap(api.patch(`/moderation/posts/${id}`, body)),
   listModerators: (options = {}) => getOptional('/moderation/moderators', options),
 };

@@ -1,11 +1,13 @@
 const { Op, QueryTypes } = require('sequelize');
-const { FeedPost, sequelize } = require('../../db/models');
-const { paginate } = require('../../db/helpers');
+const { FeedPost, SubscriptionTier, sequelize } = require('../../db/models');
 const AppError = require('../../utils/AppError');
 const sanitize = require('../../utils/sanitize');
 const moderation = require('../../services/moderation');
+const cache = require('../../services/cache');
 const roles = require('../roles/roles.service');
+const serializer = require('./post.serializer');
 const { assertOwnerOrRole } = require('../../utils/ownership');
+const access = require('../access/access.service');
 
 const exists = async (table, column, id) => {
   if (!id) return;
@@ -15,17 +17,28 @@ const exists = async (table, column, id) => {
   if (!rows.length) throw AppError.badRequest(`${column} does not exist`);
 };
 
-const create = async (authorId, input) => {
+const assertTierOwner = async (tierId, authorId, actor) => {
+  if (!tierId) return;
+  const tier = await SubscriptionTier.findByPk(tierId);
+  if (!tier) throw AppError.badRequest('requiredTierId does not exist');
+  if (!access.isAdmin(actor) && !access.sameId(tier.creatorId, authorId)) throw AppError.badRequest('requiredTierId must belong to the post author');
+};
+
+const create = async (authorId, input, actor = null) => {
   const contentId = input.contentId || input.content_id;
   const artworkId = input.artworkId || input.artwork_id;
+  const requiredTierId = input.requiredTierId || null;
   await exists('contents', 'content_id', contentId);
   await exists('artwork_posts', 'artwork_id', artworkId);
+  await assertTierOwner(requiredTierId, authorId, actor);
   const text = sanitize.plain(input.postContent, 500);
   await moderation.assertCleanText(text);
-  return FeedPost.create({
+  const post = await FeedPost.create({
     authorId, postContent: text, mediaUrl: input.mediaUrl || null,
-    contentId: contentId || null, artworkId: artworkId || null,
+    contentId: contentId || null, artworkId: artworkId || null, requiredTierId,
   });
+  await cache.invalidateContentCache();
+  return post;
 };
 
 const find = async (id) => {
@@ -47,20 +60,40 @@ const visiblePostWhere = (actor) => {
   return where;
 };
 
-const findVisible = async (id, actor) => {
-  const post = await FeedPost.findOne({ where: { id, ...visiblePostWhere(actor) } });
+const findVisible = async (id, actor, userId = null) => {
+  const post = await FeedPost.findOne({
+    where: { id, ...visiblePostWhere(actor) },
+    attributes: serializer.LIST_ATTRIBUTES,
+  });
   if (!post) throw AppError.notFound('Post not found');
-  return post;
+  const data = await serializer.serializePost(post, { userId, actor });
+  if (data.locked) {
+    const error = new AppError(403, 'CONTENT_LOCKED', 'This post requires a subscription');
+    error.details = data.access;
+    throw error;
+  }
+  return data;
 };
 
-const list = (query, page, actor) => paginate(FeedPost, {
-  where: {
-    ...(query.authorId && { authorId: query.authorId }),
-    ...visiblePostWhere(actor),
-  },
-}, page);
+const list = async (query, page, actor = null, userId = null) => {
+  const { rows, count } = await FeedPost.findAndCountAll({
+    where: {
+      ...(query.authorId && { authorId: query.authorId }),
+      ...visiblePostWhere(actor),
+    },
+    attributes: serializer.LIST_ATTRIBUTES,
+    order: page.order,
+    limit: page.limit,
+    offset: page.offset,
+  });
+  const data = await serializer.serializePosts(rows, { userId, actor });
+  return {
+    rows: data,
+    meta: { page: page.page, limit: page.limit, total: count, hasMore: page.offset + rows.length < count },
+  };
+};
 
-const update = async (id, user, input) => {
+const update = async (id, user, input, actor = null) => {
   const post = await find(id);
   assertOwnerOrRole(post, user, { ownerField: 'authorId' });
   const patch = {};
@@ -69,14 +102,21 @@ const update = async (id, user, input) => {
     await moderation.assertCleanText(patch.postContent);
   }
   if ('mediaUrl' in input) patch.mediaUrl = input.mediaUrl;
-  return post.update(patch);
+  if ('requiredTierId' in input) {
+    await assertTierOwner(input.requiredTierId, post.authorId, actor);
+    patch.requiredTierId = input.requiredTierId || null;
+  }
+  const updated = await post.update(patch);
+  await cache.invalidateContentCache();
+  return updated;
 };
 
 const remove = async (id, user) => {
   const post = await find(id);
   assertOwnerOrRole(post, user, { ownerField: 'authorId' });
   await post.destroy();
+  await cache.invalidateContentCache();
   return { deleted: true };
 };
 
-module.exports = { create, find, findVisible, list, update, remove };
+module.exports = { create, find, findVisible, list, update, remove, visiblePostWhere };

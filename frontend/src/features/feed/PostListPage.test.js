@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PostListPage from './PostListPage';
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key) => key }),
+  useTranslation: () => ({ t: (key) => key, i18n: { language: 'en' } }),
 }));
 jest.mock('../../api/client', () => ({
   errorMessage: (err) => err.message,
@@ -11,6 +11,10 @@ jest.mock('../../api/client', () => ({
 }));
 jest.mock('../../api/modules', () => ({
   posts: { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() },
+  engagement: {
+    like: jest.fn(), unlike: jest.fn(), comments: jest.fn(),
+    createComment: jest.fn(), removeComment: jest.fn(), share: jest.fn(),
+  },
 }));
 jest.mock('../../auth/AuthContext', () => ({
   hasRole: (user, role) => (user?.roles || []).includes(role),
@@ -20,7 +24,7 @@ jest.mock('../moderation/ReportForm', () => ({ targetType, targetId }) => (
   <button type="button">{`report:${targetType}:${targetId}`}</button>
 ));
 
-import { posts } from '../../api/modules';
+import { engagement, posts } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
@@ -34,7 +38,14 @@ describe('PostListPage', () => {
       data: [row],
       meta: { page: 1, limit: 20, total: 1, hasMore: false },
     });
+    posts.create.mockResolvedValue({ data: { id: 6 } });
     posts.update.mockResolvedValue({ data: { ...row, postContent: 'edited body' } });
+    engagement.like.mockResolvedValue({ data: { liked: true, likeCount: 1 } });
+    engagement.unlike.mockResolvedValue({ data: { liked: false, likeCount: 0 } });
+    engagement.share.mockResolvedValue({ data: { shareCount: 1 } });
+    engagement.comments.mockResolvedValue({ data: { data: [], meta: {} } });
+    engagement.createComment.mockResolvedValue({ data: { id: 55, body: 'row comment', author: { id: 1 } } });
+    useAuth.mockReturnValue({ user: { id: 1, roles: ['moderator'], role: 'user', accountStatus: 'active' } });
   });
 
   afterEach(() => clearAsyncSectionCache());
@@ -46,7 +57,6 @@ describe('PostListPage', () => {
   );
 
   it('uses effective moderator role for management and shows report action', async () => {
-    useAuth.mockReturnValue({ user: { id: 1, roles: ['moderator'], role: 'user', accountStatus: 'active' } });
     renderPage();
     await screen.findByText('foreign post');
 
@@ -78,7 +88,6 @@ describe('PostListPage', () => {
   });
 
   it('shows a load error with retry and an empty state', async () => {
-    useAuth.mockReturnValue({ user: { id: 1, roles: ['user'], role: 'user', accountStatus: 'active' } });
     posts.list.mockRejectedValueOnce(new Error('list failed'));
     const errorView = renderPage();
     expect(await screen.findByText('list failed')).toBeTruthy();
@@ -93,5 +102,54 @@ describe('PostListPage', () => {
     const emptyView = renderPage();
     expect(await screen.findByText('posts.empty')).toBeTruthy();
     emptyView.unmount();
+  });
+
+  it('sends requiredTierId as a number from the advanced composer fields', async () => {
+    renderPage();
+    await screen.findByText('foreign post');
+
+    fireEvent.change(screen.getByLabelText('posts.postContent'), { target: { value: 'new post' } });
+    fireEvent.change(screen.getByLabelText('Required tier ID'), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'posts.create' }));
+
+    await waitFor(() => expect(posts.create).toHaveBeenCalledWith(expect.objectContaining({
+      postContent: 'new post', requiredTierId: 7,
+    })));
+  });
+
+  it('exposes engagement controls and a comment modal on each row', async () => {
+    useAuth.mockReturnValue({ user: { id: 1, roles: ['user'], role: 'user', accountStatus: 'active' } });
+    renderPage();
+    await screen.findByText('foreign post');
+
+    fireEvent.click(screen.getByRole('button', { name: /social.like/ }));
+    await waitFor(() => expect(engagement.like).toHaveBeenCalledWith({
+      targetType: 'feed_post', targetId: 5,
+    }));
+    await screen.findByRole('button', { name: /social.liked/ });
+
+    fireEvent.click(screen.getByRole('button', { name: /social.repost/ }));
+    await waitFor(() => expect(engagement.share).toHaveBeenCalledWith(5, {}));
+
+    fireEvent.click(screen.getByRole('button', { name: /social.comment/ }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(engagement.comments).toHaveBeenCalledWith(
+      expect.objectContaining({ targetType: 'feed_post', targetId: 5 }),
+      expect.anything(),
+    );
+  });
+
+  it('does not trigger engagement APIs for anonymous visitors', async () => {
+    useAuth.mockReturnValue({ user: null });
+    renderPage();
+    await screen.findByText('foreign post');
+
+    expect(screen.getByText('social.signInToEngage')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'posts.create' })).toBeNull();
+    const likeButton = screen.getByRole('button', { name: /social.like/ });
+    expect(likeButton.disabled).toBe(true);
+    fireEvent.click(likeButton);
+    expect(engagement.like).not.toHaveBeenCalled();
+    expect(engagement.comments).not.toHaveBeenCalled();
   });
 });

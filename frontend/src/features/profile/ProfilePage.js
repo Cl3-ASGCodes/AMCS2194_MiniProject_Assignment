@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
-import { uploads, users } from '../../api/modules';
+import { moderation, uploads, users } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
 import { Avatar, InlineAlert } from '../../components/ui';
@@ -15,7 +15,17 @@ export default function ProfilePage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [violation, setViolation] = useState(null);
   const file = useRef(null);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let active = true;
+    moderation.myViolations()
+      .then((result) => { if (active) setViolation(result?.data ?? result); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [user?.id]);
 
   const save = async (e) => {
     e.preventDefault();
@@ -53,6 +63,20 @@ export default function ProfilePage() {
   return (
     <div className="card">
       <h1>{t('profile.title')}</h1>
+      {violation?.count > 0 && (
+        <InlineAlert tone="warning">
+          <strong>{t('profile.violationTitle')}</strong>{' '}
+          {t('profile.violationText', { count: violation.count, recent: violation.recent })}
+          {violation.latest && (
+            <span>
+              {' '}{t('profile.violationAction', {
+                action: t(`moderation.actionTaken.${violation.latest.actionTaken}`),
+                category: t(`moderation.categoryLabel.${violation.latest.category}`),
+              })}
+            </span>
+          )}
+        </InlineAlert>
+      )}
       <div className="profile-head">
         <Avatar name={user?.displayName || user?.username || ''} src={user?.avatarUrl} />
         <div>

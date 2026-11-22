@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const { FeedPost, FeedSuggestion, AdPost, UserSubscription, SubscriptionTier } = require('../../db/models');
+const postSerializer = require('../posts/post.serializer');
 
 const DAY = 86_400_000;
 
@@ -63,6 +64,7 @@ const build = async (userId, page, sort, actor = null) => {
     const candidateLimit = Math.min(Math.max(postOffset + postLimit, page.limit * 3), 100);
     const candidates = await FeedPost.findAll({
       where,
+      attributes: postSerializer.LIST_ATTRIBUTES,
       order: [['isPinned', 'DESC'], ['createdAt', 'DESC']],
       limit: candidateLimit,
     });
@@ -76,13 +78,15 @@ const build = async (userId, page, sort, actor = null) => {
   } else {
     posts = await FeedPost.findAll({
       where,
+      attributes: postSerializer.LIST_ATTRIBUTES,
       order: [['isPinned', 'DESC'], ...page.order],
       limit: postLimit,
       offset: postOffset,
     });
   }
 
-  const items = posts.map((post) => ({ type: 'post', post: post.toJSON() }));
+  const serialized = await postSerializer.serializePosts(posts, { userId, actor });
+  const items = serialized.map((post) => ({ type: 'post', post }));
   ads.slice(0, pageAdSlots).forEach((ad, i) => {
     const at = Math.min((i + 1) * Math.max(1, ad.frequency), items.length);
     items.splice(at, 0, { type: 'ad', adId: ad.id, ad: ad.toJSON() });
