@@ -27,6 +27,8 @@ const uploads = require('../uploads/uploads.service');
 const { sequelize, User } = require('../../db/models');
 const { redis } = require('../../services/cache');
 const { getQueue } = require('../../queues');
+const dbReset = require('../../db/reset');
+const logger = require('../../utils/logger');
 
 if (env.NODE_ENV === 'production') throw new Error('devtools must not be loaded in production');
 
@@ -81,6 +83,12 @@ router.get('/cache-demo', cacheResponse(30), h(() => ({ generatedAt: new Date().
 
 // ---- access control ----
 router.get('/admin-only', requireAuth, requireRole('admin'), h((req) => ({ ok: true, user: req.user })));
+router.post('/db/reset', requireAuth, requireRole('admin'), asyncHandler(async (req, res) => {
+  const b = z.object({ confirm: z.literal(true), confirmDbName: z.string().min(1) }).parse(req.body);
+  logger.warn('dev database reset requested', { actorId: req.user.id, database: env.DB_NAME });
+  const data = await dbReset.resetDatabase({ confirmDbName: b.confirmDbName, logger });
+  res.json({ data });
+}));
 router.get('/owned/:ownerId', requireAuth, h((req) => {
   assertOwnerOrRole({ userId: req.params.ownerId }, req.user);
   return { allowed: true, you: req.user, ownerId: req.params.ownerId };

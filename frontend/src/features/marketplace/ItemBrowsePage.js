@@ -7,7 +7,7 @@ import { useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { ChipFilter, ItemCard, PageHeader } from '../../components/ui';
+import { ChipFilter, ItemCard, PageHeader, itemTypeLabel } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 export default function ItemBrowsePage() {
@@ -33,14 +33,6 @@ export default function ItemBrowsePage() {
   const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
   const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
   const canBuy = Boolean(user) && user.accountStatus === 'active';
-
-  const typeLabel = (value) => {
-    if (value === 'commission') return t('items.commission');
-    if (value === 'skin') return t('items.skin');
-    if (value === 'tip') return t('items.tipType');
-    if (value === 'other') return t('items.other');
-    return value;
-  };
 
   const typeOptions = [
     { value: '', label: t('items.allTypes') },
@@ -93,21 +85,24 @@ export default function ItemBrowsePage() {
       <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
         <>
           <div className="item-grid">
-            {rows.map((item) => (
-              <ItemCard
-                key={item.id}
-                item={item}
-                badge={typeLabel(item.itemType)}
-                creatorLabel={t('ux.fromCreator')}
-                priceLabel={t('common.amount')}
-                buyLabel={t('items.buy')}
-                buyTo={buyTo(item)}
-                canBuy={canBuy}
-                typeLabel={typeLabel(item.itemType)}
-                freeLabel={t('items.free')}
-                artIcon={typeLabel(item.itemType).charAt(0).toUpperCase()}
-              />
-            ))}
+            {rows.map((item) => {
+              const label = itemTypeLabel(t, item.itemType);
+              return (
+                <ItemCard
+                  key={item.id}
+                  item={item}
+                  badge={label}
+                  creatorLabel={t('ux.fromCreator')}
+                  priceLabel={t('common.amount')}
+                  buyLabel={t('items.buy')}
+                  buyTo={buyTo(item)}
+                  canBuy={canBuy}
+                  typeLabel={label}
+                  freeLabel={t('items.free')}
+                  artIcon={label.charAt(0).toUpperCase()}
+                />
+              );
+            })}
           </div>
           <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
         </>

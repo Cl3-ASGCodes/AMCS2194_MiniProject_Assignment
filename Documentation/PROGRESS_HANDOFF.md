@@ -1,14 +1,14 @@
 # Progress Export — ACG Platform
 
 Generated: 2026-11-22
-Purpose: frontend/backend progress handoff for another agent to cross-check the uncommitted M4/M5/M6 social-layer and moderation-enforcement updates.
+Purpose: frontend/backend progress handoff for another agent to cross-check the committed M4/M5/M6 social-layer and moderation-enforcement work and the uncommitted SQL wipe/reseed update.
 
 ## 1. Context and constraints
 
 - Repo: `/home/c3/Documents/GitHub/AMCS2194_MiniProject_Assignment`
-- Branch/HEAD: `Cl3-branch` / `e67ee08` (last commit; **not** `062964d`)
-- Worktree is dirty with the uncommitted M4/M5/M6 social-layer and moderation-enforcement updates (new backend modules/models/migrations, frontend social/moderation UI, and new/updated tests).
-- No commits were made. Do not stash, reset, switch branches, or commit without explicit instruction. This pass updated documentation only.
+- Branch/HEAD: `Cl3-branch` / `7b11047` (social-layer and moderation-enforcement work is committed).
+- Worktree is dirty with the uncommitted SQL wipe/reseed update (`backend/src/db/reset.js`, `ALLOW_DB_WIPE`, dev API route, tester card, tests, and docs).
+- Do not stash, reset, switch branches, or commit without explicit instruction. The SQL wipe/reseed pass updated source and documentation.
 - API contract: `/api/v1`, `{ data, meta? }`, `{ error: { code, message, requestId, details? } }`, bearer JWT, camelCase fields.
 - `unwrap()` returns `response.data`, so detail/edit callers must use `result?.data || result`.
 - JWT role remains `user`/`admin`; `user_roles` grants are authoritative for effective roles.
@@ -36,6 +36,8 @@ Current uncommitted social-layer work:
 - `backend/src/modules/moderation/moderation.service.js` records confirmed violations, counts three in any rolling 90-day window to auto-ban, sends transactional reporter/target notifications, preserves hashed evidence, and freezes immutable SHA-256 legal snapshots. Admin-only routes cover evidence/legal actions and manual report-action `suspend`/`ban`; duplicate confirmations return 409.
 - `backend/src/services/userStatus.js` centralizes account-status side effects for admin and moderation flows; `notifyActor()` passes the transaction into `notify()` so notices commit atomically with enforcement writes.
 - New test: `backend/tests/modules/moderation-enforcement.test.js` (4 integration cases); test cleanup deletes generated legal cases by creator.
+- SQL wipe/reseed: `backend/src/db/reset.js` drops/recreates `DB_NAME` with a maintenance MySQL connection, reopens Sequelize, runs all Umzug migrations, applies `backend/src/seed.sql` statement-by-statement, invalidates cache keys, and reports core row counts. Exposed as `npm run db:reset -- --confirm=<DB_NAME>` and `POST /api/v1/dev/db/reset` (admin-only). Guards require non-production `NODE_ENV`, `ALLOW_DB_WIPE=true`, a safe schema name, exact typed confirmation, and a Redis lock.
+- New tests: `backend/tests/modules/db-reset-guards.test.js` and `backend/tests/modules/db-reset-route.test.js`; full destructive reseed smoke stays manual.
 
 Earlier baseline work retained:
 
@@ -97,9 +99,9 @@ git diff --check
 
 ## 5. Docs synced
 
-- `Documentation/PRODUCT_AGENT_HANDOFF.md`: version 1.3, social-layer and moderation-enforcement module/endpoint/data-model/cache notes, host Redis password mapping, §8.3 current results, and stale gaps corrected.
+- `Documentation/PRODUCT_AGENT_HANDOFF.md`: version 1.4, social-layer and moderation-enforcement module/endpoint/data-model/cache notes, SQL wipe/reseed CLI/dev endpoint, host Redis password mapping, §8.3 current results, and stale gaps corrected.
 - `Documentation/UX_REGENERATION_GUIDE.md`: version 1.2, shared social UI kit, moderation action/legal UX, page map, `social.*`/moderation i18n contract, interaction gates, backlog status, and current verification results.
-- `Documentation/TEST_CASES.md`: added `GATE-01..08`, `ENG-01..10`, `CRE-01..06`, `MOD-11..17`, `NOT-06`, and `UI-27..36`; matrix recomputed to `376 / 162 pass / 0 fail / 214 not run`.
+- `Documentation/TEST_CASES.md`: added `GATE-01..08`, `ENG-01..10`, `CRE-01..06`, `MOD-11..17`, `NOT-06`, `UI-27..36`, and `DB-08..10`; matrix recomputed to `379 / 164 pass / 0 fail / 215 not run`.
 - `Documentation/POST_TEST_REPORT.md`: current 2026-11-22 update at top, matrix aligned to `TEST_CASES.md`, evidence counts refreshed, older figures labeled historical.
 - `Documentation/PROGRESS_HANDOFF.md`: this file — date/HEAD, constraints, backend/frontend progress, evidence, rerun commands, and cross-checks.
 - `backend/docs/ERD_changes.md`: moderation tables, relationships, `scam` category, and follow-up `updated_at` migration.

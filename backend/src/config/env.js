@@ -7,6 +7,7 @@ const alias = (target, ...names) => {
   if (found) process.env[target] = process.env[found];
 };
 alias('JWT_ACCESS_SECRET', 'JWT_SECRET', 'ACCESS_TOKEN_SECRET');
+alias('ALLOW_DB_WIPE', 'DB_WIPE_ALLOWED', 'ACG_ALLOW_DB_WIPE');
 alias('S3_ACCESS_KEY', 'S3_ACCESS_KEY_ID', 'AWS_ACCESS_KEY_ID', 'RUSTFS_ACCESS_KEY');
 alias('S3_SECRET_KEY', 'S3_SECRET_ACCESS_KEY', 'AWS_SECRET_ACCESS_KEY', 'RUSTFS_SECRET_KEY');
 alias('S3_PUBLIC_ENDPOINT', 'S3_ENDPOINT');
@@ -26,6 +27,7 @@ const schema = z.object({
   DB_NAME: z.string(),
   DB_USER: z.string(),
   DB_PASSWORD: z.string(),
+  ALLOW_DB_WIPE: z.enum(['true', 'false']).default('false'),
 
   REDIS_URL: z.string().default('redis://redis:6379'),
   REDIS_PASSWORD: z.string().optional(), // only needed if REDIS_URL has no password in it

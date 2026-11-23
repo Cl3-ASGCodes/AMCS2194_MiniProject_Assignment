@@ -77,7 +77,7 @@ No other defect was found in executed tests.
 
 ## 5. Results matrix — TEST_CASES.md section 18
 
-“Pass” means an automated assertion with matching scenario intent passed against the canonical contract. “Not run” means no committed automated assertion exists or the case needs tooling/configuration not present in the repo. Updated 2026-11-22 for the social gating, engagement, creator dashboard, moderation enforcement/legal packet, and UI social/moderation cases; counts match `TEST_CASES.md` §18.
+“Pass” means an automated assertion with matching scenario intent passed against the canonical contract. “Not run” means no committed automated assertion exists or the case needs tooling/configuration not present in the repo. Updated 2026-11-22 for the social gating, engagement, creator dashboard, moderation enforcement/legal packet, UI social/moderation, and DB reset guard/API cases; counts match `TEST_CASES.md` §18.
 
 | Area | Total | Pass | Fail | Blocked / Not run | Notes |
 |---|---:|---:|---:|---:|---|
@@ -98,11 +98,11 @@ No other defect was found in executed tests.
 | ROL | 10 | 5 | 0 | 5 | Active grant list, scoped grant, `/users/me` grants, frontend scoped-role guards, eligibility floors, token cache, and JWT elevation guard covered; owner-exit and last-admin cases not automated. |
 | MOD | 17 | 12 | 0 | 5 | Adds repeated-violation auto-ban, duplicate confirmation, admin-only evidence/legal/status actions, legal JSON/CSV export, and own violation summary; API reason-limit, self-report, and notification sync not fully asserted. |
 | NOT | 6 | 4 | 0 | 2 | Adds violation notice payload/rendering intent; mark-all and full lifecycle notification types not asserted. |
-| MOCK + INT + DB | 21 | 2 | 0 | 19 | Repeatable reseed and mock seed repeatability observed; INT-02 skin flow covered indirectly. No committed DB constraint/index tests. |
+| MOCK + INT + DB | 24 | 4 | 0 | 20 | Adds DB reset guard and dev API coverage; full destructive reseed smoke remains manual. No committed DB constraint/index tests. |
 | SEC | 14 | 4 | 0 | 10 | Utility-level injection/XSS/IDOR intent only; no ZAP or full IDOR sweep. |
 | UI | 36 | 21 | 0 | 15 | Adds moderation action/legal controls, scam attribution, profile banner, and violation notification rendering; no Playwright/Cypress UAT. |
 | NFR | 6 | 0 | 0 | 6 | No load, soak, 100-concurrency, DB restart, or logger request-id verification. |
-| **Total** | **376** | **162** | **0** | **214** | 43.1% of listed cases had passing automated intent coverage. |
+| **Total** | **379** | **164** | **0** | **215** | 43.3% of listed cases had passing automated intent coverage. |
 
 ## 6. Evidence by command
 
@@ -152,6 +152,7 @@ Warnings observed but not attributed to failures: AWS SDK `NodeVersionSupportWar
 5. “Document the decision” items were resolved in the canonical handoff and the remaining README/STACK webhook drift was cleaned in this pass.
 6. The 2026-11-22 social-layer/moderation run has no final reseed and no browser/manual UAT evidence; GATE-08 (expiry after `endDate`) has no committed automated assertion.
 7. Moderation admin action/legal controls, JSON/CSV downloads, profile violation banner, and notification rendering have component/integration coverage but no browser click-through evidence.
+8. The SQL wipe/reseed CLI and dev endpoint have guard/route unit coverage; full destructive drop/migrate/seed smoke (DB-10) was not run in this pass.
 
 ## 8. Recommendations
 

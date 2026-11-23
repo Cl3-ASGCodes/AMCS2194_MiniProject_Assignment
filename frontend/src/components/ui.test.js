@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
   ChipFilter, DataTable, KpiCard, MiniBar, SectionPanel, formatDate, formatMoney, formatNumber,
-  formatPercent, ItemCard, LimitedText, PostCard, ReceiptCard, StatusBadge, translatedLabel,
+  formatPercent, ItemCard, LimitedText, PostCard, ReceiptCard, StatusBadge, itemTypeLabel, translatedLabel,
 } from './ui';
 
 jest.mock('react-i18next', () => ({
@@ -123,6 +123,16 @@ describe('shared UX primitives', () => {
     expect(formatPercent(7.43)).toBe('7.43%');
     expect(translatedLabel((key) => key, 'missing.key', 'Fallback')).toBe('Fallback');
     expect(translatedLabel((key) => (key === 'known.key' ? 'Known' : key), 'known.key', 'Fallback')).toBe('Known');
+  });
+
+  it('returns safe item type labels for missing and unknown values', () => {
+    const keyOnly = (key) => key;
+    expect(itemTypeLabel(keyOnly, 'skin')).toBe('skin');
+    expect(itemTypeLabel(keyOnly, undefined)).toBe('other');
+    expect(itemTypeLabel(keyOnly, null)).toBe('other');
+    expect(itemTypeLabel(keyOnly, 'digital')).toBe('digital');
+    expect(itemTypeLabel((key) => (key === 'items.commission' ? 'Commission' : key), 'commission')).toBe('Commission');
+    expect(itemTypeLabel(() => undefined, undefined)).toBe('other');
   });
 
   it('renders dashboard-style primitives from the shared module', () => {

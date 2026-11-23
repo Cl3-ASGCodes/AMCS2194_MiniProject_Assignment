@@ -7,7 +7,7 @@ import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { InlineAlert, Money, PageHeader, StatusBadge } from '../../components/ui';
+import { InlineAlert, Money, PageHeader, StatusBadge, itemTypeLabel } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const emptyForm = { itemName: '', description: '', price: '', itemType: 'other', mediaUrl: '' };
@@ -108,14 +108,6 @@ export default function CreatorItemManagePage() {
     }
   };
 
-  const typeLabel = (value) => {
-    if (value === 'commission') return t('items.commission');
-    if (value === 'skin') return t('items.skin');
-    if (value === 'tip') return t('items.tipType');
-    if (value === 'other') return t('items.other');
-    return value;
-  };
-
   return (
     <>
       <PageHeader
@@ -160,7 +152,7 @@ export default function CreatorItemManagePage() {
                 {rows.map((item) => (
                   <tr key={item.id}>
                     <td>{item.itemName}</td>
-                    <td><StatusBadge tone="info">{typeLabel(item.itemType)}</StatusBadge></td>
+                    <td><StatusBadge tone="info">{itemTypeLabel(t, item.itemType)}</StatusBadge></td>
                     <td><Money value={item.price} currency="MYR" /></td>
                     <td>{item.creatorId}</td>
                     <td>

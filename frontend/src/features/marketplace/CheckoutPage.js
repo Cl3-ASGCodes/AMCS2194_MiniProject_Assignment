@@ -6,7 +6,7 @@ import { items, purchases } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
-import { InlineAlert, LimitedText, Money, PageHeader, ReceiptCard, StatusBadge } from '../../components/ui';
+import { InlineAlert, LimitedText, Money, PageHeader, ReceiptCard, StatusBadge, itemTypeLabel } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
 
@@ -112,14 +112,6 @@ export default function CheckoutPage() {
     return t('ux.statusPending');
   };
 
-  const typeLabel = (value) => {
-    if (value === 'commission') return t('items.commission');
-    if (value === 'skin') return t('items.skin');
-    if (value === 'tip') return t('items.tipType');
-    if (value === 'other') return t('items.other');
-    return value;
-  };
-
   const itemError = sections.item.error;
   const showItemState = sections.item.loading || (!item && (itemError || !sections.item.loading));
 
@@ -151,7 +143,7 @@ export default function CheckoutPage() {
                 <h2><LimitedText>{item?.itemName}</LimitedText></h2>
                 <p className="muted clamp-two wrap-anywhere" title={typeof item?.description === 'string' ? item.description : undefined}>{item?.description}</p>
                 <div className="stat-row">
-                  <span><strong>{t('items.itemType')}</strong> <span className="wrap-anywhere">{typeLabel(item?.itemType)}</span></span>
+                  <span><strong>{t('items.itemType')}</strong> <span className="wrap-anywhere">{itemTypeLabel(t, item?.itemType)}</span></span>
                   <span><strong>{t('common.amount')}</strong> <Money value={item?.price} currency="MYR" /></span>
                   <span><strong>{t('ux.fromCreator')}</strong> <span className="wrap-anywhere">{item?.creatorId}</span></span>
                 </div>
@@ -170,7 +162,7 @@ export default function CheckoutPage() {
                 )}
                 <p className="fee-note"><strong>{t('ux.creatorFeeTitle')}</strong> {t('ux.creatorFeeText')}</p>
                 <p className="muted">{t('checkout.ownershipNote')}</p>
-                <StatusBadge tone="info">{typeLabel(item?.itemType)}</StatusBadge>
+                <StatusBadge tone="info">{itemTypeLabel(t, item?.itemType)}</StatusBadge>
               </section>
               <form className="card" onSubmit={pay}>
                 <p className="eyebrow">{t('ux.paymentDetails')}</p>

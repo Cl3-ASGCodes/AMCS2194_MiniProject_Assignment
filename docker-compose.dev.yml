@@ -16,6 +16,7 @@ x-backend: &backend-common
     DB_NAME: ${MYSQL_DATABASE:-acg_platform}
     DB_USER: ${MYSQL_USER:-acg_user}
     DB_PASSWORD: ${MYSQL_PASSWORD:-dev_password}
+    ALLOW_DB_WIPE: ${ALLOW_DB_WIPE:-true}
     REDIS_HOST: redis
     REDIS_PORT: 6379
     REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis}

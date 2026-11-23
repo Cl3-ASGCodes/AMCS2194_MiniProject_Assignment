@@ -52,6 +52,19 @@ export const translatedLabel = (t, path, fallback) => {
   }
 };
 
+const ITEM_TYPE_LABEL_PATHS = {
+  commission: 'items.commission',
+  skin: 'items.skin',
+  tip: 'items.tipType',
+  other: 'items.other',
+};
+
+export const itemTypeLabel = (t, value) => {
+  const type = String(value ?? '').trim().toLowerCase() || 'other';
+  const label = translatedLabel(t, ITEM_TYPE_LABEL_PATHS[type] || ITEM_TYPE_LABEL_PATHS.other, type);
+  return String(label || type || 'other');
+};
+
 export function LimitedText({ as: Tag = 'span', children, className = '', title, ...props }) {
   if (typeof children !== 'string' && typeof children !== 'number') {
     return <Tag className={className} title={title} {...props}>{children}</Tag>;

@@ -5,7 +5,7 @@ import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { creators, engagement, items, subscriptions, tiers, users } from '../../api/modules';
 import { hasRole, useAuth } from '../../auth/AuthContext';
 import PageState from '../../components/PageState';
-import { Avatar, InlineAlert, ItemCard, LimitedText, PageHeader, PostCard, Shelf, StatePage, StatusBadge, Tabs, TierCard } from '../../components/ui';
+import { Avatar, InlineAlert, ItemCard, LimitedText, PageHeader, PostCard, Shelf, StatePage, StatusBadge, Tabs, TierCard, itemTypeLabel } from '../../components/ui';
 import TipModal from '../marketplace/TipModal';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
@@ -70,12 +70,6 @@ export default function PublicProfilePage() {
       : hasRole(value, 'moderator') ? 'ux.roleModerator'
         : hasRole(value, 'creator') ? 'ux.roleCreator'
           : 'ux.roleUser',
-  );
-  const typeLabel = (value) => t(
-    value === 'commission' ? 'items.commission'
-      : value === 'skin' ? 'items.skin'
-        : value === 'tip' ? 'items.tipType'
-          : 'items.other',
   );
   const buyTo = (item) => {
     const snapshot = new URLSearchParams({
@@ -279,21 +273,24 @@ export default function PublicProfilePage() {
               >
                 {() => (
                   <div className="item-grid">
-                    {rows('items').map((item) => (
-                      <ItemCard
-                        key={item.id}
-                        item={{ ...item, itemName: <LimitedText>{item.itemName}</LimitedText>, description: <span className="wrap-anywhere">{item.description}</span> }}
-                        badge={typeLabel(item.itemType)}
-                        creatorLabel={t('ux.fromCreator')}
-                        priceLabel={t('common.amount')}
-                        buyLabel={t('items.buy')}
-                        buyTo={buyTo(item)}
-                        canBuy={Boolean(user) && user.accountStatus === 'active'}
-                        typeLabel={typeLabel(item.itemType)}
-                        freeLabel={t('items.free')}
-                        artIcon={typeLabel(item.itemType).charAt(0).toUpperCase()}
-                      />
-                    ))}
+                    {rows('items').map((item) => {
+                      const label = itemTypeLabel(t, item.itemType);
+                      return (
+                        <ItemCard
+                          key={item.id}
+                          item={{ ...item, itemName: <LimitedText>{item.itemName}</LimitedText>, description: <span className="wrap-anywhere">{item.description}</span> }}
+                          badge={label}
+                          creatorLabel={t('ux.fromCreator')}
+                          priceLabel={t('common.amount')}
+                          buyLabel={t('items.buy')}
+                          buyTo={buyTo(item)}
+                          canBuy={Boolean(user) && user.accountStatus === 'active'}
+                          typeLabel={label}
+                          freeLabel={t('items.free')}
+                          artIcon={label.charAt(0).toUpperCase()}
+                        />
+                      );
+                    })}
                   </div>
                 )}
               </PageState>

@@ -6,12 +6,12 @@ As-built product context for the next LLM/agent, human maintainer, or reviewer. 
 
 | Field | Value |
 |---|---|
-| Version | 1.3 |
+| Version | 1.4 |
 | Last verified | 2026-11-22 |
 | Branch in workspace | `Cl3-branch` |
-| HEAD at verification | `e67ee08` (last commit; **not** `062964d`) |
-| Worktree at verification | Dirty with the uncommitted M4/M5/M6 social-layer and moderation-enforcement updates: new backend modules/models/migrations, frontend social/moderation UI, and new/updated tests |
-| Tracking status | The five synced documents are tracked; this pass leaves the social-layer and moderation-enforcement source changes uncommitted |
+| HEAD at verification | `7b11047` (social-layer and moderation-enforcement work is committed) |
+| Worktree at verification | Dirty with the uncommitted SQL wipe/reseed work: `backend/src/db/reset.js`, `ALLOW_DB_WIPE`, dev API route, tester card, tests, and docs |
+| Tracking status | Synced documents are tracked; the SQL wipe/reseed source changes are uncommitted |
 | Owner | Project maintainer / assigned agent |
 | Committed verification artifacts | None; results below are command summaries, not stored logs |
 
@@ -395,6 +395,7 @@ Mounted only when `NODE_ENV !== 'production'` (`backend/src/routes.js:23`).
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/dev/token` | Mint a real dev JWT (`user`/`admin` only) and grant the selected `user`/`creator`/`moderator`/`admin` role in `user_roles`; finds/creates `dev_{role}` users |
+| POST | `/dev/db/reset` | Drop/recreate `DB_NAME`, run migrations, and load `backend/src/seed.sql`; admin only, dev/test only, requires `ALLOW_DB_WIPE=true` and typed DB confirmation |
 | GET | `/dev/info`, `/dev/deps`, `/dev/cache-demo` | Environment, dependency probes, cache demo |
 | GET | `/dev/admin-only`, `/dev/owned/:ownerId` | Access-control probes |
 | POST | `/dev/password`, `/dev/agegate` | Password hashing and age-gate probes |
@@ -407,6 +408,8 @@ Mounted only when `NODE_ENV !== 'production'` (`backend/src/routes.js:23`).
 | POST | `/dev/moderation`, `/dev/fx`, `/dev/translate`, `/dev/mail` | External-service probes; may return 503 when unconfigured |
 
 This API can mint tokens for `user`, `creator`, `moderator`, and `admin`; scoped roles are granted through admin/forum APIs. It must never be exposed in production.
+
+The same wipe-and-reseed flow is available from `backend/` as `npm run db:reset -- --confirm=<DB_NAME>`; omit `--confirm` for an interactive typed prompt. It requires `ALLOW_DB_WIPE=true`, a non-production `NODE_ENV`, a Redis lock, and CREATE/DROP privileges for `DB_NAME`. After a reset, mint a new dev token because the seeded `users` table replaces all existing accounts.
 
 ## 5. Data model map
 

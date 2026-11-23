@@ -471,6 +471,9 @@ Reporting only: supporter list is read-only; no payouts, withdrawals, provider a
 | DB-05 | P2 | F | Indexes exist on FK and filter columns (`creator_id`, `category_id`, `status`, `created_at`) | EXPLAIN shows index use |
 | DB-06 | P2 | F | Connection pool exhaustion | 100 concurrent requests | No hang; errors are 503/500 JSON, recovery after load |
 | DB-07 | P2 | F | Migration/seed rollback | Clean |
+| DB-08 | P1 | F | Wipe/reseed guards reject production, disabled opt-in, invalid schema name, and mismatched confirmation | 403/400 with `DB_RESET_*` codes; no reset attempted |
+| DB-09 | P1 | F | Dev reset API requires admin and literal `confirm: true` | 401/403/400 without side effects; success delegates to the shared service |
+| DB-10 | P1 | I | CLI/API full reset drops/recreates the DB, migrates, then loads `seed.sql` | `users=2000`, `items=3020`, `tiers=1022`, `purchases=12010`, `posts=15000`; mint a new dev token |
 
 ## 14. Security (`SEC`)
 
@@ -585,11 +588,11 @@ Latest executed counts: 2026-11-22. Evidence and scope notes are in `POST_TEST_R
 | ROL | 10 | 5 | 0 | 5 | |
 | MOD | 17 | 12 | 0 | 5 | Adds repeated-violation auto-ban, duplicate confirmation, admin-only actions, evidence, legal packets/exports, and own summary. |
 | NOT | 6 | 4 | 0 | 2 | Adds violation notice payload/rendering intent. |
-| MOCK + INT + DB | 21 | 2 | 0 | 19 | |
+| MOCK + INT + DB | 24 | 4 | 0 | 20 | Adds DB reset guard and dev API coverage; full destructive reseed smoke remains manual. |
 | SEC | 14 | 4 | 0 | 10 | |
 | UI | 36 | 21 | 0 | 15 | Adds moderation action/legal controls, scam attribution, profile banner, and violation notification rendering. |
 | NFR | 6 | 0 | 0 | 6 | |
-| **Total** | **376** | **162** | **0** | **214** | 43.1% of listed cases had passing automated intent coverage. |
+| **Total** | **379** | **164** | **0** | **215** | 43.3% of listed cases had passing automated intent coverage. |
 
 ## 18a. Admin dashboard metrics (`DASH`)
 

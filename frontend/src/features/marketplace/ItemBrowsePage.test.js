@@ -26,4 +26,23 @@ describe('ItemBrowsePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
     expect(await screen.findByText('Skin')).toBeTruthy();
   });
+
+  it.each([
+    ['missing type', undefined],
+    ['unknown type', 'digital'],
+  ])('renders items with %s without crashing', async (_name, itemType) => {
+    items.list.mockResolvedValueOnce({
+      data: [{
+        id: 6,
+        itemName: 'Unclassified',
+        description: 'desc',
+        price: 0,
+        creatorId: 2,
+        ...(itemType ? { itemType } : {}),
+      }],
+      meta: { page: 1, limit: 20, total: 1, hasMore: false },
+    });
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ItemBrowsePage /></MemoryRouter>);
+    expect(await screen.findByText('Unclassified')).toBeTruthy();
+  });
 });

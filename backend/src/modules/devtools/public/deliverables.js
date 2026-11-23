@@ -472,6 +472,18 @@
       { title: 'Reset skin', desc: 'DELETE /api/v1/users/me/skin', fields: [roleField()], run: async (v) => api('DELETE', A('/users/me/skin'), undefined, { token: (await mintAs(v.role)).token }) },
     ] },
 
+    { id: 'database', title: 'Database reset', cards: [
+      { title: 'Wipe and reseed database', desc: 'POST /api/v1/dev/db/reset (admin; dev/test only; ALLOW_DB_WIPE=true)', fields: [boolField('confirm', 'confirm reset', 'false'), txt('confirmDbName', 'database name to confirm')], run: async (v) => {
+        const r = await api('POST', A('/dev/db/reset'), { confirm: bool(v.confirm), confirmDbName: v.confirmDbName }, { token: (await mintAs('admin')).token });
+        if (r.ok) {
+          setToken('');
+          Object.keys(state.ids).forEach((key) => delete state.ids[key]);
+          renderIds();
+        }
+        return r;
+      }, after: (r) => (r.ok ? 'Reset complete. Mint a new dev token.' : '') },
+    ] },
+
     { id: 'docs', title: 'Documentation', cards: [
       { title: 'OpenAPI document', desc: 'GET /api/v1/docs.json', fields: [], run: () => api('GET', A('/docs.json'), undefined, { auth: false }) },
     ] },

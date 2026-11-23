@@ -125,4 +125,15 @@ describe('PublicProfilePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
     expect(await screen.findByText('hello post')).toBeTruthy();
   });
+
+  it('renders items with missing item types without crashing', async () => {
+    items.list.mockResolvedValueOnce({
+      data: [{ id: 6, itemName: 'Unclassified item', description: 'desc', price: 5, creatorId: 7 }],
+      meta: { total: 1 },
+    });
+    renderPage();
+    await screen.findByText('Alice Art');
+    fireEvent.click(screen.getByRole('tab', { name: 'links.items' }));
+    expect(await screen.findByText('Unclassified item')).toBeTruthy();
+  });
 });
