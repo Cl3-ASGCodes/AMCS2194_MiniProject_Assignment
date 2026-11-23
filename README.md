@@ -305,7 +305,7 @@ VS Code opens, connected to Ubuntu (the first time it installs a helper, so wait
 | I changed `package.json` and the new package is missing | Run `bash scripts/dev.sh rebuild`. |
 | Docker Desktop won't start / hangs | In PowerShell run `wsl --shutdown`, then open Docker Desktop again. |
 | No internet inside the containers (VPN / work network) | Docker Desktop → Settings → **Docker Engine**, add `"dns": ["8.8.8.8", "1.1.1.1"]` inside the braces, then **Apply & restart**. |
-| I want to wipe everything and start fresh | `bash scripts/dev.sh reset` (type `y`). This deletes the test database and files. |
+| I want to wipe everything and start fresh | `bash scripts/dev.sh reset` (type `y`) deletes the database volume and files. To wipe only the DB and reload `backend/src/seed.sql`, DB reset is enabled in dev by default (`ALLOW_DB_WIPE=true`; set it to `false` to disable), then run `docker compose -f docker-compose.dev.yml exec backend npm run db:reset -- --confirm=<DB_NAME>` (or run `npm run db:reset -- --confirm=<DB_NAME>` from `backend/` with DB env set). |
 
 **Asking for help?** Run `bash scripts/dev.sh logs`, wait a few seconds, press **Ctrl + C**, then copy the last 50 lines of text and send them along with your question. Also mention the step number where you got stuck.
 
