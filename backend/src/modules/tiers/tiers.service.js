@@ -4,6 +4,7 @@ const AppError = require('../../utils/AppError');
 const sanitize = require('../../utils/sanitize');
 const cache = require('../../services/cache');
 const access = require('../access/access.service');
+const users = require('../users/users.serializer');
 const { assertOwnerOrRole } = require('../../utils/ownership');
 const audit = require('../../services/audit');
 
@@ -16,9 +17,10 @@ const create = (creatorId, input) => SubscriptionTier.create({
   currency: input.currency,
 });
 
-const list = (query, page) => {
+const list = async (query, page) => {
   const creatorId = query.creator_id || query.creatorId;
-  return paginate(SubscriptionTier, { where: creatorId ? { creatorId } : {} }, page);
+  const result = await paginate(SubscriptionTier, { where: creatorId ? { creatorId } : {} }, page);
+  return { rows: await users.attachCreators(result.rows), meta: result.meta };
 };
 
 const find = async (id) => {

@@ -5,16 +5,20 @@ import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { creators, engagement, items, subscriptions, tiers, users } from '../../api/modules';
 import { hasRole, useAuth } from '../../auth/AuthContext';
 import PageState from '../../components/PageState';
-import { Avatar, InlineAlert, ItemCard, LimitedText, PageHeader, PostCard, Shelf, StatePage, StatusBadge, Tabs, TierCard, itemTypeLabel } from '../../components/ui';
+import { useToast } from '../../components/Toast';
+import { Avatar, InlineAlert, ItemCard, LimitedText, PageHeader, PostCard, ReceiptCard, Shelf, StatePage, StatusBadge, Tabs, TierCard, itemTypeLabel } from '../../components/ui';
+import SubscribeDialog from '../marketplace/SubscribeDialog';
 import TipModal from '../marketplace/TipModal';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
+const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 const isNotFound = (err) => errorCode(err) === 'NOT_FOUND' || err?.response?.status === 404;
 
 export default function PublicProfilePage() {
   const { username } = useParams();
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { notify } = useToast();
   const [tab, setTab] = useState('posts');
   const [missing, setMissing] = useState(false);
   const [profileId, setProfileId] = useState(null);
@@ -25,6 +29,9 @@ export default function PublicProfilePage() {
   const [subMsg, setSubMsg] = useState('');
   const [subError, setSubError] = useState('');
   const [subErrors, setSubErrors] = useState({});
+  const [subCurrency, setSubCurrency] = useState('MYR');
+  const [subReceipt, setSubReceipt] = useState(null);
+  const [pendingTier, setPendingTier] = useState(null);
 
   const loaders = useMemo(() => ({
     profile: async (params, { signal }) => {
@@ -59,7 +66,10 @@ export default function PublicProfilePage() {
   const profile = sections.profile.data;
   const access = sections.access.data;
 
-  useEffect(() => { setMissing(false); setTab('posts'); setSubMsg(''); setSubError(''); setSubErrors({}); }, [username]);
+  useEffect(() => {
+    setMissing(false); setTab('posts'); setSubMsg(''); setSubError(''); setSubErrors({});
+    setSubReceipt(null); setPendingTier(null);
+  }, [username]);
   useEffect(() => { setProfileId(profile?.id ?? null); }, [profile?.id]);
   useEffect(() => {
     if (access) setFollowState({ following: Boolean(access.following), followerCount: Number(access.followerCount || 0) });
@@ -87,6 +97,7 @@ export default function PublicProfilePage() {
   const accessByTier = Object.fromEntries(accessTiers.map((tier) => [tier.id, Boolean(tier.hasAccess)]));
   const canAct = Boolean(user) && user.accountStatus === 'active';
   const canFollow = canAct && profile?.id && String(user?.id) !== String(profile.id);
+  const canSubscribeTier = (tier) => canAct && String(tier.creatorId ?? profile?.id) !== String(user?.id);
 
   const toggleFollow = async () => {
     if (!profile?.id || !canFollow || followBusy) return;
@@ -107,20 +118,36 @@ export default function PublicProfilePage() {
     }
   };
 
-  const subscribe = async (tier) => {
+  const requestSubscribe = (tier) => {
+    if (!canSubscribeTier(tier)) return;
     setSubMsg(''); setSubError(''); setSubErrors({});
+    setPendingTier(tier);
+  };
+
+  const confirmSubscribe = async () => {
+    const tier = pendingTier;
+    if (!tier) return;
+    setSubMsg(''); setSubError(''); setSubErrors({}); setSubReceipt(null);
     setSubBusyId(tier.id);
     try {
-      await subscriptions.create({ tierId: tier.id, currency: 'MYR' });
-      setSubMsg(t('subscriptions.subscribed'));
+      const data = await subscriptions.create({ tierId: tier.id, currency: subCurrency });
+      const charge = data.data?.charge || null;
+      setSubReceipt({ tierName: tier.tierName, charge, ref: charge?.ref || '', currency: subCurrency });
+      const successMessage = t('subscriptions.subscribed');
+      setSubMsg(successMessage);
+      notify(successMessage, 'success');
+      setPendingTier(null);
       retry('access');
       retry('posts');
     } catch (err) {
       const code = errorCode(err);
-      if (code === 'PAYMENT_FAILED') setSubError(t('subscriptions.paymentFailed'));
-      else if (code === 'SELF_SUBSCRIPTION') setSubError(t('subscriptions.self'));
-      else setSubError(errorMessage(err));
+      const message = code === 'PAYMENT_FAILED' ? t('subscriptions.paymentFailed')
+        : code === 'SELF_SUBSCRIPTION' ? t('subscriptions.self')
+          : errorMessage(err);
+      setSubError(message);
       setSubErrors(fieldErrors(err));
+      notify(message, 'error');
+      setPendingTier(null);
     } finally {
       setSubBusyId(null);
     }
@@ -232,32 +259,47 @@ export default function PublicProfilePage() {
                 onRetry={() => { retry('tiers'); retry('access'); }}
               >
                 {() => (
-                  <div className="tier-grid">
-                    {rows('tiers').map((tier) => {
-                      const hasAccess = Boolean(accessByTier[tier.id]);
-                      return (
-                        <TierCard
-                          key={tier.id}
-                          tier={{ ...tier, tierName: <LimitedText>{tier.tierName}</LimitedText>, benefits: <span className="wrap-anywhere">{tier.benefits}</span> }}
-                          cycleLabel={t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}
-                          benefitsLabel={t('tiers.benefits')}
-                          accessLabel={hasAccess ? t('tiers.hasAccess') : t('tiers.noAccess')}
-                          hasAccess={hasAccess}
-                          currencyLabel={t('common.currency')}
-                          currencies={['MYR']}
-                          currency="MYR"
-                          onCurrencyChange={() => {}}
-                          subscribeLabel={subBusyId === tier.id ? t('common.saving') : t('tiers.subscribe')}
-                          onSubscribe={() => subscribe(tier)}
-                          busy={subBusyId === tier.id}
-                          canSubscribe={canAct && String(tier.creatorId ?? profile?.id) !== String(user?.id)}
-                          onTip={() => setTipOpen(true)}
-                          tipLabel={t('social.sendTip')}
-                          hideCurrency
-                        />
-                      );
-                    })}
-                  </div>
+                  <>
+                    <div className="tier-grid">
+                      {rows('tiers').map((tier) => {
+                        const hasAccess = Boolean(accessByTier[tier.id]);
+                        return (
+                          <TierCard
+                            key={tier.id}
+                            tier={{ ...tier, tierName: <LimitedText>{tier.tierName}</LimitedText>, benefits: <span className="wrap-anywhere">{tier.benefits}</span> }}
+                            cycleLabel={t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}
+                            benefitsLabel={t('tiers.benefits')}
+                            accessLabel={hasAccess ? t('tiers.hasAccess') : t('tiers.noAccess')}
+                            hasAccess={hasAccess}
+                            currencyLabel={t('common.currency')}
+                            currencies={CURRENCIES}
+                            currency={subCurrency}
+                            onCurrencyChange={setSubCurrency}
+                            subscribeLabel={subBusyId === tier.id ? t('common.saving') : t('tiers.subscribe')}
+                            onSubscribe={() => requestSubscribe(tier)}
+                            busy={subBusyId === tier.id}
+                            canSubscribe={canSubscribeTier(tier)}
+                            onTip={() => setTipOpen(true)}
+                            tipLabel={t('social.sendTip')}
+                            hideCurrency
+                          />
+                        );
+                      })}
+                    </div>
+                    {subReceipt && (
+                      <ReceiptCard
+                        title={t('subscriptions.subscribed')}
+                        tone="success"
+                        status={t('ux.statusPaid')}
+                        charge={subReceipt.charge}
+                        rows={[
+                          { label: t('tiers.tierName'), value: subReceipt.tierName },
+                          { label: t('checkout.ref'), value: subReceipt.ref || t('common.empty') },
+                          { label: t('ux.selectedCurrency'), value: subReceipt.currency },
+                        ]}
+                      />
+                    )}
+                  </>
                 )}
               </PageState>
             </Shelf>
@@ -296,6 +338,16 @@ export default function PublicProfilePage() {
               </PageState>
             </Shelf>
           )}
+          <SubscribeDialog
+            open={Boolean(pendingTier)}
+            tier={pendingTier}
+            currency={subCurrency}
+            currencies={CURRENCIES}
+            onCurrencyChange={setSubCurrency}
+            busy={Boolean(pendingTier && subBusyId === pendingTier.id)}
+            onClose={() => setPendingTier(null)}
+            onConfirm={confirmSubscribe}
+          />
           <TipModal open={tipOpen} onClose={() => setTipOpen(false)} creatorId={profile?.id} creatorName={creatorName} />
         </>
       )}

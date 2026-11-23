@@ -41,6 +41,7 @@ export const users = {
 
 export const uploads = {
   presign: (body) => unwrap(api.post('/uploads/presign', body)),
+  upload: ({ uploadUrl, headers = {}, file }) => api.put(uploadUrl, file, { headers }),
 };
 
 export const notifications = {
@@ -65,6 +66,7 @@ export const subscriptions = {
 
 export const items = {
   list: (params = {}, options = {}) => get('/items', params, options),
+  get: (id, options = {}) => getOptional(`/items/${encodeURIComponent(id)}`, options),
   create: (body) => unwrap(api.post('/items', body)),
   update: (id, body) => unwrap(api.put(`/items/${id}`, body)),
   remove: (id) => unwrap(api.delete(`/items/${id}`)),
@@ -84,6 +86,7 @@ export const posts = {
   list: (params = {}, options = {}) => get('/posts', params, options),
   get: (id, options = {}) => getOptional(`/posts/${id}`, options),
   create: (body) => unwrap(api.post('/posts', body)),
+  translate: (id, body) => unwrap(api.post(`/posts/${id}/translate`, body)),
   update: (id, body) => unwrap(api.put(`/posts/${id}`, body)),
   remove: (id) => unwrap(api.delete(`/posts/${id}`)),
 };

@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './Layout';
 
 jest.mock('react-i18next', () => ({
@@ -75,5 +75,26 @@ describe('Layout navigation', () => {
     const threads = screen.getAllByText('links.forumThreads')[0].closest('a');
     expect(forum.className).not.toContain('active');
     expect(threads.className).toContain('active');
+  });
+
+  it('submits the top search form to the posts query route', () => {
+    const Location = () => {
+      const location = useLocation();
+      return <div data-testid="location">{`${location.pathname}${location.search}`}</div>;
+    };
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Layout />
+        <Routes>
+          <Route path="/" element={<div />} />
+          <Route path="/posts" element={<Location />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const input = screen.getByLabelText('ux.searchPosts');
+    expect(input.getAttribute('placeholder')).toBe('ux.searchPlaceholder');
+    fireEvent.change(input, { target: { value: 'art & design' } });
+    fireEvent.submit(screen.getByRole('search'));
+    expect(screen.getByTestId('location').textContent).toBe('/posts?q=art%20%26%20design');
   });
 });

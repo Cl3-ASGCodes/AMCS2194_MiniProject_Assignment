@@ -66,7 +66,7 @@ describe('FeedPage', () => {
     renderPage();
     expect(await screen.findByText('Feed post')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'common.next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'common.showMore' }));
     await waitFor(() => expect(feed.list).toHaveBeenCalledWith(
       expect.objectContaining({ page: 2, limit: 20 }),
       expect.objectContaining({ signal: expect.anything() }),
@@ -93,7 +93,7 @@ describe('FeedPage', () => {
 
     expect(await screen.findByText('Foreign post')).toBeTruthy();
     expect(screen.getByText('Sponsored item')).toBeTruthy();
-    expect(screen.getByText('common.pageOf')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'common.showMore' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'report:feed_post:11' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'report:feed_post:12' })).toBeNull();
   });

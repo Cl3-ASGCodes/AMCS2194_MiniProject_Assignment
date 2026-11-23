@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { tiers } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
-import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { InlineAlert, Money, PageHeader, StatusBadge } from '../../components/ui';
+import { useToast } from '../../components/Toast';
+import { ConfirmDialog, InlineAlert, Money, PageHeader, StatusBadge, TierCard } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
@@ -16,6 +16,7 @@ const emptyForm = { tierName: '', price: '', benefits: '', billingCycle: 'monthl
 export default function CreatorTierManagePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { notify } = useToast();
   const userId = user?.id;
   const canAct = user?.accountStatus === 'active';
   const [page, setPage] = useState(1);
@@ -26,6 +27,7 @@ export default function CreatorTierManagePage() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const loaders = useMemo(() => ({
     list: async (params, { signal }) => {
@@ -40,6 +42,13 @@ export default function CreatorTierManagePage() {
 
   const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
   const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
+  const previewTier = useMemo(() => ({
+    tierName: form.tierName || t('tiers.tierName'),
+    price: form.price || 0,
+    benefits: form.benefits || t('tiers.benefits'),
+    billingCycle: form.billingCycle,
+    currency: form.currency,
+  }), [form, t]);
 
   const clearMessages = () => { setMsg(''); setError(''); setErrors({}); };
 
@@ -75,34 +84,46 @@ export default function CreatorTierManagePage() {
     else if (form.benefits) body.benefits = form.benefits;
     setBusy(true);
     try {
+      let successMessage;
       if (editingId) {
         await tiers.update(editingId, body);
-        setMsg(t('tiers.updated'));
+        successMessage = t('tiers.updated');
       } else {
         await tiers.create(body);
-        setMsg(t('tiers.created'));
+        successMessage = t('tiers.created');
       }
+      setMsg(successMessage);
+      notify(successMessage, 'success');
       setEditingId(null);
       setForm({ ...emptyForm });
       loadAll(true);
     } catch (err) {
+      const message = errorMessage(err);
       setErrors(fieldErrors(err));
-      setError(errorMessage(err));
+      setError(message);
+      notify(message, 'error');
     } finally {
       setBusy(false);
     }
   };
 
-  const remove = async (id) => {
+  const remove = async () => {
+    const target = deleteTarget;
+    if (!target) return;
     clearMessages();
-    setBusyId(id);
+    setBusyId(target.id);
     try {
-      await tiers.remove(id);
-      setMsg(t('tiers.deleted'));
+      await tiers.remove(target.id);
+      const successMessage = t('tiers.deleted');
+      setMsg(successMessage);
+      notify(successMessage, 'success');
+      setDeleteTarget(null);
       loadAll(true);
     } catch (err) {
+      const message = errorCode(err) === 'CONFLICT' ? t('tiers.cannotDelete') : errorMessage(err);
       setErrors(fieldErrors(err));
-      setError(errorCode(err) === 'CONFLICT' ? t('tiers.cannotDelete') : errorMessage(err));
+      setError(message);
+      notify(message, 'error');
     } finally {
       setBusyId(null);
     }
@@ -115,25 +136,36 @@ export default function CreatorTierManagePage() {
         title={t('tiers.manageTitle')}
         description={t('ux.creatorFeeText')}
       />
-      {canAct && (
-        <form className="card" onSubmit={submit}>
-          <p className="eyebrow">{editingId ? t('tiers.edit') : t('tiers.create')}</p>
-          <Field label={t('tiers.tierName')} value={form.tierName} maxLength={100} required onChange={(e) => setForm({ ...form, tierName: e.target.value })} error={errors.tierName} />
-          <Field label={t('tiers.price')} type="number" min="0" step="0.01" value={form.price} required onChange={(e) => setForm({ ...form, price: e.target.value })} error={errors.price} />
-          <Field as="textarea" rows={3} label={t('tiers.benefits')} value={form.benefits} maxLength={5000} onChange={(e) => setForm({ ...form, benefits: e.target.value })} error={errors.benefits} />
-          <Field as="select" label={t('tiers.billingCycle')} value={form.billingCycle} onChange={(e) => setForm({ ...form, billingCycle: e.target.value })} error={errors.billingCycle}>
-            <option value="monthly">{t('tiers.monthly')}</option>
-            <option value="yearly">{t('tiers.yearly')}</option>
-          </Field>
-          <Field as="select" label={t('common.currency')} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} error={errors.currency}>
-            {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
-          </Field>
-          {error && <InlineAlert tone="error">{error}</InlineAlert>}
-          {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-          <button type="submit" disabled={busy}>{busy ? t('common.saving') : editingId ? t('common.save') : t('tiers.create')}</button>
-          {editingId && <button type="button" className="ghost" onClick={cancelEdit}>{t('common.cancel')}</button>}
-        </form>
-      )}
+      <div className="tier-manager-layout">
+        {canAct && (
+          <form className="card" onSubmit={submit}>
+            <p className="eyebrow">{editingId ? t('tiers.edit') : t('tiers.create')}</p>
+            <Field label={t('tiers.tierName')} value={form.tierName} maxLength={100} required onChange={(e) => setForm({ ...form, tierName: e.target.value })} error={errors.tierName} />
+            <Field label={t('tiers.price')} type="number" min="0" step="0.01" value={form.price} required onChange={(e) => setForm({ ...form, price: e.target.value })} error={errors.price} />
+            <Field as="textarea" rows={3} label={t('tiers.benefits')} value={form.benefits} maxLength={5000} onChange={(e) => setForm({ ...form, benefits: e.target.value })} error={errors.benefits} />
+            <Field as="select" label={t('tiers.billingCycle')} value={form.billingCycle} onChange={(e) => setForm({ ...form, billingCycle: e.target.value })} error={errors.billingCycle}>
+              <option value="monthly">{t('tiers.monthly')}</option>
+              <option value="yearly">{t('tiers.yearly')}</option>
+            </Field>
+            <Field as="select" label={t('common.currency')} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} error={errors.currency}>
+              {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
+            </Field>
+            {error && <InlineAlert tone="error">{error}</InlineAlert>}
+            {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+            <button type="submit" disabled={busy}>{busy ? t('common.saving') : editingId ? t('common.save') : t('tiers.create')}</button>
+            {editingId && <button type="button" className="ghost" onClick={cancelEdit}>{t('common.cancel')}</button>}
+          </form>
+        )}
+        <section className="card">
+          <p className="eyebrow">{t('tiers.preview')}</p>
+          <TierCard
+            tier={previewTier}
+            preview
+            cycleLabel={t(form.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}
+            benefitsLabel={t('tiers.benefits')}
+          />
+        </section>
+      </div>
 
       <section className="card">
         <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
@@ -153,15 +185,15 @@ export default function CreatorTierManagePage() {
                   <tr key={tier.id}>
                     <td>{tier.tierName}</td>
                     <td><StatusBadge tone="info">{t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}</StatusBadge></td>
-                    <td><Money value={tier.price} currency="MYR" /></td>
+                    <td><Money value={tier.price} currency={tier.currency || 'MYR'} /></td>
                     <td>{tier.benefits}</td>
                     <td>
                       {canAct && (
                         <>
                           <button type="button" className="ghost" onClick={() => startEdit(tier)}>{t('common.edit')}</button>{' '}
-                          <ConfirmButton message={t('common.confirmDelete')} disabled={busyId === tier.id} onClick={() => remove(tier.id)}>
+                          <button type="button" className="danger-btn" disabled={busyId === tier.id} onClick={() => setDeleteTarget(tier)}>
                             {busyId === tier.id ? t('common.saving') : t('tiers.delete')}
-                          </ConfirmButton>
+                          </button>
                         </>
                       )}
                     </td>
@@ -173,6 +205,16 @@ export default function CreatorTierManagePage() {
           <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
         </PageState>
       </section>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={remove}
+        title={t('tiers.delete')}
+        message={t('common.confirmDelete')}
+        confirmLabel={t('tiers.delete')}
+        tone="error"
+        busy={busyId === deleteTarget?.id}
+      />
     </>
   );
 }

@@ -4,16 +4,28 @@ import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { posts } from '../../api/modules';
 import { hasRole, useAuth } from '../../auth/AuthContext';
-import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
+import { useToast } from '../../components/Toast';
 import {
   AuthorLink, InlineAlert, LockedPostCard, PageHeader, PostCard, Shelf, StatusBadge,
 } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
-import ReportForm from '../moderation/ReportForm';
 import CommentModal from './CommentModal';
+import PostMenu from './PostMenu';
+import TranslateButton from './TranslateButton';
 import useEngagementControls, { EngagementNotice } from './engagement';
+import { renderPostContent } from './hashtags';
+
+const TRANSLATION_TARGETS = new Set(['en', 'zh', 'ja', 'id']);
+
+const roleOf = (value, role, contextRole) => {
+  if (typeof contextRole === 'function') {
+    const result = contextRole(role);
+    if (typeof result === 'boolean') return result;
+  }
+  return typeof hasRole === 'function' ? hasRole(value, role) : false;
+};
 
 const findLockedAuthor = async (postId, signal) => {
   if (typeof posts.list !== 'function') return null;
@@ -30,8 +42,9 @@ const findLockedAuthor = async (postId, signal) => {
 export default function PostDetailPage() {
   const { id } = useParams();
   const nav = useNavigate();
-  const { t } = useTranslation();
-  const { user } = useAuth();
+  const { t, i18n } = useTranslation();
+  const { user, hasRole: canRole } = useAuth();
+  const { notify } = useToast();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ postContent: '', mediaUrl: '' });
   const [errors, setErrors] = useState({});
@@ -63,12 +76,21 @@ export default function PostDetailPage() {
   const post = editedPost.id === id ? editedPost.value : section.data;
 
   const canWrite = !!user && user.accountStatus === 'active';
-  const canManage = !!post && canWrite && (String(post.authorId) === String(user.id) || hasRole(user, 'moderator') || hasRole(user, 'admin'));
+  const canManage = !!post && canWrite && (
+    String(post.authorId) === String(user.id)
+    || roleOf(user, 'moderator', canRole)
+    || roleOf(user, 'admin', canRole)
+  );
   const isOwner = !!post && !!user && String(user.id) === String(post.authorId);
+  const language = String(i18n.language || 'en').split('-')[0];
+  const translateTarget = TRANSLATION_TARGETS.has(language) ? language : 'en';
+  const translateNotice = TRANSLATION_TARGETS.has(language)
+    ? null
+    : `${t('posts.translationUnsupported')} ${t('posts.translateToEnglish')}`;
   const roleLabel = (value) => t(
-    hasRole(value, 'admin') ? 'ux.roleAdmin'
-      : hasRole(value, 'moderator') ? 'ux.roleModerator'
-        : hasRole(value, 'creator') ? 'ux.roleCreator'
+    roleOf(value, 'admin', canRole) ? 'ux.roleAdmin'
+      : roleOf(value, 'moderator', canRole) ? 'ux.roleModerator'
+        : roleOf(value, 'creator', canRole) ? 'ux.roleCreator'
           : 'ux.roleUser',
   );
   const lockedTier = locked?.details?.requiredTierName;
@@ -96,9 +118,11 @@ export default function PostDetailPage() {
       setEditedPost({ id, value: next });
       setEditing(false);
       setMsg(t('posts.updated'));
+      notify(t('posts.updated'), 'success');
     } catch (err) {
       setErrors(fieldErrors(err));
       setFormError(errorMessage(err));
+      notify(t('posts.updateFailed'), 'error');
     } finally {
       setBusyKey('');
     }
@@ -110,9 +134,11 @@ export default function PostDetailPage() {
     setFormError('');
     try {
       await posts.remove(id);
+      notify(t('posts.deleted'), 'success');
       nav('/posts');
     } catch (err) {
       setFormError(errorMessage(err));
+      notify(`${t('posts.deleteFailed')}: ${errorMessage(err)}`, 'error');
       setBusyKey('');
     }
   };
@@ -184,18 +210,23 @@ export default function PostDetailPage() {
                   {...engagement.controls(post)}
                   authorLabel={t('posts.author')}
                   mediaLabel={t('posts.mediaUrl')}
+                  mediaAlt={t('posts.mediaAlt')}
+                  content={renderPostContent(post?.postContent)}
+                  translation={canWrite && post && !post.locked ? (
+                    <TranslateButton post={post} target={translateTarget} notice={translateNotice} />
+                  ) : null}
                   actions={!editing ? (
-                    <>
-                      {canManage && (
-                        <>
-                          <button type="button" className="link" onClick={startEdit}>{t('posts.edit')}</button>
-                          <ConfirmButton onClick={remove} message={t('posts.confirmDelete')} disabled={busyKey === 'delete'}>{t('posts.delete')}</ConfirmButton>
-                        </>
-                      )}
-                      {canWrite && post && !isOwner && (
-                        <ReportForm targetType="feed_post" targetId={post.id} />
-                      )}
-                    </>
+                    <PostMenu
+                      post={post}
+                      canManage={canManage}
+                      canReport={canWrite && post && !isOwner}
+                      onEdit={startEdit}
+                      onDelete={remove}
+                      deleteBusy={busyKey === 'delete'}
+                      translateTarget={translateTarget}
+                      translateNotice={translateNotice}
+                      canTranslate={false}
+                    />
                   ) : null}
                 >
                   {canManage && editing && (

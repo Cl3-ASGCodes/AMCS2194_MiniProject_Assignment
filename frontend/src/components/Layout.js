@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { hasRole, MODERATION_ROLES, useAuth } from '../auth/AuthContext';
 import { buildNavGroups, EXACT_NAV_PATHS } from '../config/navigation';
@@ -14,7 +14,9 @@ const activeClass = ({ isActive }) => (isActive ? 'nav-link active' : 'nav-link'
 export default function Layout() {
   const { user, logout, hasRole: canRole } = useAuth();
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const can = (role) => (canRole ? canRole(role) : hasRole(user, role));
   const creator = can('creator');
   const admin = can('admin');
@@ -28,6 +30,10 @@ export default function Layout() {
   };
   const groups = buildNavGroups({ t, permissions });
   const closeMenu = () => setMenuOpen(false);
+  const submitSearch = (event) => {
+    event.preventDefault();
+    navigate(`/posts?q=${encodeURIComponent(query.trim())}`);
+  };
   return (
     <>
       <a className="skip-link" href="#main-content">{t('ux.skip')}</a>
@@ -60,6 +66,17 @@ export default function Layout() {
             ))}
           </nav>
         </details>
+        <form className="top-search" role="search" onSubmit={submitSearch}>
+          <input
+            type="search"
+            name="q"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label={t('ux.searchPosts')}
+            placeholder={t('ux.searchPlaceholder')}
+          />
+          <button type="submit">{t('ux.searchPosts')}</button>
+        </form>
         <div className="right">
           <DevRoleSwitcher />
           <LanguageSwitcher />

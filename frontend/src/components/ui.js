@@ -4,6 +4,7 @@ import Field from './Field';
 import Modal from './Modal';
 
 export { Modal };
+export { default as Skeleton } from './Skeleton';
 
 export const formatMoney = (value, currency = 'MYR', language = 'en') => {
   const amount = Number(value);
@@ -239,6 +240,16 @@ export function Tabs({ tabs, value, onChange, label }) {
   );
 }
 
+export function EmptyState({ text, children, className = '' }) {
+  return (
+    <div className={`state-block ${className}`.trim()}>
+      <div className="empty-art" aria-hidden="true">ACG</div>
+      <p className="muted wrap-anywhere">{text}</p>
+      {children}
+    </div>
+  );
+}
+
 export function InlineAlert({ tone = 'info', children }) {
   const resolved = ['info', 'success', 'warning', 'error'].includes(tone) ? tone : 'info';
   return <div className={`alert ${resolved} wrap-anywhere`} role={resolved === 'error' ? 'alert' : 'status'}>{children}</div>;
@@ -356,6 +367,44 @@ export function EngagementBar({ post = {}, canAct = false, busy = false, liked =
   );
 }
 
+export function LockedContent({
+  eyebrow,
+  title,
+  excerpt,
+  actionLabel,
+  onAction,
+  actionTo,
+  fallbackLabel,
+  viewLabel,
+  detailTo,
+  children,
+  className = '',
+}) {
+  const { t } = useTranslation();
+  const label = actionLabel || fallbackLabel || t('social.unlock');
+  return (
+    <div className={`locked-content ${className}`.trim()}>
+      <div className="locked-teaser" aria-label={t('social.lockedTeaser')}>
+        <span className="lock-glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h1Zm2 0h6V8a3 3 0 0 0-6 0v2Zm2 5v2h2v-2h-2Z" /></svg>
+        </span>
+        <p className="eyebrow">{eyebrow || t('social.locked')}</p>
+        {title && <p className="locked-title wrap-anywhere">{title}</p>}
+        <p className="clamp-two wrap-anywhere">{excerpt || t('social.lockedExcerpt')}</p>
+      </div>
+      <div className="post-foot locked-actions">
+        {onAction
+          ? <button type="button" className="btn" onClick={onAction}>{label}</button>
+          : actionTo
+            ? <Link className="btn" to={actionTo}>{label}</Link>
+            : <span className="muted">{label}</span>}
+        {viewLabel && detailTo && <Link className="link" to={detailTo}>{viewLabel}</Link>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export function LockedPostCard({ post, badge, subscribeTo, onSubscribe, subscribeLabel, viewLabel, detailTo, children }) {
   const { t } = useTranslation();
   const access = post.access || {};
@@ -369,27 +418,41 @@ export function LockedPostCard({ post, badge, subscribeTo, onSubscribe, subscrib
         {badge && <StatusBadge>{badge}</StatusBadge>}
         <StatusBadge tone="warning">{t('social.locked')}</StatusBadge>
       </div>
-      <div className="locked-teaser" aria-label={t('social.lockedTeaser')}>
-        <p className="eyebrow">{post.teaser?.title || t('social.lockedPost')}</p>
-        <p className="clamp-two wrap-anywhere">{post.teaser?.excerpt || t('social.lockedExcerpt')}</p>
-      </div>
-      <div className="post-foot locked-actions">
-        {onSubscribe
-          ? <button type="button" className="btn" onClick={() => onSubscribe(post)}>{actionLabel}</button>
-          : subscribeTo
-            ? <Link className="btn" to={subscribeTo}>{actionLabel}</Link>
-            : <span className="muted">{t('social.subscriptionRequired')}</span>}
-        {viewLabel && detailTo && <Link className="link" to={detailTo}>{viewLabel}</Link>}
-      </div>
-      {children}
+      <LockedContent
+        eyebrow={post.teaser?.title || t('social.lockedPost')}
+        excerpt={post.teaser?.excerpt || t('social.lockedExcerpt')}
+        actionLabel={onSubscribe || subscribeTo ? actionLabel : null}
+        fallbackLabel={t('social.subscriptionRequired')}
+        onAction={onSubscribe ? () => onSubscribe(post) : null}
+        actionTo={subscribeTo}
+        viewLabel={viewLabel}
+        detailTo={detailTo}
+      >
+        {children}
+      </LockedContent>
     </article>
   );
 }
 
+const IMAGE_EXTENSION = /\.(jpe?g|png|gif|webp|svg)$/i;
+
+const isImageMedia = (post) => {
+  const type = [post?.mediaType, post?.mediaContentType, post?.contentType, post?.mimeType].find(Boolean);
+  if (type && /image\//i.test(String(type))) return true;
+  if (!post?.mediaUrl) return false;
+  try {
+    const { pathname } = new URL(post.mediaUrl, typeof window === 'undefined' ? 'http://localhost' : window.location.href);
+    return IMAGE_EXTENSION.test(pathname);
+  } catch {
+    return IMAGE_EXTENSION.test(String(post.mediaUrl).split(/[?#]/)[0]);
+  }
+};
+
 export function PostCard({
-  post = {}, badge, authorLabel, mediaLabel, viewLabel, detailTo, actions, children,
+  post = {}, badge, authorLabel, mediaLabel, mediaAlt, content, translation, viewLabel, detailTo, actions, children,
   showEngagement = false, canEngage = false, engagementBusy = false, onLike, onComment, onShare,
 }) {
+  const { t } = useTranslation();
   if (post.locked) {
     return (
       <LockedPostCard
@@ -418,11 +481,16 @@ export function PostCard({
         />
         {badge && <StatusBadge>{badge}</StatusBadge>}
       </div>
-      <p className="post-content wrap-anywhere">{post.postContent}</p>
-      {post.mediaUrl && (
+      <p className="post-content wrap-anywhere">{content !== undefined ? content : post.postContent}</p>
+      {post.mediaUrl && (isImageMedia(post) ? (
+        <img className="post-media-image" src={post.mediaUrl} loading="lazy" alt={mediaAlt || post.mediaAlt || t('posts.mediaAlt')} />
+      ) : (
         <a className="post-media-link" href={post.mediaUrl} target="_blank" rel="noreferrer">
           <LimitedText title={post.mediaUrl}>{mediaLabel}</LimitedText>
         </a>
+      ))}
+      {translation !== undefined && translation !== null && (
+        <div className="post-translation wrap-anywhere">{translation}</div>
       )}
       {(showEngagement || onLike || onComment || onShare) && (
         <EngagementBar
@@ -489,26 +557,31 @@ export function TierCard({
   tipLabel,
   onTip,
   hideCurrency = false,
+  preview = false,
+  previewLabel,
 }) {
   const { t } = useTranslation();
   const benefitsTitle = typeof tier.benefits === 'string' ? tier.benefits : undefined;
+  const priceCurrency = tier.currency || 'MYR';
   return (
-    <article className="tier-card">
+    <article className={`tier-card ${preview ? 'tier-preview' : ''}`.trim()}>
       <div className="tier-head">
         <div>
           <p className="eyebrow wrap-anywhere">{cycleLabel}</p>
           <LimitedText as="h3">{tier.tierName}</LimitedText>
         </div>
-        <StatusBadge tone={hasAccess ? 'success' : 'neutral'}>{accessLabel}</StatusBadge>
+        {preview
+          ? <StatusBadge tone="info">{previewLabel || t('tiers.preview')}</StatusBadge>
+          : <StatusBadge tone={hasAccess ? 'success' : 'neutral'}>{accessLabel}</StatusBadge>}
       </div>
-      <div className="tier-price"><strong><Money value={tier.price} currency="MYR" /></strong></div>
-      <p className="muted wrap-anywhere">{baseLabel || t('ux.baseMYR')} · {selectedCurrencyLabel || t('ux.selectedCurrency')} {currency}</p>
+      <div className="tier-price"><strong><Money value={tier.price} currency={priceCurrency} /></strong></div>
+      <p className="muted wrap-anywhere">{baseLabel || t('ux.baseMYR')} · {selectedCurrencyLabel || t('ux.selectedCurrency')} {priceCurrency}</p>
       <p className="muted wrap-anywhere">{benefitsLabel}</p>
       <p className="tier-benefits clamp-three" title={benefitsTitle}>{tier.benefits}</p>
-      {onTip
+      {!preview && (onTip
         ? <button type="button" className="btn ghost" onClick={() => onTip(tier)}>{tipLabel || t('links.tips')}</button>
-        : tipTo && <Link className="btn ghost" to={tipTo}>{tipLabel || t('links.tips')}</Link>}
-      {canSubscribe && (
+        : tipTo && <Link className="btn ghost" to={tipTo}>{tipLabel || t('links.tips')}</Link>)}
+      {!preview && canSubscribe && (
         <div className="tier-actions">
           {!hideCurrency && (
             <Field

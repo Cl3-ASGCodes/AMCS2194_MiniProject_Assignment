@@ -23,7 +23,8 @@ describe('TipPage', () => {
 
   it('honors creatorId query param and submits', async () => {
     render(<MemoryRouter initialEntries={['/tips?creatorId=42']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><TipPage /></MemoryRouter>);
-    expect(screen.getByLabelText('tips.creatorId').value).toBe('42');
+    expect(screen.queryByLabelText('tips.creatorId')).toBeNull();
+    expect(screen.getAllByRole('button', { name: '5 MYR' }).length).toBeGreaterThan(0);
     fireEvent.change(screen.getByLabelText('tips.amount'), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'tips.send' }));
     await waitFor(() => expect(tips.create).toHaveBeenCalledWith(expect.objectContaining({ creatorId: 42, amount: 5 }), { failPayment: false }));

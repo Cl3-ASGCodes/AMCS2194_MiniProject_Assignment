@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { InlineAlert } from './ui';
+import Skeleton from './Skeleton';
+import { EmptyState, InlineAlert } from './ui';
 
-export default function PageState({ loading, error, empty, onRetry, emptyText, children }) {
+export default function PageState({ loading, error, empty, onRetry, emptyText, children, skeleton = false, skeletonRows = 3 }) {
   const { t } = useTranslation();
   if (loading) {
     return (
       <div className="state-block" role="status">
-        <span className="spinner" aria-hidden="true" />
+        {skeleton ? <Skeleton count={skeletonRows} className="state-skeleton" /> : <span className="spinner" aria-hidden="true" />}
         <p className="muted wrap-anywhere">{t('common.loading')}</p>
       </div>
     );
@@ -20,12 +21,7 @@ export default function PageState({ loading, error, empty, onRetry, emptyText, c
     );
   }
   if (empty) {
-    return (
-      <div className="state-block">
-        <div className="empty-art" aria-hidden="true">ACG</div>
-        <p className="muted wrap-anywhere">{emptyText || t('common.empty')}</p>
-      </div>
-    );
+    return <EmptyState text={emptyText || t('common.empty')} />;
   }
   return typeof children === 'function' ? children() : children;
 }

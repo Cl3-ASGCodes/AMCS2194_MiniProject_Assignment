@@ -26,6 +26,13 @@ exports.authorMap = async (rows) => {
   return result;
 };
 
+exports.attachCreators = async (rows) => {
+  const plain = (Array.isArray(rows) ? rows : [rows]).filter(Boolean)
+    .map((row) => (typeof row.toJSON === 'function' ? row.toJSON() : row));
+  const creators = await exports.authorMap(plain);
+  return plain.map((row) => ({ ...row, creator: creators.get(String(row.creatorId)) || null }));
+};
+
 // What the owner sees about themselves.
 exports.own = async (u) => {
   const actor = await loadActor(u.id);

@@ -10,7 +10,7 @@ jest.mock('./client', () => ({
 }));
 
 import api from './client';
-import { admin, dev, forum, moderation, purchases, tiers } from './modules';
+import { admin, dev, forum, items, moderation, posts, purchases, tiers, uploads } from './modules';
 
 describe('module API helpers', () => {
   beforeEach(() => {
@@ -28,6 +28,16 @@ describe('module API helpers', () => {
     expect(result).toEqual({ data: [], meta: {} });
   });
 
+  it('fetches a single marketplace item with an encoded id and request options', async () => {
+    const signal = new AbortController().signal;
+    await items.get('item/1', { signal });
+    expect(api.get).toHaveBeenCalledWith('/items/item%2F1', { signal });
+
+    api.get.mockResolvedValueOnce({ data: { id: 2 } });
+    expect(await items.get(2)).toEqual({ id: 2 });
+    expect(api.get).toHaveBeenLastCalledWith('/items/2');
+  });
+
   it('adds the dev mock-payment header only when requested', async () => {
     await purchases.create({ itemId: 3, currency: 'MYR' }, { failPayment: true });
     expect(api.post).toHaveBeenCalledWith(
@@ -38,6 +48,33 @@ describe('module API helpers', () => {
 
     await purchases.create({ itemId: 3, currency: 'MYR' });
     expect(api.post).toHaveBeenLastCalledWith('/purchases', { itemId: 3, currency: 'MYR' }, {});
+  });
+
+  it('puts raw upload bodies to the absolute presigned URL without unwrapping', async () => {
+    const file = { name: 'post.png' };
+    const response = { status: 200, data: {} };
+    api.put.mockResolvedValueOnce(response);
+    const result = await uploads.upload({
+      uploadUrl: 'https://storage.example.com/posts/post.png',
+      headers: { 'Content-Type': 'image/png' },
+      file,
+    });
+
+    expect(api.put).toHaveBeenCalledWith(
+      'https://storage.example.com/posts/post.png',
+      file,
+      { headers: { 'Content-Type': 'image/png' } },
+    );
+    expect(result).toBe(response);
+  });
+
+  it('posts a translation request and unwraps the envelope', async () => {
+    const translated = { translatedContent: 'Hello' };
+    api.post.mockResolvedValueOnce({ data: translated });
+    const result = await posts.translate(12, { target: 'en' });
+
+    expect(api.post).toHaveBeenCalledWith('/posts/12/translate', { target: 'en' });
+    expect(result).toEqual(translated);
   });
 
   it('uses the canonical admin status path', async () => {

@@ -52,7 +52,10 @@ describeDb('M4 tiers, subscriptions, purchases and tips', () => {
     const tier = await createTier(bearer(creator));
     const list = await request(app).get(`/api/v1/tiers?creator_id=${creator.id}`);
     expect(list.status).toBe(200);
-    expect(list.body.data.some((t) => String(t.id) === String(tier.id))).toBe(true);
+    const listedTier = list.body.data.find((t) => String(t.id) === String(tier.id));
+    expect(listedTier).toBeTruthy();
+    expect(String(listedTier.creator.id)).toBe(String(creator.id));
+    expect(listedTier.creator.username).toBe(creator.username);
 
     expect((await request(app).get(`/api/v1/tiers/${tier.id}/access`).set('Authorization', bearer(stranger))).body.data.hasAccess).toBe(false);
     expect((await request(app).get(`/api/v1/tiers/${tier.id}/access`).set('Authorization', bearer(creator))).body.data.hasAccess).toBe(true);
@@ -158,5 +161,25 @@ describeDb('M4 tiers, subscriptions, purchases and tips', () => {
     const removed = await request(app).delete(`/api/v1/items/${item.id}`).set('Authorization', bearer(creator));
     expect(removed.status).toBe(200);
     expect(await MarketplaceItem.findByPk(item.id)).toBeNull();
+  });
+
+  test('items expose creator summaries in list and public detail responses', async () => {
+    const item = await createItem(bearer(creator), { itemName: 'Detailed item' });
+    const list = await request(app).get(`/api/v1/items?creator_id=${creator.id}`);
+    expect(list.status).toBe(200);
+    const listedItem = list.body.data.find((row) => String(row.id) === String(item.id));
+    expect(listedItem).toBeTruthy();
+    expect(String(listedItem.creator.id)).toBe(String(creator.id));
+    expect(listedItem.creator.username).toBe(creator.username);
+
+    const detail = await request(app).get(`/api/v1/items/${item.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.data.itemName).toBe('Detailed item');
+    expect(String(detail.body.data.creator.id)).toBe(String(creator.id));
+    expect(detail.body.data.creator.username).toBe(creator.username);
+
+    const missing = await request(app).get('/api/v1/items/99999999');
+    expect(missing.status).toBe(404);
+    expect(missing.body.error.code).toBe('NOT_FOUND');
   });
 });

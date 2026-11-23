@@ -1,23 +1,63 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { feed } from '../../api/modules';
-import { useAuth } from '../../auth/AuthContext';
+import { errorMessage, fieldErrors } from '../../api/client';
+import { feed, posts } from '../../api/modules';
+import { hasRole, useAuth } from '../../auth/AuthContext';
+import Field from '../../components/Field';
+import InfiniteList from '../../components/InfiniteList';
 import PageState from '../../components/PageState';
-import Pagination from '../../components/Pagination';
-import { LimitedText, PageHeader, PostCard, StatusBadge, Tabs } from '../../components/ui';
+import { useToast } from '../../components/Toast';
+import { InlineAlert, PageHeader, PostCard, StatusBadge, Tabs } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
-import ReportForm from '../moderation/ReportForm';
 import CommentModal from './CommentModal';
+import PostComposer from './PostComposer';
+import PostMenu from './PostMenu';
+import TranslateButton from './TranslateButton';
 import useEngagementControls, { EngagementNotice } from './engagement';
+import { renderPostContent } from './hashtags';
 
 const LIMIT = 20;
+const HASHTAG = /#[\p{L}\p{N}_]+/gu;
+const TRANSLATION_TARGETS = new Set(['en', 'zh', 'ja', 'id']);
+const EMPTY_EDIT = { postContent: '', mediaUrl: '' };
+
+const unwrapData = (result) => (result?.data !== undefined ? result.data : result);
+
+const roleOf = (value, role, contextRole) => {
+  if (typeof contextRole === 'function') {
+    const result = contextRole(role);
+    if (typeof result === 'boolean') return result;
+  }
+  return typeof hasRole === 'function' ? hasRole(value, role) : false;
+};
+
+const dedupeItems = (items) => {
+  const seen = new Set();
+  return items.filter((item) => {
+    const value = item?.post || item?.ad || item;
+    if (!value) return false;
+    const key = `${item?.type || (item?.post ? 'post' : 'item')}:${value.id ?? ''}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
 
 export default function FeedPage() {
-  const { t } = useTranslation();
-  const { user } = useAuth();
+  const { t, i18n } = useTranslation();
+  const { user, hasRole: canRole } = useAuth();
+  const { notify } = useToast();
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
+  const [items, setItems] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const [edit, setEdit] = useState(EMPTY_EDIT);
+  const [editErrors, setEditErrors] = useState({});
+  const [editError, setEditError] = useState('');
+  const [busyKey, setBusyKey] = useState('');
+  const engagement = useEngagementControls();
+
   const loaders = useMemo(() => ({
     items: (params, { signal }) => feed.list(params, { signal }),
   }), []);
@@ -31,31 +71,169 @@ export default function FeedPage() {
   }), [sort, page, user]);
   const { sections, retry } = useAsyncSections(loaders, params);
   const section = sections.items;
-  const items = section.data || [];
-  const engagement = useEngagementControls();
+
+  useEffect(() => {
+    if (!section.data) return;
+    setItems((current) => dedupeItems(page === 1 ? section.data : [...current, ...section.data]));
+  }, [section.data, page]);
+
+  const language = String(i18n.language || 'en').split('-')[0];
+  const translateTarget = TRANSLATION_TARGETS.has(language) ? language : 'en';
+  const translateNotice = TRANSLATION_TARGETS.has(language)
+    ? null
+    : `${t('posts.translationUnsupported')} ${t('posts.translateToEnglish')}`;
+  const canWrite = !!user && user.accountStatus === 'active';
+  const loadingMore = !!section.loading && page > 1 && items.length > 0;
+  const trendingTags = useMemo(() => {
+    const counts = new Map();
+    items.forEach((item) => {
+      const content = item?.post?.postContent || item?.postContent;
+      if (typeof content !== 'string') return;
+      for (const match of content.matchAll(HASHTAG)) counts.set(match[0], (counts.get(match[0]) || 0) + 1);
+    });
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([tag]) => tag);
+  }, [items]);
 
   const changeSort = (next) => {
     if (next === sort) return;
     setSort(next);
     setPage(1);
+    setItems([]);
+    setEditingId(null);
+  };
+
+  const refresh = () => {
+    setItems([]);
+    setEditingId(null);
+    setPage(1);
+    if (page === 1) retry('items');
+  };
+
+  const loadMore = () => {
+    if (section.loading || !section.meta?.hasMore || loadingMore) return;
+    setPage((current) => current + 1);
+  };
+
+  const canManage = (post) => canWrite && (
+    String(user?.id) === String(post?.authorId)
+    || roleOf(user, 'moderator', canRole)
+    || roleOf(user, 'admin', canRole)
+  );
+  const canReport = (post) => canWrite && post?.id != null && String(user?.id) !== String(post?.authorId);
+
+  const startEdit = (post) => {
+    setEditingId(post.id);
+    setEdit({ postContent: post.postContent || '', mediaUrl: post.mediaUrl || '' });
+    setEditErrors({});
+    setEditError('');
+  };
+
+  const applyPostUpdate = (next) => {
+    const value = unwrapData(next);
+    setItems((current) => current.map((item) => {
+      const post = item?.post || item;
+      if (String(post?.id) !== String(value?.id)) return item;
+      const merged = { ...post, ...value };
+      return item?.post ? { ...item, post: merged } : merged;
+    }));
+  };
+
+  const saveEdit = async (event) => {
+    event.preventDefault();
+    if (editingId == null) return;
+    setBusyKey(`edit:${editingId}`);
+    setEditErrors({});
+    setEditError('');
+    try {
+      const updated = await posts.update(editingId, {
+        postContent: edit.postContent,
+        mediaUrl: edit.mediaUrl || null,
+      });
+      applyPostUpdate(updated);
+      setEditingId(null);
+      notify(t('posts.updated'), 'success');
+    } catch (err) {
+      setEditErrors(fieldErrors(err));
+      setEditError(errorMessage(err));
+      notify(t('posts.updateFailed'), 'error');
+    } finally {
+      setBusyKey('');
+    }
+  };
+
+  const remove = async (id) => {
+    setBusyKey(`delete:${id}`);
+    try {
+      await posts.remove(id);
+      notify(t('posts.deleted'), 'success');
+      refresh();
+    } catch (err) {
+      notify(`${t('posts.deleteFailed')}: ${errorMessage(err)}`, 'error');
+    } finally {
+      setBusyKey('');
+    }
   };
 
   const renderItem = (item, index) => {
     if (item?.type === 'post' || item?.post) {
       const post = item.post || item;
-      const canReport = !!user && user.id != null && post?.id != null && post.authorId != null
-        && String(user.id) !== String(post.authorId) && user.accountStatus === 'active';
       return (
         <PostCard
           key={`post-${post?.id || index}`}
           {...engagement.controls(post)}
           badge={t('feed.postLabel')}
           authorLabel={t('posts.author')}
-          mediaLabel={<LimitedText title={post?.mediaUrl}>{t('posts.mediaUrl')}</LimitedText>}
+          mediaLabel={t('posts.mediaUrl')}
+          mediaAlt={t('posts.mediaAlt')}
+          content={renderPostContent(post?.postContent)}
+          translation={canTranslatePost(post) ? (
+            <TranslateButton post={post} target={translateTarget} notice={translateNotice} />
+          ) : null}
           viewLabel={t('ux.viewPost')}
           detailTo={post?.id != null ? `/posts/${post.id}` : undefined}
-          actions={canReport ? <ReportForm targetType="feed_post" targetId={post.id} /> : null}
-        />
+          actions={(
+            <PostMenu
+              post={post}
+              canManage={canManage(post)}
+              canReport={canReport(post)}
+              onEdit={() => startEdit(post)}
+              onDelete={() => remove(post.id)}
+              deleteBusy={busyKey === `delete:${post.id}`}
+              translateTarget={translateTarget}
+              translateNotice={translateNotice}
+              canTranslate={false}
+            />
+          )}
+        >
+          {editingId === post.id && (
+            <form className="inline-edit" onSubmit={saveEdit}>
+              <Field
+                as="textarea"
+                rows={3}
+                label={t('posts.postContent')}
+                value={edit.postContent}
+                maxLength={500}
+                onChange={(event) => setEdit({ ...edit, postContent: event.target.value })}
+                error={editErrors.postContent}
+                required
+              />
+              <Field
+                label={t('posts.mediaUrl')}
+                value={edit.mediaUrl}
+                maxLength={500}
+                onChange={(event) => setEdit({ ...edit, mediaUrl: event.target.value })}
+                error={editErrors.mediaUrl}
+              />
+              {editError && <InlineAlert tone="error">{editError}</InlineAlert>}
+              <div className="actions">
+                <button disabled={busyKey === `edit:${post.id}`}>
+                  {busyKey === `edit:${post.id}` ? t('common.saving') : t('common.save')}
+                </button>
+                <button type="button" className="ghost" onClick={() => setEditingId(null)}>{t('common.cancel')}</button>
+              </div>
+            </form>
+          )}
+        </PostCard>
       );
     }
     if (item?.type === 'ad' || item?.ad) {
@@ -66,17 +244,17 @@ export default function FeedPage() {
             <StatusBadge tone="info">{t('feed.adLabel')}</StatusBadge>
             <StatusBadge tone="success">{t('ux.statusActive')}</StatusBadge>
           </div>
-          <h2><LimitedText>{ad?.adTitle}</LimitedText></h2>
-          {ad?.adContent && (
-            <p className="muted clamp-two wrap-anywhere" title={typeof ad.adContent === 'string' ? ad.adContent : undefined}>
-              {ad.adContent}
-            </p>
-          )}
+          <h2>{ad?.adTitle}</h2>
+          {ad?.adContent && <p className="muted clamp-two wrap-anywhere">{ad.adContent}</p>}
         </article>
       );
     }
     return null;
   };
+
+  function canTranslatePost(post) {
+    return canWrite && !post?.locked && post?.id != null && !!post?.postContent;
+  }
 
   return (
     <>
@@ -98,28 +276,53 @@ export default function FeedPage() {
         )}
       />
       <EngagementNotice gate={engagement.gate} notice={engagement.notice} />
-      <div className="card signin-prompt">
-        <span>{user ? t('ux.composer') : t('ux.signInToPost')}</span>
-        {user
-          ? <Link className="btn" to="/posts">{t('posts.create')}</Link>
-          : <Link className="btn" to="/login">{t('nav.login')}</Link>}
+      {canWrite ? (
+        <PostComposer compact onCreated={refresh} />
+      ) : (
+        <div className="card signin-prompt">
+          <span>{t('ux.signInToPost')}</span>
+          <Link className="btn" to="/login">{t('nav.login')}</Link>
+        </div>
+      )}
+      <div className="feed-layout">
+        <div className="feed-main">
+          <PageState
+            loading={section.loading && items.length === 0}
+            skeleton
+            error={section.error}
+            empty={!section.loading && items.length === 0}
+            emptyText={t('feed.empty')}
+            onRetry={() => retry('items')}
+          >
+            {() => (
+              <InfiniteList
+                items={items}
+                renderItem={renderItem}
+                ariaLabel={t('feed.title')}
+                hasMore={!!section.meta?.hasMore}
+                loadingMore={loadingMore}
+                onLoadMore={loadMore}
+                loadMoreLabel={loadingMore ? t('common.loadingMore') : t('common.showMore')}
+              />
+            )}
+          </PageState>
+        </div>
+        <aside className="feed-rail" aria-label={t('posts.hashtags')}>
+          <div className="card">
+            <p className="eyebrow">{t('ux.discover')}</p>
+            <h2>{t('posts.trendingHashtags')}</h2>
+            {trendingTags.length ? (
+              <div className="chip-row">
+                {trendingTags.map((tag) => (
+                  <Link className="chip" key={tag} to={`/posts?q=${encodeURIComponent(tag)}`}>{tag}</Link>
+                ))}
+              </div>
+            ) : (
+              <p className="muted">{t('posts.noHashtags')}</p>
+            )}
+          </div>
+        </aside>
       </div>
-      <PageState
-        loading={section.loading}
-        error={section.error}
-        empty={!items.length}
-        emptyText={t('feed.empty')}
-        onRetry={() => retry('items')}
-      >
-        {() => (
-          <>
-            <div className="feed-list feed-card">
-              {items.map(renderItem)}
-            </div>
-            <Pagination meta={section.meta} onChange={(next) => setPage(next.page)} />
-          </>
-        )}
-      </PageState>
       <CommentModal
         open={!!engagement.commentPost}
         post={engagement.commentPost}

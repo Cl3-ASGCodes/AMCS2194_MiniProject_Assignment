@@ -8,6 +8,15 @@ const roles = require('../roles/roles.service');
 const serializer = require('./post.serializer');
 const { assertOwnerOrRole } = require('../../utils/ownership');
 const access = require('../access/access.service');
+const uploads = require('../uploads/uploads.service');
+const translation = require('../../services/translate');
+
+const escapeLike = (value) => String(value).replace(/[\\%_]/g, '\\$&');
+
+const resolveMediaUrl = async (input, user) => {
+  if (input.mediaKey != null) return uploads.assertOwnedKey(user, input.mediaKey, 'post');
+  return input.mediaUrl;
+};
 
 const exists = async (table, column, id) => {
   if (!id) return;
@@ -33,8 +42,9 @@ const create = async (authorId, input, actor = null) => {
   await assertTierOwner(requiredTierId, authorId, actor);
   const text = sanitize.plain(input.postContent, 500);
   await moderation.assertCleanText(text);
+  const mediaUrl = (await resolveMediaUrl(input, { id: authorId })) || null;
   const post = await FeedPost.create({
-    authorId, postContent: text, mediaUrl: input.mediaUrl || null,
+    authorId, postContent: text, mediaUrl,
     contentId: contentId || null, artworkId: artworkId || null, requiredTierId,
   });
   await cache.invalidateContentCache();
@@ -79,6 +89,7 @@ const list = async (query, page, actor = null, userId = null) => {
   const { rows, count } = await FeedPost.findAndCountAll({
     where: {
       ...(query.authorId && { authorId: query.authorId }),
+      ...(query.q && { postContent: { [Op.like]: `%${escapeLike(query.q)}%` } }),
       ...visiblePostWhere(actor),
     },
     attributes: serializer.LIST_ATTRIBUTES,
@@ -101,7 +112,7 @@ const update = async (id, user, input, actor = null) => {
     patch.postContent = sanitize.plain(input.postContent, 500);
     await moderation.assertCleanText(patch.postContent);
   }
-  if ('mediaUrl' in input) patch.mediaUrl = input.mediaUrl;
+  if ('mediaUrl' in input || 'mediaKey' in input) patch.mediaUrl = await resolveMediaUrl(input, user);
   if ('requiredTierId' in input) {
     await assertTierOwner(input.requiredTierId, post.authorId, actor);
     patch.requiredTierId = input.requiredTierId || null;
@@ -119,4 +130,16 @@ const remove = async (id, user) => {
   return { deleted: true };
 };
 
-module.exports = { create, find, findVisible, list, update, remove, visiblePostWhere };
+const translatePost = async (id, target, actor = null, userId = null) => {
+  const post = await findVisible(id, actor, userId);
+  const result = await translation.translate(post.postContent, target);
+  return {
+    text: sanitize.plain(result.text, 5000),
+    target: result.target || target,
+    detectedSource: result.detectedSource,
+    provider: result.provider,
+    cached: result.cached,
+  };
+};
+
+module.exports = { create, find, findVisible, list, update, remove, translatePost, resolveMediaUrl, visiblePostWhere };

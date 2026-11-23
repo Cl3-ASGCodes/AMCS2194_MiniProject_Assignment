@@ -3,6 +3,7 @@ const { FeedPost, SubscriptionTier } = require('../../db/models');
 const access = require('../access/access.service');
 const engagement = require('../engagement/engagement.service');
 const users = require('../users/users.serializer');
+const storage = require('../../services/storage');
 const sanitize = require('../../utils/sanitize');
 
 const LIST_ATTRIBUTES = [
@@ -54,6 +55,9 @@ const serializePosts = async (rows, { userId = null, actor = null } = {}) => {
   const unlockedSet = new Set(unlockedIds.map(String));
   const fullRows = unlockedIds.length ? await FeedPost.findAll({ where: { id: unlockedIds } }) : [];
   const fullById = new Map(fullRows.map((row) => [String(row.id), row]));
+  const mediaUrls = new Map(await Promise.all(fullRows.map(async (row) => [
+    String(row.id), await storage.urlFor(row.get('mediaUrl')),
+  ])));
   const counts = await engagement.countsFor('feed_post', unlockedIds, userId);
   const liked = await engagement.likedByMe('feed_post', unlockedIds, userId);
   const following = await engagement.followingAuthors(rows.map((row) => row.authorId), userId);
@@ -66,6 +70,7 @@ const serializePosts = async (rows, { userId = null, actor = null } = {}) => {
     const entryCounts = counts.get(String(row.id)) || { likeCount: 0, commentCount: 0, shareCount: 0 };
     return {
       ...full.toJSON(),
+      mediaUrl: mediaUrls.get(String(row.id)) ?? null,
       author,
       locked: false,
       ...entryCounts,

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { errorMessage, fieldErrors } from '../../api/client';
+import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { items, purchases } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
-import { InlineAlert, LimitedText, Money, PageHeader, ReceiptCard, StatusBadge, itemTypeLabel } from '../../components/ui';
+import { useToast } from '../../components/Toast';
+import { ConfirmDialog, InlineAlert, LimitedText, Money, PageHeader, ReceiptCard, StatusBadge, itemTypeLabel } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
 
@@ -15,6 +16,7 @@ const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 export default function CheckoutPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { notify } = useToast();
   const { id } = useParams();
   const [params] = useSearchParams();
   const canAct = user?.accountStatus === 'active';
@@ -34,15 +36,20 @@ export default function CheckoutPage() {
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const debouncedCurrency = useDebouncedValue(form.currency, 200);
   const debouncedCountry = useDebouncedValue(form.country, 200);
 
   const loaders = useMemo(() => ({
     item: async (p, { signal }) => {
-      const data = await items.list({ limit: 100 }, { signal });
-      const rows = Array.isArray(data?.data) ? data.data : (data?.data?.data || []);
-      const found = rows.find((row) => String(row.id) === String(p.id)) || p.snapshotItem || null;
-      return { data: found };
+      try {
+        const payload = await items.get(p.id, { signal });
+        return { data: payload?.data !== undefined ? payload.data : payload };
+      } catch (err) {
+        const missing = errorCode(err) === 'NOT_FOUND' || err?.response?.status === 404;
+        if (missing && p.snapshotItem) return { data: p.snapshotItem };
+        throw err;
+      }
     },
     quote: async (p, { signal }) => {
       const amount = Number(p?.amount);
@@ -69,11 +76,17 @@ export default function CheckoutPage() {
   const preview = quoteSections.quote.data?.data !== undefined ? quoteSections.quote.data.data : quoteSections.quote.data;
 
   useEffect(() => {
-    setMsg(''); setError(''); setErrors({}); setResult(null);
+    setMsg(''); setError(''); setErrors({}); setResult(null); setConfirmOpen(false);
   }, [id]);
 
-  const pay = async (e) => {
+  const openConfirm = (e) => {
     e.preventDefault();
+    setMsg(''); setError(''); setErrors({}); setResult(null);
+    if (canAct) setConfirmOpen(true);
+  };
+
+  const pay = async () => {
+    setConfirmOpen(false);
     setMsg(''); setError(''); setErrors({}); setResult(null);
     if (!canAct) return;
     setBusy(true);
@@ -96,11 +109,20 @@ export default function CheckoutPage() {
         charge,
         currency: form.currency,
       });
-      if (status === 'paid') setMsg(t('checkout.success'));
-      else setError(`${t('checkout.failed')} ${t('checkout.failedText')}`);
+      if (status === 'paid') {
+        const successMessage = t('checkout.success');
+        setMsg(successMessage);
+        notify(successMessage, 'success');
+      } else {
+        const failedMessage = `${t('checkout.failed')} ${t('checkout.failedText')}`;
+        setError(failedMessage);
+        notify(failedMessage, 'error');
+      }
     } catch (err) {
+      const message = errorMessage(err);
       setErrors(fieldErrors(err));
-      setError(errorMessage(err));
+      setError(message);
+      notify(message, 'error');
     } finally {
       setBusy(false);
     }
@@ -145,7 +167,7 @@ export default function CheckoutPage() {
                 <div className="stat-row">
                   <span><strong>{t('items.itemType')}</strong> <span className="wrap-anywhere">{itemTypeLabel(t, item?.itemType)}</span></span>
                   <span><strong>{t('common.amount')}</strong> <Money value={item?.price} currency="MYR" /></span>
-                  <span><strong>{t('ux.fromCreator')}</strong> <span className="wrap-anywhere">{item?.creatorId}</span></span>
+                  <span><strong>{t('ux.fromCreator')}</strong> <span className="wrap-anywhere">{item?.creator?.displayName || item?.creator?.username || item?.creatorId}</span></span>
                 </div>
                 {quoteSections.quote.loading && <p className="muted">{t('checkout.previewLoading')}</p>}
                 {!quoteSections.quote.loading && quoteSections.quote.error && (
@@ -155,16 +177,21 @@ export default function CheckoutPage() {
                   </InlineAlert>
                 )}
                 {preview && !quoteSections.quote.loading && !quoteSections.quote.error && (
-                  <p className="fee-note">
-                    <strong>{t('checkout.previewLabel')}</strong> <Money value={preview.amountCharged} currency={preview.currency} />
-                    {' · '}{t('checkout.previewFee')} <Money value={preview.platformFeeMYR} currency="MYR" />
-                  </p>
+                  <>
+                    <p className="fee-note">
+                      <strong>{t('checkout.previewLabel')}</strong> <Money value={preview.amountCharged} currency={preview.currency} />
+                      {' · '}{t('checkout.previewFee')} <Money value={preview.platformFeeMYR} currency="MYR" />
+                    </p>
+                    {preview.route && (
+                      <div className="route-row"><span>{t('ux.paymentRoute')}</span> <strong className="route-pill">{preview.route}</strong></div>
+                    )}
+                  </>
                 )}
                 <p className="fee-note"><strong>{t('ux.creatorFeeTitle')}</strong> {t('ux.creatorFeeText')}</p>
                 <p className="muted">{t('checkout.ownershipNote')}</p>
                 <StatusBadge tone="info">{itemTypeLabel(t, item?.itemType)}</StatusBadge>
               </section>
-              <form className="card" onSubmit={pay}>
+              <form className="card" onSubmit={openConfirm}>
                 <p className="eyebrow">{t('ux.paymentDetails')}</p>
                 <h2>{t('checkout.pay')}</h2>
                 <Field as="select" label={t('checkout.currency')} value={form.currency} required onChange={(e) => setForm({ ...form, currency: e.target.value })} error={errors.currency}>
@@ -202,6 +229,15 @@ export default function CheckoutPage() {
           </>
         ) : null}
       </PageState>
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={pay}
+        title={t('checkout.confirmTitle')}
+        message={t('checkout.confirmMessage')}
+        confirmLabel={t('checkout.confirmPay')}
+        busy={busy}
+      />
     </>
   );
 }

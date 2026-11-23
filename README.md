@@ -427,6 +427,8 @@ Full library list, API list and difficulty ratings: **[Documentation/STACK.md](D
 
 As-built product/agent handoff: **[Documentation/PRODUCT_AGENT_HANDOFF.md](Documentation/PRODUCT_AGENT_HANDOFF.md)** — current endpoints, conventions, drift/gaps and verification state.
 
+External API account/free-tier research: **[Documentation/EXTERNAL_API_RESEARCH.md](Documentation/EXTERNAL_API_RESEARCH.md)** — pending integrations, required credentials, free tiers and current repo gaps.
+
 ## Conventions the compose files assume
 - Routes live under `/api/v1/...` (nginx keeps the prefix). Stripe webhook: `POST /api/v1/payments/webhook` (needs the raw body).
 - `app.set('trust proxy', 2)` (Caddy + nginx), plus `helmet()` and `express-rate-limit` with `rate-limit-redis`.

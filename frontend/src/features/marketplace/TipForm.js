@@ -4,15 +4,17 @@ import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { tips } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
+import { useToast } from '../../components/Toast';
 import { Avatar, InlineAlert, Money, ReceiptCard } from '../../components/ui';
 
 const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 const PRESETS = [5, 10, 25, 50];
 const emptyForm = { creatorId: '', amount: '', currency: 'MYR', country: '', message: '', failPayment: false };
 
-export default function TipForm({ creatorId = '', compact = false, onSuccess }) {
+export default function TipForm({ creatorId = '', creatorName = '', compact = false, onSuccess }) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { notify } = useToast();
   const canAct = user?.accountStatus === 'active';
   const [form, setForm] = useState(() => ({ ...emptyForm, creatorId: String(creatorId || '') }));
   const [busy, setBusy] = useState(false);
@@ -53,16 +55,22 @@ export default function TipForm({ creatorId = '', compact = false, onSuccess }) 
       };
       setResult(next);
       if (status === 'paid') {
-        setMsg(t('tips.success'));
+        const successMessage = t('tips.success');
+        setMsg(successMessage);
+        notify(successMessage, 'success');
         onSuccess?.(next);
       } else {
-        setError(`${t('tips.failed')} ${t('tips.failedText')}`);
+        const failedMessage = `${t('tips.failed')} ${t('tips.failedText')}`;
+        setError(failedMessage);
+        notify(failedMessage, 'error');
       }
     } catch (err) {
       const code = errorCode(err);
-      if (code === 'SELF_TIP') setError(t('tips.self'));
-      else if (code === 'PAYMENT_FAILED') setError(t('tips.failed'));
-      else setError(errorMessage(err));
+      const message = code === 'SELF_TIP' ? t('tips.self')
+        : code === 'PAYMENT_FAILED' ? t('tips.failed')
+          : errorMessage(err);
+      setError(message);
+      notify(message, 'error');
       setErrors(fieldErrors(err));
     } finally {
       setBusy(false);
@@ -79,7 +87,7 @@ export default function TipForm({ creatorId = '', compact = false, onSuccess }) 
     <>
       {!compact && (
         <section className="card support-card">
-          <Avatar name={form.creatorId || '?'} size="large" />
+          <Avatar name={creatorName || form.creatorId || '?'} size="large" />
           <h2>{t('ux.supportTitle')}</h2>
           <p className="muted">{t('ux.supportNote')}</p>
           <p className="fee-note"><strong>{t('ux.creatorFeeTitle')}</strong> {t('ux.creatorFeeText')}</p>
@@ -95,11 +103,11 @@ export default function TipForm({ creatorId = '', compact = false, onSuccess }) 
               className={String(form.amount) === String(amount) ? '' : 'ghost'}
               onClick={() => setForm((prev) => ({ ...prev, amount: String(amount) }))}
             >
-              {amount}
+              {amount} {form.currency}
             </button>
           ))}
         </div>
-        <Field label={t('tips.creatorId')} type="number" min="1" value={form.creatorId} required onChange={(e) => setForm({ ...form, creatorId: e.target.value })} error={errors.creatorId} />
+        {!creatorId && <Field label={t('tips.creatorId')} type="number" min="1" value={form.creatorId} required onChange={(e) => setForm({ ...form, creatorId: e.target.value })} error={errors.creatorId} />}
         <Field label={t('tips.amount')} type="number" min="0.01" step="0.01" value={form.amount} required onChange={(e) => setForm({ ...form, amount: e.target.value })} error={errors.amount} />
         <Field as="select" label={t('tips.currency')} value={form.currency} required onChange={(e) => setForm({ ...form, currency: e.target.value })} error={errors.currency}>
           {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}

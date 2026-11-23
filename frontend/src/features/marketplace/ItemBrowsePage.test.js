@@ -16,7 +16,7 @@ describe('ItemBrowsePage', () => {
     jest.clearAllMocks();
     clearAsyncSectionCache();
     useAuth.mockReturnValue({ user: { id: 1, roles: ['user'], accountStatus: 'active' } });
-    items.list.mockResolvedValue({ data: [{ id: 5, itemName: 'Skin', itemType: 'skin', price: 10, creatorId: 2, description: 'desc' }], meta: { page: 1, limit: 20, total: 1, hasMore: false } });
+    items.list.mockResolvedValue({ data: [{ id: 5, itemName: 'Skin', itemType: 'skin', price: 10, creatorId: 2, description: 'desc', creator: { id: 2, displayName: 'Creator Two' } }], meta: { page: 1, limit: 20, total: 1, hasMore: false } });
   });
 
   it('loads items and retries on error', async () => {
@@ -25,6 +25,11 @@ describe('ItemBrowsePage', () => {
     expect(await screen.findByText('load failed')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
     expect(await screen.findByText('Skin')).toBeTruthy();
+  });
+
+  it('shows creator summaries returned with marketplace items', async () => {
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ItemBrowsePage /></MemoryRouter>);
+    expect(await screen.findByText('Creator Two')).toBeTruthy();
   });
 
   it.each([

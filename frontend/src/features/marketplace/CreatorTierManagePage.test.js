@@ -31,4 +31,23 @@ describe('CreatorTierManagePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'tiers.create' }));
     await waitFor(() => expect(tiers.create).toHaveBeenCalled());
   });
+
+  it('updates the live tier preview from the form', async () => {
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><CreatorTierManagePage /></MemoryRouter>);
+    await screen.findByText('Basic');
+    fireEvent.change(screen.getByLabelText('tiers.tierName'), { target: { value: 'Draft' } });
+    fireEvent.change(screen.getByLabelText('tiers.price'), { target: { value: '12.5' } });
+    expect(screen.getByText('Draft')).toBeTruthy();
+    expect(screen.getByText(/12\.50/)).toBeTruthy();
+  });
+
+  it('requires confirmation before deleting a tier', async () => {
+    tiers.remove.mockResolvedValue({ data: { deleted: true } });
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><CreatorTierManagePage /></MemoryRouter>);
+    await screen.findByText('Basic');
+    fireEvent.click(screen.getAllByRole('button', { name: 'tiers.delete' })[0]);
+    expect(tiers.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button', { name: 'tiers.delete' })[1]);
+    await waitFor(() => expect(tiers.remove).toHaveBeenCalledWith(1));
+  });
 });

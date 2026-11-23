@@ -13,7 +13,7 @@ export default function TipModal({ open, onClose, creatorId, creatorName }) {
       size="narrow"
     >
       {creatorName && <p className="muted wrap-anywhere">{creatorName}</p>}
-      <TipForm compact creatorId={creatorId} />
+      <TipForm compact creatorId={creatorId} creatorName={creatorName} />
     </Modal>
   );
 }

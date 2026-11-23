@@ -14,6 +14,10 @@ router.get('/', validate(schema.list), pagination({ sortable: ['createdAt', 'ite
   res.json({ data: rows, meta });
 }));
 
+router.get('/:id', validate(schema.idParam), asyncHandler(async (req, res) => {
+  res.json({ data: await service.get(req.params.id) });
+}));
+
 router.post('/', requireAuth, requireVerifiedEmail, rate.strict, validate(schema.create), asyncHandler(async (req, res) => {
   const roles = req.actor?.roles || [];
   if (req.body.itemType === 'skin' && !['admin', 'creator'].some((r) => roles.includes(r))) {
@@ -36,6 +40,7 @@ router.delete('/:id', requireAuth, requireVerifiedEmail, validate(schema.idParam
 const reg = (method, path, summary, request, auth = false) =>
   openapi.register({ method, path, tag: 'items', summary, auth, request });
 reg('get', '/items', 'List marketplace items', schema.list);
+reg('get', '/items/:id', 'Get a marketplace item', schema.idParam);
 reg('post', '/items', 'Create a marketplace item (creator/admin)', schema.create, true);
 reg('put', '/items/:id', 'Update an item (owner/admin)', schema.update, true);
 reg('delete', '/items/:id', 'Delete an item (owner/admin)', schema.idParam, true);

@@ -53,7 +53,12 @@ describe('PublicProfilePage', () => {
     creators.posts.mockResolvedValue({ data: [post, lockedPost], meta: { total: 2 } });
     tiers.list.mockResolvedValue({ data: [tier], meta: { total: 1 } });
     items.list.mockResolvedValue({ data: [item], meta: { total: 1 } });
-    subscriptions.create.mockResolvedValue({ data: { id: 1 } });
+    subscriptions.create.mockResolvedValue({
+      data: {
+        subscription: { id: 1, status: 'active' },
+        charge: { ref: 'mock_sub_1', amountBaseMYR: 10, platformFeeMYR: 0.6, amountCharged: 10.6, currency: 'MYR', route: 'local-my', status: 'paid' },
+      },
+    });
     engagement.follow.mockResolvedValue({ data: { ok: true } });
     engagement.unfollow.mockResolvedValue({ data: { ok: true } });
   });
@@ -98,7 +103,13 @@ describe('PublicProfilePage', () => {
     expect(await screen.findByText('tiers.hasAccess')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'tiers.subscribe' }));
+    expect(screen.getByText('subscriptions.confirmTitle')).toBeTruthy();
+    expect(subscriptions.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'subscriptions.confirmSubscribe' }));
     await waitFor(() => expect(subscriptions.create).toHaveBeenCalledWith({ tierId: 4, currency: 'MYR' }));
+    expect((await screen.findAllByText('subscriptions.subscribed')).length).toBeGreaterThan(0);
+    expect(screen.getByText('mock_sub_1')).toBeTruthy();
+    expect(screen.getByText('local-my')).toBeTruthy();
   });
 
   it('renders the not-found page for a missing user', async () => {

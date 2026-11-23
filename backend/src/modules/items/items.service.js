@@ -2,6 +2,7 @@ const { MarketplaceItem, Purchase } = require('../../db/models');
 const { paginate } = require('../../db/helpers');
 const AppError = require('../../utils/AppError');
 const sanitize = require('../../utils/sanitize');
+const users = require('../users/users.serializer');
 const { assertOwnerOrRole } = require('../../utils/ownership');
 
 const create = (creatorId, input) => MarketplaceItem.create({
@@ -13,16 +14,24 @@ const create = (creatorId, input) => MarketplaceItem.create({
   mediaUrl: input.mediaUrl || null,
 });
 
-const list = (query, page) => paginate(MarketplaceItem, {
-  where: {
-    ...(query.creator_id && { creatorId: query.creator_id }),
-    ...(query.item_type && { itemType: query.item_type }),
-  },
-}, page);
+const list = async (query, page) => {
+  const result = await paginate(MarketplaceItem, {
+    where: {
+      ...(query.creator_id && { creatorId: query.creator_id }),
+      ...(query.item_type && { itemType: query.item_type }),
+    },
+  }, page);
+  return { rows: await users.attachCreators(result.rows), meta: result.meta };
+};
 
 const find = async (id) => {
   const item = await MarketplaceItem.findByPk(id);
   if (!item) throw AppError.notFound('Item not found');
+  return item;
+};
+
+const get = async (id) => {
+  const [item] = await users.attachCreators([await find(id)]);
   return item;
 };
 
@@ -46,4 +55,4 @@ const remove = async (id, user) => {
   return { deleted: true };
 };
 
-module.exports = { create, list, find, update, remove };
+module.exports = { create, list, find, get, update, remove };

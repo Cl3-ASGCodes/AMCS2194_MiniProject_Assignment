@@ -7,8 +7,10 @@ import { useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
+import { useToast } from '../../components/Toast';
 import { InlineAlert, PageHeader, ReceiptCard, TierCard } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import SubscribeDialog from './SubscribeDialog';
 import TipModal from './TipModal';
 
 const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
@@ -16,6 +18,7 @@ const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 export default function TierBrowsePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { notify } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [creatorId, setCreatorId] = useState(searchParams.get('creatorId') || '');
   const [page, setPage] = useState(1);
@@ -27,6 +30,7 @@ export default function TierBrowsePage() {
   const [errors, setErrors] = useState({});
   const [receipt, setReceipt] = useState(null);
   const [tipTarget, setTipTarget] = useState(null);
+  const [pendingTier, setPendingTier] = useState(null);
 
   const userId = user?.id;
   const isAuthed = Boolean(user);
@@ -76,22 +80,36 @@ export default function TierBrowsePage() {
     setSearchParams(next, { replace: true });
   };
 
-  const subscribe = async (tier) => {
+  const requestSubscribe = (tier) => {
+    if (!canSubscribe(tier)) return;
+    setMsg(''); setError(''); setErrors({});
+    setPendingTier(tier);
+  };
+
+  const confirmSubscribe = async () => {
+    const tier = pendingTier;
+    if (!tier) return;
     setMsg(''); setError(''); setErrors({}); setReceipt(null);
     setBusyId(tier.id);
     try {
       const data = await subscriptions.create({ tierId: tier.id, currency }, { failPayment });
       const charge = data.data?.charge || null;
       setReceipt({ tierName: tier.tierName, charge, ref: charge?.ref || '', currency });
-      setMsg(t('subscriptions.subscribed'));
+      const successMessage = t('subscriptions.subscribed');
+      setMsg(successMessage);
+      notify(successMessage, 'success');
+      setPendingTier(null);
       loadListAll(true);
       retryAccess('access');
     } catch (err) {
       const code = errorCode(err);
-      if (code === 'PAYMENT_FAILED') setError(t('subscriptions.paymentFailed'));
-      else if (code === 'SELF_SUBSCRIPTION') setError(t('subscriptions.self'));
-      else setError(errorMessage(err));
+      const message = code === 'PAYMENT_FAILED' ? t('subscriptions.paymentFailed')
+        : code === 'SELF_SUBSCRIPTION' ? t('subscriptions.self')
+          : errorMessage(err);
+      setError(message);
       setErrors(fieldErrors(err));
+      notify(message, 'error');
+      setPendingTier(null);
     } finally {
       setBusyId(null);
     }
@@ -157,7 +175,7 @@ export default function TierBrowsePage() {
                   currency={currency}
                   onCurrencyChange={setCurrency}
                   subscribeLabel={busyId === tier.id ? t('common.saving') : t('tiers.subscribe')}
-                  onSubscribe={() => subscribe(tier)}
+                  onSubscribe={() => requestSubscribe(tier)}
                   busy={busyId === tier.id}
                   canSubscribe={canSubscribe(tier)}
                   baseLabel={t('ux.baseMYR')}
@@ -185,6 +203,16 @@ export default function TierBrowsePage() {
           ]}
         />
       )}
+      <SubscribeDialog
+        open={Boolean(pendingTier)}
+        tier={pendingTier}
+        currency={currency}
+        onCurrencyChange={setCurrency}
+        busy={Boolean(pendingTier && busyId === pendingTier.id)}
+        failPayment={failPayment}
+        onClose={() => setPendingTier(null)}
+        onConfirm={confirmSubscribe}
+      />
       <TipModal
         open={Boolean(tipTarget)}
         onClose={() => setTipTarget(null)}

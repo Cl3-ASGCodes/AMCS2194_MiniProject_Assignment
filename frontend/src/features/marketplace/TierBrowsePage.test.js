@@ -47,8 +47,20 @@ describe('TierBrowsePage', () => {
     render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><TierBrowsePage /></MemoryRouter>);
     await screen.findByText('Gold');
     fireEvent.click(screen.getByRole('button', { name: 'tiers.subscribe' }));
+    expect(screen.getByText('subscriptions.confirmTitle')).toBeTruthy();
+    expect(subscriptions.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'subscriptions.confirmSubscribe' }));
     await waitFor(() => expect(subscriptions.create).toHaveBeenCalled());
     expect((await screen.findAllByText('subscriptions.subscribed')).length).toBeGreaterThan(0);
+  });
+
+  it('cancels subscribe confirmation without creating a subscription', async () => {
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><TierBrowsePage /></MemoryRouter>);
+    await screen.findByText('Gold');
+    fireEvent.click(screen.getByRole('button', { name: 'tiers.subscribe' }));
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
+    expect(subscriptions.create).not.toHaveBeenCalled();
+    expect(screen.queryByText('subscriptions.confirmTitle')).toBeNull();
   });
 
   it('opens tip modal from tier card', async () => {

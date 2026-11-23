@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
-  ChipFilter, DataTable, KpiCard, MiniBar, SectionPanel, formatDate, formatMoney, formatNumber,
+  ChipFilter, DataTable, EmptyState, KpiCard, LockedContent, MiniBar, SectionPanel, Skeleton, TierCard, formatDate, formatMoney, formatNumber,
   formatPercent, ItemCard, LimitedText, PostCard, ReceiptCard, StatusBadge, itemTypeLabel, translatedLabel,
 } from './ui';
 
@@ -103,8 +103,8 @@ describe('shared UX primitives', () => {
     expect(detail.getAttribute('title')).toBe(description);
   });
 
-  it('uses the media URL as the title for shortened post link text', () => {
-    const url = 'https://example.com/a/very/long/media/path/file.png';
+  it('uses the media URL as the title for shortened non-image link text', () => {
+    const url = 'https://example.com/a/very/long/media/path/file.pdf';
     render(
       <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <PostCard
@@ -115,6 +115,97 @@ describe('shared UX primitives', () => {
     );
     const link = screen.getByRole('link', { name: 'Open media' });
     expect(link.querySelector('.truncate').getAttribute('title')).toBe(url);
+  });
+
+  it('renders image media inline with lazy loading and alt text', () => {
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <PostCard
+          post={{ displayName: 'Creator', mediaUrl: 'https://example.com/art.jpeg?size=large', mediaType: 'image/jpeg' }}
+          mediaAlt="Cover art"
+        />
+      </MemoryRouter>,
+    );
+    const image = screen.getByRole('img', { name: 'Cover art' });
+    expect(image.className).toContain('post-media-image');
+    expect(image.getAttribute('loading')).toBe('lazy');
+    expect(image.getAttribute('src')).toBe('https://example.com/art.jpeg?size=large');
+    expect(screen.queryByRole('link', { name: 'Open media' })).toBeNull();
+  });
+
+  it('supports rich content with hashtags and a translation slot', () => {
+    const { container } = render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <PostCard
+          post={{ displayName: 'Creator' }}
+          content={<span className="hashtag">#art</span>}
+          translation={<span>Translated body</span>}
+        />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector('.post-content .hashtag').textContent).toBe('#art');
+    expect(container.querySelector('.post-translation').textContent).toBe('Translated body');
+    expect(screen.queryByText('#art')).toBeTruthy();
+  });
+
+  it('renders a locked teaser with unlock action and detail link', () => {
+    const onAction = jest.fn();
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <LockedContent
+          eyebrow="Members"
+          title="Secret art"
+          excerpt="Teaser"
+          actionLabel="Unlock"
+          onAction={onAction}
+          viewLabel="View post"
+          detailTo="/posts/9"
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByLabelText('social.lockedTeaser')).toBeTruthy();
+    expect(screen.getByText('Secret art')).toBeTruthy();
+    expect(screen.getByText('Teaser')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock' }));
+    expect(onAction).toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'View post' }).getAttribute('href')).toBe('/posts/9');
+  });
+
+  it('uses locked teaser link and fallback labels when no action handler is supplied', () => {
+    const { unmount } = render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <LockedContent actionLabel="See tiers" actionTo="/tiers" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'See tiers' }).getAttribute('href')).toBe('/tiers');
+    unmount();
+    render(<LockedContent fallbackLabel="Subscription required" />);
+    expect(screen.getByText('Subscription required')).toBeTruthy();
+  });
+
+  it('renders tier previews with tier currency and no actions', () => {
+    render(
+      <TierCard
+        tier={{ tierName: 'Gold', price: 5, currency: 'USD', benefits: 'Perks' }}
+        cycleLabel="Monthly"
+        benefitsLabel="Benefits"
+        preview
+        previewLabel="Draft"
+      />,
+    );
+    const card = screen.getByText('Gold').closest('article');
+    expect(card.className).toContain('tier-preview');
+    expect(screen.getByText('Draft')).toBeTruthy();
+    expect(screen.getByText(formatMoney(5, 'USD', 'en'))).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('re-exports shared skeleton and empty-state primitives', () => {
+    const skeleton = render(<Skeleton count={2} />);
+    expect(skeleton.container.querySelectorAll('.skeleton').length).toBe(2);
+    const empty = render(<EmptyState text="nothing" />);
+    expect(empty.getByText('nothing')).toBeTruthy();
+    expect(empty.container.querySelector('.empty-art')).toBeTruthy();
   });
 
   it('formats numbers, percentages and translated fallbacks', () => {

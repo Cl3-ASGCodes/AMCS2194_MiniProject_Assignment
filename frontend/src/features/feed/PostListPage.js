@@ -1,42 +1,62 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { posts } from '../../api/modules';
 import { hasRole, useAuth } from '../../auth/AuthContext';
-import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
+import InfiniteList from '../../components/InfiniteList';
 import PageState from '../../components/PageState';
-import Pagination from '../../components/Pagination';
-import { InlineAlert, PageHeader, PostCard, Shelf, translatedLabel } from '../../components/ui';
+import { useToast } from '../../components/Toast';
+import { InlineAlert, PageHeader, PostCard, Shelf } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
-import ReportForm from '../moderation/ReportForm';
 import CommentModal from './CommentModal';
+import PostComposer from './PostComposer';
+import PostMenu from './PostMenu';
+import TranslateButton from './TranslateButton';
 import useEngagementControls, { EngagementNotice } from './engagement';
+import { renderPostContent } from './hashtags';
 
 const LIMIT = 20;
-const EMPTY_FORM = { postContent: '', mediaUrl: '', contentId: '', artworkId: '', requiredTierId: '' };
+const TRANSLATION_TARGETS = new Set(['en', 'zh', 'ja', 'id']);
 const EMPTY_EDIT = { postContent: '', mediaUrl: '' };
 const EMPTY_ROWS = [];
 
+const unwrapData = (result) => (result?.data !== undefined ? result.data : result);
+
+const roleOf = (value, role, contextRole) => {
+  if (typeof contextRole === 'function') {
+    const result = contextRole(role);
+    if (typeof result === 'boolean') return result;
+  }
+  return typeof hasRole === 'function' ? hasRole(value, role) : false;
+};
+
+const dedupeRows = (rows) => {
+  const seen = new Set();
+  return rows.filter((row) => {
+    if (!row || row.id == null || seen.has(String(row.id))) return false;
+    seen.add(String(row.id));
+    return true;
+  });
+};
+
 export default function PostListPage() {
-  const { t } = useTranslation();
-  const { user } = useAuth();
+  const { t, i18n } = useTranslation();
+  const { user, hasRole: canRole } = useAuth();
+  const { notify } = useToast();
   const [searchParams] = useSearchParams();
   const authorId = searchParams.get('authorId') || '';
+  const q = searchParams.get('q') || '';
   const sort = searchParams.get('sort') || '';
   const [page, setPage] = useState(1);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [msg, setMsg] = useState('');
-  const [busyKey, setBusyKey] = useState('');
-  const [editedRows, setEditedRows] = useState({});
+  const [rows, setRows] = useState(EMPTY_ROWS);
   const [editing, setEditing] = useState(null);
   const [edit, setEdit] = useState(EMPTY_EDIT);
   const [editErrors, setEditErrors] = useState({});
   const [editError, setEditError] = useState('');
-  const [rowError, setRowError] = useState('');
+  const [busyKey, setBusyKey] = useState('');
+  const engagement = useEngagementControls();
 
   const loaders = useMemo(() => ({
     posts: (params, { signal }) => posts.list(params, { signal }),
@@ -44,48 +64,45 @@ export default function PostListPage() {
   const params = useMemo(() => ({
     posts: {
       ...(authorId ? { authorId } : {}),
+      ...(q ? { q } : {}),
       ...(sort === 'relevance' ? { sort } : {}),
       page,
       limit: LIMIT,
     },
-  }), [authorId, sort, page]);
+  }), [authorId, q, sort, page]);
   const { sections, retry } = useAsyncSections(loaders, params);
   const section = sections.posts;
-  const rows = (section.data || EMPTY_ROWS).map((row) => (editedRows[row.id] ? { ...row, ...editedRows[row.id] } : row));
-  const engagement = useEngagementControls();
 
+  useEffect(() => {
+    if (!section.data) return;
+    setRows((current) => dedupeRows(page === 1 ? section.data : [...current, ...section.data]));
+  }, [section.data, page]);
+
+  const language = String(i18n.language || 'en').split('-')[0];
+  const translateTarget = TRANSLATION_TARGETS.has(language) ? language : 'en';
+  const translateNotice = TRANSLATION_TARGETS.has(language)
+    ? null
+    : `${t('posts.translationUnsupported')} ${t('posts.translateToEnglish')}`;
   const canWrite = !!user && user.accountStatus === 'active';
-  const canManage = (row) => canWrite && (String(row.authorId) === String(user.id) || hasRole(user, 'moderator') || hasRole(user, 'admin'));
+  const loadingMore = !!section.loading && page > 1 && rows.length > 0;
+  const canManage = (row) => canWrite && (
+    String(row?.authorId) === String(user?.id)
+    || roleOf(user, 'moderator', canRole)
+    || roleOf(user, 'admin', canRole)
+  );
+  const canReport = (row) => canWrite && row?.id != null && String(user?.id) !== String(row?.authorId);
+  const canTranslate = (row) => canWrite && !row?.locked && row?.id != null && !!row?.postContent;
 
   const refresh = () => {
-    setEditedRows({});
+    setRows(EMPTY_ROWS);
+    setEditing(null);
     setPage(1);
     if (page === 1) retry('posts');
   };
 
-  const create = async (e) => {
-    e.preventDefault();
-    setBusyKey('create');
-    setMsg('');
-    setFormError('');
-    setErrors({});
-    try {
-      await posts.create({
-        postContent: form.postContent,
-        mediaUrl: form.mediaUrl || undefined,
-        ...(form.contentId ? { contentId: Number(form.contentId) } : {}),
-        ...(form.artworkId ? { artworkId: Number(form.artworkId) } : {}),
-        ...(form.requiredTierId ? { requiredTierId: Number(form.requiredTierId) } : {}),
-      });
-      setForm(EMPTY_FORM);
-      setMsg(t('posts.created'));
-      refresh();
-    } catch (err) {
-      setErrors(fieldErrors(err));
-      setFormError(errorMessage(err));
-    } finally {
-      setBusyKey('');
-    }
+  const loadMore = () => {
+    if (section.loading || !section.meta?.hasMore || loadingMore) return;
+    setPage((current) => current + 1);
   };
 
   const startEdit = (row) => {
@@ -93,25 +110,33 @@ export default function PostListPage() {
     setEdit({ postContent: row.postContent || '', mediaUrl: row.mediaUrl || '' });
     setEditErrors({});
     setEditError('');
-    setMsg('');
-    setRowError('');
   };
 
-  const saveEdit = async (e) => {
-    e.preventDefault();
+  const applyRowUpdate = (next) => {
+    const value = unwrapData(next);
+    setRows((current) => current.map((row) => (
+      String(row?.id) === String(value?.id) ? { ...row, ...value } : row
+    )));
+  };
+
+  const saveEdit = async (event) => {
+    event.preventDefault();
+    if (editing == null) return;
     setBusyKey(`edit:${editing}`);
     setEditErrors({});
     setEditError('');
-    setMsg('');
     try {
-      const updated = await posts.update(editing, { postContent: edit.postContent, mediaUrl: edit.mediaUrl || null });
-      const next = updated?.data !== undefined ? updated.data : updated;
-      setEditedRows((current) => ({ ...current, [editing]: next }));
+      const updated = await posts.update(editing, {
+        postContent: edit.postContent,
+        mediaUrl: edit.mediaUrl || null,
+      });
+      applyRowUpdate(updated);
       setEditing(null);
-      setMsg(t('posts.updated'));
+      notify(t('posts.updated'), 'success');
     } catch (err) {
       setEditErrors(fieldErrors(err));
       setEditError(errorMessage(err));
+      notify(t('posts.updateFailed'), 'error');
     } finally {
       setBusyKey('');
     }
@@ -119,19 +144,77 @@ export default function PostListPage() {
 
   const remove = async (id) => {
     setBusyKey(`delete:${id}`);
-    setMsg('');
-    setRowError('');
     try {
       await posts.remove(id);
       if (editing === id) setEditing(null);
-      setMsg(t('posts.deleted'));
+      notify(t('posts.deleted'), 'success');
       refresh();
     } catch (err) {
-      setRowError(errorMessage(err));
+      notify(`${t('posts.deleteFailed')}: ${errorMessage(err)}`, 'error');
     } finally {
       setBusyKey('');
     }
   };
+
+  const renderItem = (row, index) => (
+    <PostCard
+      key={row?.id || index}
+      {...engagement.controls(row)}
+      authorLabel={t('posts.author')}
+      mediaLabel={t('posts.mediaUrl')}
+      mediaAlt={t('posts.mediaAlt')}
+      content={renderPostContent(row?.postContent)}
+      translation={canTranslate(row) ? (
+        <TranslateButton post={row} target={translateTarget} notice={translateNotice} />
+      ) : null}
+      viewLabel={t('ux.viewPost')}
+      detailTo={`/posts/${row?.id}`}
+      actions={editing !== row?.id ? (
+        <PostMenu
+          post={row}
+          canManage={canManage(row)}
+          canReport={canReport(row)}
+          onEdit={() => startEdit(row)}
+          onDelete={() => remove(row.id)}
+          deleteBusy={busyKey === `delete:${row?.id}`}
+          translateTarget={translateTarget}
+          translateNotice={translateNotice}
+          canTranslate={false}
+        />
+      ) : null}
+    >
+      {canManage(row) && editing === row.id && (
+        <form className="inline-edit" onSubmit={saveEdit}>
+          <Field
+            as="textarea"
+            rows={3}
+            label={t('posts.postContent')}
+            value={edit.postContent}
+            maxLength={500}
+            onChange={(event) => setEdit({ ...edit, postContent: event.target.value })}
+            error={editErrors.postContent}
+            required
+          />
+          <Field
+            label={t('posts.mediaUrl')}
+            value={edit.mediaUrl}
+            maxLength={500}
+            onChange={(event) => setEdit({ ...edit, mediaUrl: event.target.value })}
+            error={editErrors.mediaUrl}
+          />
+          {editError && <InlineAlert tone="error">{editError}</InlineAlert>}
+          <div className="actions">
+            <button disabled={busyKey === `edit:${row.id}`}>
+              {busyKey === `edit:${row.id}` ? t('common.saving') : t('common.save')}
+            </button>
+            <button type="button" className="ghost" disabled={busyKey === `edit:${row.id}`} onClick={() => setEditing(null)}>
+              {t('common.cancel')}
+            </button>
+          </div>
+        </form>
+      )}
+    </PostCard>
+  );
 
   return (
     <>
@@ -139,85 +222,39 @@ export default function PostListPage() {
         eyebrow={t('ux.community')}
         title={t('posts.title')}
         description={t('ux.homeText')}
+        actions={q ? (
+          <Link className="chip" to="/posts">{t('common.reset')}: {q}</Link>
+        ) : null}
       />
-      {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-      {rowError && <InlineAlert tone="error">{rowError}</InlineAlert>}
+      {editError && !editing && <InlineAlert tone="error">{editError}</InlineAlert>}
       <EngagementNotice gate={engagement.gate} notice={engagement.notice} />
-      {!user && (
+      {canWrite ? (
+        <PostComposer onCreated={refresh} />
+      ) : (
         <div className="card signin-prompt">
           <span>{t('ux.signInToPost')}</span>
           <Link className="btn" to="/login">{t('nav.login')}</Link>
         </div>
       )}
-      {canWrite && (
-        <form className="card composer-card" onSubmit={create}>
-          <div className="shelf-head">
-            <div>
-              <p className="eyebrow">{t('ux.composer')}</p>
-              <h2>{t('posts.composerTitle')}</h2>
-            </div>
-          </div>
-          <Field as="textarea" rows={4} label={t('posts.postContent')} value={form.postContent} maxLength={500} onChange={(e) => setForm({ ...form, postContent: e.target.value })} error={errors.postContent} required />
-          <Field label={t('posts.mediaUrl')} value={form.mediaUrl} maxLength={500} onChange={(e) => setForm({ ...form, mediaUrl: e.target.value })} error={errors.mediaUrl} />
-          <details>
-            <summary>{t('posts.advanced')}</summary>
-            <Field label={t('posts.contentId')} type="number" value={form.contentId} onChange={(e) => setForm({ ...form, contentId: e.target.value })} error={errors.contentId} />
-            <Field label={t('posts.artworkId')} type="number" value={form.artworkId} onChange={(e) => setForm({ ...form, artworkId: e.target.value })} error={errors.artworkId} />
-            <Field label={translatedLabel(t, 'posts.requiredTierId', 'Required tier ID')} type="number" value={form.requiredTierId} onChange={(e) => setForm({ ...form, requiredTierId: e.target.value })} error={errors.requiredTierId} />
-          </details>
-          {formError && <InlineAlert tone="error">{formError}</InlineAlert>}
-          <button disabled={busyKey === 'create'}>{busyKey === 'create' ? t('common.saving') : t('posts.create')}</button>
-        </form>
-      )}
       <Shelf title={t('posts.title')}>
         <PageState
-          loading={section.loading}
+          loading={section.loading && rows.length === 0}
+          skeleton
           error={section.error}
-          empty={!rows.length}
-          emptyText={t('posts.empty')}
+          empty={!section.loading && rows.length === 0}
+          emptyText={q ? t('common.empty') : t('posts.empty')}
           onRetry={() => retry('posts')}
         >
           {() => (
-            <>
-              <div className="feed-list feed-card">
-                {rows.map((row) => (
-                  <PostCard
-                    key={row.id}
-                    {...engagement.controls(row)}
-                    authorLabel={t('posts.author')}
-                    mediaLabel={t('posts.mediaUrl')}
-                    viewLabel={t('ux.viewPost')}
-                    detailTo={`/posts/${row.id}`}
-                    actions={editing !== row.id ? (
-                      <>
-                        {canManage(row) && (
-                          <>
-                            <button type="button" className="link" onClick={() => startEdit(row)}>{t('posts.edit')}</button>
-                            <ConfirmButton onClick={() => remove(row.id)} message={t('posts.confirmDelete')} disabled={busyKey === `delete:${row.id}`}>{t('posts.delete')}</ConfirmButton>
-                          </>
-                        )}
-                        {canWrite && String(row.authorId) !== String(user.id) && (
-                          <ReportForm targetType="feed_post" targetId={row.id} />
-                        )}
-                      </>
-                    ) : null}
-                  >
-                    {canManage(row) && editing === row.id && (
-                      <form className="inline-edit" onSubmit={saveEdit}>
-                        <Field as="textarea" rows={3} label={t('posts.postContent')} value={edit.postContent} maxLength={500} onChange={(e) => setEdit({ ...edit, postContent: e.target.value })} error={editErrors.postContent} required />
-                        <Field label={t('posts.mediaUrl')} value={edit.mediaUrl} maxLength={500} onChange={(e) => setEdit({ ...edit, mediaUrl: e.target.value })} error={editErrors.mediaUrl} />
-                        {editError && <InlineAlert tone="error">{editError}</InlineAlert>}
-                        <div className="actions">
-                          <button disabled={busyKey === `edit:${row.id}`}>{busyKey === `edit:${row.id}` ? t('common.saving') : t('common.save')}</button>
-                          <button type="button" className="ghost" disabled={busyKey === `edit:${row.id}`} onClick={() => setEditing(null)}>{t('common.cancel')}</button>
-                        </div>
-                      </form>
-                    )}
-                  </PostCard>
-                ))}
-              </div>
-              <Pagination meta={section.meta} onChange={(next) => setPage(next.page)} />
-            </>
+            <InfiniteList
+              items={rows}
+              renderItem={renderItem}
+              ariaLabel={t('posts.title')}
+              hasMore={!!section.meta?.hasMore}
+              loadingMore={loadingMore}
+              onLoadMore={loadMore}
+              loadMoreLabel={loadingMore ? t('common.loadingMore') : t('common.showMore')}
+            />
           )}
         </PageState>
       </Shelf>

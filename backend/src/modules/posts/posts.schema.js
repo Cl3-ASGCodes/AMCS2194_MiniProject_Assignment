@@ -4,10 +4,13 @@ const idParam = z.object({
   params: z.object({ id: z.string().regex(/^\d+$/, 'id must be a positive integer').transform(Number).refine((n) => n > 0) }),
 });
 
+const mediaKey = z.string().max(300).optional();
+
 const create = z.object({
   body: z.object({
     postContent: z.string().trim().min(1).max(500),
     mediaUrl: z.string().max(500).optional(),
+    mediaKey,
     contentId: z.number().int().positive().optional(),
     artworkId: z.number().int().positive().optional(),
     requiredTierId: z.number().int().positive().optional(),
@@ -21,6 +24,7 @@ const update = z.object({
   body: z.object({
     postContent: z.string().trim().min(1).max(500).optional(),
     mediaUrl: z.string().max(500).nullable().optional(),
+    mediaKey,
     requiredTierId: z.number().int().positive().nullable().optional(),
   }).refine((b) => Object.keys(b).length > 0, 'Nothing to update'),
 });
@@ -29,7 +33,13 @@ const list = z.object({
   query: z.object({
     authorId: z.coerce.number().int().positive().optional(),
     sort: z.enum(['relevance']).optional(),
+    q: z.string().trim().min(1).max(100).optional(),
   }).partial(),
 });
 
-module.exports = { create, update, list, idParam };
+const translate = z.object({
+  params: idParam.shape.params,
+  body: z.object({ target: z.enum(['en', 'zh', 'ja', 'id']) }),
+});
+
+module.exports = { create, update, list, translate, idParam };

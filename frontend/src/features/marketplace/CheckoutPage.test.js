@@ -6,11 +6,12 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key) => key, i18n: { language: 'en' } }),
 }));
 jest.mock('../../api/client', () => ({
+  errorCode: (err) => err?.response?.data?.error?.code,
   errorMessage: (err) => err.message,
   fieldErrors: () => ({}),
 }));
 jest.mock('../../api/modules', () => ({
-  items: { list: jest.fn() },
+  items: { list: jest.fn(), get: jest.fn() },
   purchases: { quote: jest.fn(), create: jest.fn() },
 }));
 jest.mock('../../auth/AuthContext', () => ({
@@ -29,6 +30,17 @@ describe('CheckoutPage', () => {
       data: [{ id: 1, itemName: 'Art', price: 10, itemType: 'commission', creatorId: 2, description: 'desc' }],
       meta: { page: 1, limit: 100, total: 1, hasMore: false },
     });
+    items.get.mockResolvedValue({
+      data: {
+        id: 1,
+        itemName: 'Art',
+        price: 10,
+        itemType: 'commission',
+        creatorId: 2,
+        description: 'desc',
+        creator: { id: 2, displayName: 'Creator Two' },
+      },
+    });
     purchases.quote.mockResolvedValue({
       data: { amountBaseMYR: 10, platformFeeMYR: 0.6, amountCharged: 45, currency: 'USD', route: 'local-my' },
     });
@@ -36,8 +48,8 @@ describe('CheckoutPage', () => {
     useAuth.mockReturnValue({ user: { id: 1, roles: ['user'], role: 'user', accountStatus: 'active' } });
   });
 
-  const renderPage = () => render(
-    <MemoryRouter initialEntries={['/checkout/1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+  const renderPage = (initialEntries = ['/checkout/1']) => render(
+    <MemoryRouter initialEntries={initialEntries} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         <Route path="/checkout/:id" element={<CheckoutPage />} />
       </Routes>
@@ -59,7 +71,22 @@ describe('CheckoutPage', () => {
     await waitFor(() => expect(screen.getByText('checkout.previewLabel')).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: 'checkout.pay' }));
+    expect(purchases.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'checkout.confirmPay' }));
     await waitFor(() => expect(purchases.create).toHaveBeenCalled());
     expect(await screen.findAllByText('checkout.success')).toBeTruthy();
+  });
+
+  it('shows the creator summary from the item detail response', async () => {
+    renderPage();
+    expect(await screen.findByText('Creator Two')).toBeTruthy();
+    expect(items.get).toHaveBeenCalledWith('1', expect.objectContaining({ signal: expect.anything() }));
+  });
+
+  it('falls back to checkout snapshot data when the item is missing', async () => {
+    items.get.mockRejectedValueOnce({ response: { status: 404, data: { error: { code: 'NOT_FOUND' } } } });
+    renderPage(['/checkout/99?name=Snapshot%20Art&price=5&type=skin&creatorId=2']);
+    expect(await screen.findByText('Snapshot Art')).toBeTruthy();
+    expect(screen.getAllByText('skin').length).toBeGreaterThan(0);
   });
 });

@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
-const { FeedPost, FeedSuggestion, AdPost, UserSubscription, SubscriptionTier } = require('../../db/models');
+const { FeedPost, FeedSuggestion, AdPost, UserSubscription, SubscriptionTier, Follow } = require('../../db/models');
+const AppError = require('../../utils/AppError');
 const postSerializer = require('../posts/post.serializer');
 
 const DAY = 86_400_000;
@@ -46,7 +47,9 @@ const persistScores = async (scores) => {
   await FeedSuggestion.bulkCreate(scores);
 };
 
-const build = async (userId, page, sort, actor = null) => {
+const build = async (userId, page, sort, actor = null, following = false) => {
+  const followingFeed = following === true || following === '1' || following === 'true';
+  if (followingFeed && !userId) throw AppError.unauthorized('Sign in to view posts from people you follow');
   const now = new Date();
   const ads = await AdPost.findAll({
     where: { status: 'active', startDate: { [Op.lte]: now }, endDate: { [Op.gte]: now } },
@@ -56,6 +59,10 @@ const build = async (userId, page, sort, actor = null) => {
   const postLimit = page.limit - adSlots;
   const postOffset = (page.page - 1) * postLimit;
   const where = visibleWhere(actor);
+  if (followingFeed) {
+    const follows = await Follow.findAll({ where: { followerId: userId }, attributes: ['followingId'] });
+    where.authorId = follows.map((follow) => follow.followingId);
+  }
   const postTotal = await FeedPost.count({ where });
   const pageAdSlots = postOffset < Math.max(postTotal, 1) ? adSlots : 0;
 

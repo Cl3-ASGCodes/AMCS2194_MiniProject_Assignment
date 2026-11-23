@@ -20,6 +20,17 @@ describe('shared list state components', () => {
     expect(screen.getByText('boom')).toBeTruthy();
   });
 
+  it('renders skeleton blocks inside the loading status when requested', () => {
+    const { container, rerender } = render(<PageState loading skeleton />);
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByText('common.loading')).toBeTruthy();
+    expect(container.querySelectorAll('.skeleton').length).toBe(3);
+    expect(container.querySelector('.spinner')).toBeNull();
+
+    rerender(<PageState loading skeleton skeletonRows={5} />);
+    expect(container.querySelectorAll('.skeleton').length).toBe(5);
+  });
+
   it('supports render-prop children for deferred rendering', () => {
     const child = jest.fn(() => <p data-testid="child">ready</p>);
     const { rerender } = render(<PageState loading>{child}</PageState>);
