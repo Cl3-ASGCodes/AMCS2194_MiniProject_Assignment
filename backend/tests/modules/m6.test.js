@@ -75,4 +75,31 @@ describeDb('M6 forum', () => {
     expect(await ForumThread.findByPk(adminId)).toBeNull();
     expect(await ForumCategory.findByPk(category.id)).not.toBeNull();
   });
+
+  test('threads support new, hot and top sorting', async () => {
+    const category = await createCategory();
+    const makeThread = async (title) => {
+      const r = await request(app).post('/api/v1/forum/threads').set('Authorization', bearer(owner))
+        .send({ categoryId: category.id, title, threadBody: 'body' });
+      expect(r.status).toBe(201);
+      return r.body.data;
+    };
+    const popular = await makeThread('Popular thread');
+    const fresh = await makeThread('Fresh thread');
+    const liked = await request(app).put('/api/v1/likes').set('Authorization', bearer(stranger))
+      .send({ targetType: 'forum_thread', targetId: popular.id });
+    expect(liked.status).toBe(200);
+
+    for (const sort of ['new', 'hot', 'top']) {
+      const list = await request(app).get(`/api/v1/forum/threads?category_id=${category.id}&sort=${sort}`);
+      expect(list.status).toBe(200);
+      expect(list.body.data.length).toBe(2);
+    }
+    const newest = await request(app).get(`/api/v1/forum/threads?category_id=${category.id}&sort=new`);
+    expect(String(newest.body.data[0].id)).toBe(String(fresh.id));
+    const top = await request(app).get(`/api/v1/forum/threads?category_id=${category.id}&sort=top`);
+    expect(String(top.body.data[0].id)).toBe(String(popular.id));
+    const hot = await request(app).get(`/api/v1/forum/threads?category_id=${category.id}&sort=hot`);
+    expect(String(hot.body.data[0].id)).toBe(String(popular.id));
+  });
 });

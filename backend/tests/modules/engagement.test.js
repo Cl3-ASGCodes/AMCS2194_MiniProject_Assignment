@@ -141,4 +141,30 @@ describeDb('Engagement APIs', () => {
     expect(deleted.status).toBe(200);
     expect(deleted.body.data.deleted).toBe(true);
   });
+
+  test('forum replies support one nested level and locked threads reject replies', async () => {
+    const root = await request(app).post(`/api/v1/forum/threads/${thread.id}/replies`)
+      .set('Authorization', bearer(other)).send({ body: 'Root forum reply' });
+    expect(root.status).toBe(201);
+    expect(root.body.data.parentId).toBeNull();
+
+    const child = await request(app).post(`/api/v1/forum/threads/${thread.id}/replies`)
+      .set('Authorization', bearer(third)).send({ body: 'Nested forum reply', parentId: root.body.data.id });
+    expect(child.status).toBe(201);
+    expect(String(child.body.data.parentId)).toBe(String(root.body.data.id));
+
+    const tooDeep = await request(app).post(`/api/v1/forum/threads/${thread.id}/replies`)
+      .set('Authorization', bearer(other)).send({ body: 'Too deep', parentId: child.body.data.id });
+    expect(tooDeep.status).toBe(400);
+
+    const locked = await request(app).patch(`/api/v1/forum/threads/${thread.id}/moderate`)
+      .set('Authorization', bearer(admin)).send({ isLocked: true });
+    expect(locked.status).toBe(200);
+    const blocked = await request(app).post(`/api/v1/forum/threads/${thread.id}/replies`)
+      .set('Authorization', bearer(other)).send({ body: 'Locked thread reply' });
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error.code).toBe('THREAD_LOCKED');
+    await request(app).patch(`/api/v1/forum/threads/${thread.id}/moderate`)
+      .set('Authorization', bearer(admin)).send({ isLocked: false });
+  });
 });

@@ -33,6 +33,7 @@ export default function ForumThreadPage() {
   const [repliesLoading, setRepliesLoading] = useState(false);
   const [repliesError, setRepliesError] = useState('');
   const [replyBody, setReplyBody] = useState('');
+  const [replyParentId, setReplyParentId] = useState(null);
   const [replyErrors, setReplyErrors] = useState({});
   const [replyError, setReplyError] = useState('');
 
@@ -57,6 +58,14 @@ export default function ForumThreadPage() {
     ? (categories.find((category) => String(category.id) === String(thread?.categoryId))?.categoryName || thread?.categoryId)
     : '';
   const date = formatDate(thread?.createdAt, i18n.language);
+  const threadLocked = !!thread?.isLocked;
+  const rootReplies = replies.filter((reply) => reply.parentId == null);
+  const childrenByParent = replies.reduce((map, reply) => {
+    if (reply.parentId == null) return map;
+    const key = String(reply.parentId);
+    map[key] = [...(map[key] || []), reply];
+    return map;
+  }, {});
   const isOwnReply = (reply) => !!user && [reply?.userId, reply?.authorId, reply?.author?.id]
     .some((value) => value != null && String(value) === String(user.id));
 
@@ -80,7 +89,10 @@ export default function ForumThreadPage() {
     loadReplies();
   }, [loadReplies]);
 
-  const closeDialog = () => setDialog(null);
+  const closeDialog = () => {
+    setDialog(null);
+    setReplyParentId(null);
+  };
   const showStatus = (message, tone = 'success') => setStatus({ title: t('forum.statusTitle'), message, tone });
 
   const startEdit = () => {
@@ -142,20 +154,26 @@ export default function ForumThreadPage() {
     }
   };
 
-  const openReply = () => {
+  const openReply = (parentId = null) => {
+    if (threadLocked) return;
     setReplyBody('');
+    setReplyParentId(parentId);
     setReplyErrors({});
     setReplyError('');
-    setDialog({ type: 'reply' });
+    setDialog({ type: 'reply', parentId });
   };
 
   const submitReply = async (e) => {
     e.preventDefault();
+    if (threadLocked) return;
     setBusyKey('reply');
     setReplyErrors({});
     setReplyError('');
     try {
-      const result = await forum.createReply(id, { body: replyBody });
+      const result = await forum.createReply(id, {
+        body: replyBody,
+        ...(replyParentId != null && { parentId: replyParentId }),
+      });
       const created = result?.data !== undefined ? result.data : result;
       setReplies((current) => [...current.filter((reply) => String(reply.id) !== String(created?.id)), created]);
       setReplyBody('');
@@ -176,7 +194,8 @@ export default function ForumThreadPage() {
     setBusyKey(`replyDelete:${replyId}`);
     try {
       await forum.removeReply(id, replyId);
-      setReplies((current) => current.filter((reply) => String(reply.id) !== String(replyId)));
+      const removedIds = [String(replyId), ...(childrenByParent[String(replyId)] || []).map((reply) => String(reply.id))];
+      setReplies((current) => current.filter((reply) => !removedIds.includes(String(reply.id))));
       closeDialog();
       showStatus(t('forum.deleted'));
     } catch (err) {
@@ -185,6 +204,29 @@ export default function ForumThreadPage() {
     } finally {
       setBusyKey('');
     }
+  };
+
+  const renderReply = (reply, nested = false) => {
+    const replyDate = formatDate(reply.createdAt, i18n.language);
+    const parent = nested ? replies.find((row) => String(row.id) === String(reply.parentId)) : null;
+    return (
+      <article className={`reply-card${nested ? ' nested' : ''}`} key={reply.id}>
+        <div className="thread-meta">
+          <AuthorLink author={reply.author} authorId={reply.author?.id || reply.userId} compact />
+          {parent && <span>{t('forum.inReplyTo')} {parent.author?.username || parent.authorId || parent.userId}</span>}
+          {replyDate && <span>{replyDate}</span>}
+        </div>
+        <p className="wrap-anywhere">{reply.body}</p>
+        <div className="actions">
+          {canWrite && !threadLocked && !nested && (
+            <button type="button" className="ghost" onClick={() => openReply(reply.id)}>{t('forum.replyTo')}</button>
+          )}
+          {isOwnReply(reply) && (
+            <button type="button" className="ghost" onClick={() => requestReplyDelete(reply)}>{t('common.delete')}</button>
+          )}
+        </div>
+      </article>
+    );
   };
 
   return (
@@ -220,6 +262,8 @@ export default function ForumThreadPage() {
                   </StatusBadge>
                 )}
                 {date && <span>{date}</span>}
+                {thread?.isPinned && <StatusBadge tone="warning">{t('forum.pinned')}</StatusBadge>}
+                {threadLocked && <StatusBadge tone="neutral">{t('forum.locked')}</StatusBadge>}
                 {canWrite && thread && String(thread?.creatorId) !== String(user.id) && (
                   <ReportForm targetType="forum_thread" targetId={thread?.id} variant="modal" />
                 )}
@@ -276,28 +320,22 @@ export default function ForumThreadPage() {
         <section className="card">
           <div className="actions">
             <h2>{t('social.replies')}</h2>
-            {canWrite && <button type="button" onClick={openReply}>{t('social.reply')}</button>}
+            {canWrite && (
+              <button type="button" disabled={threadLocked} onClick={() => openReply()}>
+                {t('social.reply')}
+              </button>
+            )}
           </div>
+          {threadLocked && <InlineAlert tone="warning">{t('forum.lockedNotice')}</InlineAlert>}
           {repliesLoading && <p className="muted" role="status">{t('common.loading')}</p>}
           {repliesError && <InlineAlert tone="error">{repliesError}</InlineAlert>}
           {!repliesLoading && !repliesError && !replies.length && <p className="muted">{t('social.noComments')}</p>}
-          {replies.map((reply) => {
-            const replyDate = formatDate(reply.createdAt, i18n.language);
-            return (
-              <article className="reply-card" key={reply.id}>
-                <div className="thread-meta">
-                  <AuthorLink author={reply.author} authorId={reply.author?.id} compact />
-                  {replyDate && <span>{replyDate}</span>}
-                </div>
-                <p className="wrap-anywhere">{reply.body}</p>
-                {isOwnReply(reply) && (
-                  <div className="actions">
-                    <button type="button" className="ghost" onClick={() => requestReplyDelete(reply)}>{t('common.delete')}</button>
-                  </div>
-                )}
-              </article>
-            );
-          })}
+          {rootReplies.map((reply) => (
+            <div className="reply-group" key={reply.id}>
+              {renderReply(reply)}
+              {(childrenByParent[String(reply.id)] || []).map((child) => renderReply(child, true))}
+            </div>
+          ))}
           <Pagination meta={repliesMeta} onChange={(next) => setReplyPage(next.page)} />
         </section>
       )}
@@ -327,7 +365,7 @@ export default function ForumThreadPage() {
       <Modal
         open={dialog?.type === 'reply'}
         onClose={closeDialog}
-        title={t('social.reply')}
+        title={replyParentId != null ? t('forum.replyTo') : t('social.reply')}
         closeLabel={t('common.close')}
         size="wide"
       >

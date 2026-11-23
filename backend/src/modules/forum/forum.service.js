@@ -1,4 +1,4 @@
-const { Op } = require('sequelize');
+const { Op, literal } = require('sequelize');
 const { FeedPost, ForumCategory, ForumThread, ForumReply, User } = require('../../db/models');
 const { paginate } = require('../../db/helpers');
 const AppError = require('../../utils/AppError');
@@ -13,6 +13,13 @@ const { authorMap } = require('../users/users.serializer');
 const { isOwner } = require('../../utils/ownership');
 
 const FORUM_SCOPE = 'forum_category';
+const ENGAGEMENT_SCORE_SQL = `(
+  (SELECT COUNT(*) FROM likes WHERE target_type = 'forum_thread' AND target_id = forum_threads.thread_id)
+  + (SELECT COUNT(*) FROM comments WHERE target_type = 'forum_thread' AND target_id = forum_threads.thread_id)
+  + (SELECT COUNT(*) FROM forum_replies WHERE thread_id = forum_threads.thread_id)
+)`;
+const TOP_ORDER = [[literal('forum_threads.is_pinned'), 'DESC'], [literal(ENGAGEMENT_SCORE_SQL), 'DESC'], ['createdAt', 'DESC']];
+const HOT_ORDER = [[literal('forum_threads.is_pinned'), 'DESC'], [literal(`${ENGAGEMENT_SCORE_SQL} / GREATEST(TIMESTAMPDIFF(HOUR, forum_threads.created_at, NOW()) + 2, 1)`), 'DESC'], ['createdAt', 'DESC']];
 
 const invalidateForumCache = async () => {
   try {
@@ -178,7 +185,9 @@ const serializeThreads = async (threads, actor, userId = null) => {
 };
 
 const listThreads = async (query, page, actor, userId = null) => {
-  const { rows, meta } = await paginate(ForumThread, { where: visibleThreadWhere(query, actor) }, page);
+  const sort = query.sort || page.sort || 'new';
+  const order = sort === 'top' ? TOP_ORDER : sort === 'hot' ? HOT_ORDER : page.order;
+  const { rows, meta } = await paginate(ForumThread, { where: visibleThreadWhere(query, actor) }, { ...page, order });
   return { rows: await serializeThreads(rows, actor, userId), meta };
 };
 
@@ -200,7 +209,8 @@ const listReplies = async (id, page, actor, userId = null) => {
 };
 
 const createReply = async (id, userId, input, req, actor) => {
-  await findThread(id, actor, userId);
+  const thread = await findThread(id, actor, userId);
+  if (thread.isLocked) throw new AppError(403, 'THREAD_LOCKED', 'Thread is locked');
   const reply = await engagement.createReply(id, userId, input, req);
   return engagement.serializeReply(reply, userId);
 };

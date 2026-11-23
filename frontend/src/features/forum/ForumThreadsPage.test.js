@@ -53,8 +53,8 @@ describe('ForumThreadsPage envelope handling', () => {
 
   afterEach(() => clearAsyncSectionCache());
 
-  const renderPage = () => render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+  const renderPage = (path = '/forum/threads') => render(
+    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ForumThreadsPage />
     </MemoryRouter>,
   );
@@ -110,5 +110,29 @@ describe('ForumThreadsPage envelope handling', () => {
     forum.listThreads.mockResolvedValueOnce({ data: [], meta: { page: 1, limit: 20, total: 0, hasMore: false } });
     fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
     expect(await screen.findByText('forum.emptyThreads')).toBeTruthy();
+  });
+
+  it('keeps the active sort when navigating categories from the sidebar', async () => {
+    renderPage('/forum/threads?sort=top');
+    await screen.findByText('Original title');
+    expect(forum.listThreads).toHaveBeenCalledWith(expect.objectContaining({ sort: 'top' }), expect.anything());
+
+    fireEvent.click(screen.getByRole('link', { name: 'General' }));
+    await waitFor(() => expect(forum.listThreads).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category_id: '3', sort: 'top' }),
+      expect.anything(),
+    ));
+  });
+
+  it('applies a selected sort through the list API', async () => {
+    renderPage();
+    await screen.findByText('Original title');
+    fireEvent.click(screen.getByRole('button', { name: 'forum.sortOptions.hot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'common.apply' }));
+
+    await waitFor(() => expect(forum.listThreads).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: 'hot' }),
+      expect.anything(),
+    ));
   });
 });

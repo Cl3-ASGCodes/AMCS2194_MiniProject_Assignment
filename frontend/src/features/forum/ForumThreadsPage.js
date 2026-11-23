@@ -14,6 +14,7 @@ import ReportForm from '../moderation/ReportForm';
 const LIMIT = 20;
 const EMPTY_THREAD = { categoryId: '', title: '', threadBody: '' };
 const EMPTY_ROWS = [];
+const SORTS = ['new', 'hot', 'top'];
 
 export default function ForumThreadsPage() {
   const { t, i18n } = useTranslation();
@@ -21,7 +22,9 @@ export default function ForumThreadsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryId = searchParams.get('category_id') || '';
   const q = searchParams.get('q') || '';
-  const [filters, setFilters] = useState({ categoryId, q });
+  const requestedSort = searchParams.get('sort');
+  const sort = SORTS.includes(requestedSort) ? requestedSort : 'new';
+  const [filters, setFilters] = useState({ categoryId, q, sort });
   const [page, setPage] = useState(1);
   const [form, setForm] = useState(EMPTY_THREAD);
   const [errors, setErrors] = useState({});
@@ -43,11 +46,12 @@ export default function ForumThreadsPage() {
     threads: {
       ...(categoryId ? { category_id: categoryId } : {}),
       ...(q ? { q } : {}),
+      sort,
       page,
       limit: LIMIT,
     },
     categories: { page: 1, limit: 100 },
-  }), [categoryId, q, page]);
+  }), [categoryId, q, sort, page]);
   const { sections, retry } = useAsyncSections(loaders, params);
   const threadSection = sections.threads;
   const categorySection = sections.categories;
@@ -60,7 +64,7 @@ export default function ForumThreadsPage() {
   const canModerate = ['admin', 'moderator', 'post_moderator', 'forum_moderator', 'forum_owner'].some((role) => hasRole(user, role));
   const canManage = (row) => canWrite && (String(row.creatorId) === String(user.id) || canModerate);
 
-  useEffect(() => { setFilters({ categoryId, q }); }, [categoryId, q]);
+  useEffect(() => { setFilters({ categoryId, q, sort }); }, [categoryId, q, sort]);
 
   const closeDialog = () => setDialog(null);
   const showStatus = (message, tone = 'success') => setStatus({ title: t('forum.statusTitle'), message, tone });
@@ -77,14 +81,24 @@ export default function ForumThreadsPage() {
     const next = {};
     if (filters.categoryId) next.category_id = filters.categoryId;
     if (filters.q) next.q = filters.q;
+    if (filters.sort && filters.sort !== 'new') next.sort = filters.sort;
     setSearchParams(next, { replace: true });
     setPage(1);
   };
 
   const resetFilters = () => {
-    setFilters({ categoryId: '', q: '' });
+    setFilters({ categoryId: '', q: '', sort: 'new' });
     setSearchParams({}, { replace: true });
     setPage(1);
+  };
+
+  const threadHref = (nextCategoryId, nextSort = sort) => {
+    const next = new URLSearchParams();
+    if (nextCategoryId) next.set('category_id', nextCategoryId);
+    if (q) next.set('q', q);
+    if (nextSort && nextSort !== 'new') next.set('sort', nextSort);
+    const query = next.toString();
+    return `/forum/threads${query ? `?${query}` : ''}`;
   };
 
   const openCreate = () => {
@@ -191,6 +205,23 @@ export default function ForumThreadsPage() {
   return (
     <>
       <PageHeader eyebrow={t('ux.community')} title={t('forum.threadTitle')} />
+      <div className="forum-layout">
+        <aside className="forum-sidebar card" aria-label={t('forum.categorySidebar')}>
+          <h2>{t('forum.categorySidebar')}</h2>
+          <nav className="forum-category-nav">
+            <Link className={!categoryId ? 'active' : ''} to={threadHref('')}>{t('forum.allCategories')}</Link>
+            {categoriesReady && categories.map((category) => (
+              <Link
+                className={String(category.id) === String(categoryId) ? 'active' : ''}
+                key={category.id}
+                to={threadHref(category.id)}
+              >
+                <LimitedText>{category.categoryName}</LimitedText>
+              </Link>
+            ))}
+          </nav>
+        </aside>
+        <div className="forum-main">
       <section className="card">
         <form onSubmit={applyFilters}>
           <PageState
@@ -209,6 +240,12 @@ export default function ForumThreadsPage() {
               />
             )}
           </PageState>
+          <ChipFilter
+            label={t('forum.sort')}
+            options={SORTS.map((value) => ({ value, label: t(`forum.sortOptions.${value}`) }))}
+            value={filters.sort}
+            onChange={(value) => setFilters({ ...filters, sort: value })}
+          />
           <Field label={t('forum.search')} value={filters.q} maxLength={200} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
           <div className="actions">
             <button type="submit" disabled={threadSection.loading}>{t('common.apply')}</button>
@@ -243,6 +280,8 @@ export default function ForumThreadsPage() {
                         <AuthorLink author={row.author} authorId={row.creatorId} compact />
                         <span>{t('forum.category')}: {categories.find((category) => String(category.id) === String(row.categoryId))?.categoryName || row.categoryId}</span>
                         {date && <span>{date}</span>}
+                        {row.isPinned && <StatusBadge tone="warning">{t('forum.pinned')}</StatusBadge>}
+                        {row.isLocked && <StatusBadge tone="neutral">{t('forum.locked')}</StatusBadge>}
                         {row.moderationStatus && row.moderationStatus !== 'visible' && (
                           <StatusBadge tone={statusTone[row.moderationStatus] || 'neutral'}>{t(`forum.postStatus.${row.moderationStatus}`)}</StatusBadge>
                         )}
@@ -303,6 +342,8 @@ export default function ForumThreadsPage() {
           )}
         </PageState>
       </section>
+        </div>
+      </div>
 
       <Modal
         open={dialog?.type === 'create'}

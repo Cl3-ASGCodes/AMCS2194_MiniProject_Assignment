@@ -155,6 +155,9 @@ export default {
       pin: 'Pin', unpin: 'Unpin', lock: 'Lock', unlock: 'Unlock', hide: 'Hide', show: 'Show', remove: 'Remove',
       removeConfirm: 'Remove this thread?', postStatus: { visible: 'Visible', hidden: 'Hidden', removed: 'Removed' },
       threadUpdated: 'Thread moderation updated', statusTitle: 'Status', confirmAction: 'Confirm this action?',
+      categorySidebar: 'Category sidebar', sort: 'Sort', sortOptions: { new: 'Newest', hot: 'Hot', top: 'Top' },
+      pinned: 'Pinned', locked: 'Locked', lockedNotice: 'This thread is locked. New replies are disabled.',
+      replyTo: 'Reply to', inReplyTo: 'In reply to',
     },
     admin: {
       adsTitle: 'Ad manager', usersTitle: 'User status', adTitle: 'Ad title', adContent: 'Ad content', mediaUrl: 'Media URL',
@@ -385,6 +388,9 @@ export default {
       pin: 'Semat', unpin: 'Nyahsemat', lock: 'Kunci', unlock: 'Buka kunci', hide: 'Sembunyi', show: 'Tunjuk', remove: 'Buang',
       removeConfirm: 'Buang topik ini?', postStatus: { visible: 'Kelihatan', hidden: 'Disembunyikan', removed: 'Dibuang' },
       threadUpdated: 'Penyederhanaan topik dikemas kini', statusTitle: 'Status', confirmAction: 'Sahkan tindakan ini?',
+      categorySidebar: 'Senarai kategori', sort: 'Isih', sortOptions: { new: 'Terbaru', hot: 'Hangat', top: 'Teratas' },
+      pinned: 'Disekat', locked: 'Dikunci', lockedNotice: 'Topik ini dikunci. Balasan baharu dilumpuhkan.',
+      replyTo: 'Balas', inReplyTo: 'Sebagai balasan kepada',
     },
     admin: {
       adsTitle: 'Urus iklan', usersTitle: 'Status pengguna', adTitle: 'Tajuk iklan', adContent: 'Kandungan iklan', mediaUrl: 'URL media',
@@ -615,6 +621,9 @@ export default {
       pin: '置顶', unpin: '取消置顶', lock: '锁定', unlock: '解锁', hide: '隐藏', show: '显示', remove: '移除',
       removeConfirm: '移除此主题？', postStatus: { visible: '可见', hidden: '已隐藏', removed: '已移除' },
       threadUpdated: '主题审核已更新', statusTitle: '状态', confirmAction: '确认执行此操作？',
+      categorySidebar: '分类导航', sort: '排序', sortOptions: { new: '最新', hot: '热门', top: '精选' },
+      pinned: '已置顶', locked: '已锁定', lockedNotice: '此主题已锁定，无法发表新回复。',
+      replyTo: '回复', inReplyTo: '回复对象',
     },
     admin: {
       adsTitle: '广告管理', usersTitle: '用户状态', adTitle: '广告标题', adContent: '广告内容', mediaUrl: '媒体地址',
@@ -845,6 +854,9 @@ export default {
       pin: '固定', unpin: '固定解除', lock: 'ロック', unlock: 'ロック解除', hide: '非表示', show: '表示', remove: '削除',
       removeConfirm: 'このスレッドを削除しますか？', postStatus: { visible: '表示中', hidden: '非表示', removed: '削除済み' },
       threadUpdated: 'スレッドのモデレーションを更新しました', statusTitle: '状態', confirmAction: 'この操作を確認しますか？',
+      categorySidebar: 'カテゴリ一覧', sort: '並び替え', sortOptions: { new: '新着', hot: '人気', top: 'トップ' },
+      pinned: '固定済み', locked: 'ロック中', lockedNotice: 'このスレッドはロックされています。新しい返信はできません。',
+      replyTo: '返信', inReplyTo: '返信先',
     },
     admin: {
       adsTitle: '広告管理', usersTitle: 'ユーザー状態', adTitle: '広告タイトル', adContent: '広告内容', mediaUrl: 'メディア URL',

@@ -33,7 +33,10 @@ const replyList = z.object({ params: z.object({ id }) });
 
 const replyCreate = z.object({
   params: z.object({ id }),
-  body: z.object({ body: z.string().trim().min(1).max(20000) }),
+  body: z.object({
+    body: z.string().trim().min(1).max(20000),
+    parentId: numericId.optional(),
+  }),
 });
 
 const replyDelete = z.object({ params: z.object({ id, replyId: numericId }) });

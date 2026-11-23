@@ -233,6 +233,7 @@ const listReplies = async (threadId, page, viewerId = null) => {
   const data = await Promise.all(rows.map(async (row) => ({
     id: row.id,
     threadId: row.threadId,
+    parentId: row.parentId || null,
     body: row.body,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -243,11 +244,21 @@ const listReplies = async (threadId, page, viewerId = null) => {
   return { data, meta };
 };
 
+const resolveReplyParent = async (threadId, parentId, transaction) => {
+  if (parentId == null) return null;
+  const parent = await ForumReply.findByPk(parentId, { transaction });
+  if (!parent || String(parent.threadId) !== String(threadId) || parent.parentId != null) {
+    throw AppError.badRequest('Invalid parent reply');
+  }
+  return parent.id;
+};
+
 const createReply = async (threadId, userId, input, req = null) => withTransaction(async (transaction) => {
   const body = sanitize.plain(input.body, 20000);
   if (!body) throw AppError.badRequest('body is required');
   await moderation.assertCleanText(body);
-  const reply = await ForumReply.create({ threadId: Number(threadId), userId, body }, { transaction });
+  const parentId = await resolveReplyParent(threadId, input.parentId, transaction);
+  const reply = await ForumReply.create({ threadId: Number(threadId), userId, parentId, body }, { transaction });
   const thread = await ForumThread.findByPk(threadId, { transaction });
   await notifyOwner(thread?.creatorId, userId, 'forum.reply.new', {
     threadId: Number(threadId), replyId: reply.id, actorId: userId,
@@ -269,6 +280,7 @@ const serializeReply = async (reply, viewerId = null) => {
   return {
     id: reply.id,
     threadId: reply.threadId,
+    parentId: reply.parentId || null,
     body: reply.body,
     createdAt: reply.createdAt,
     updatedAt: reply.updatedAt,

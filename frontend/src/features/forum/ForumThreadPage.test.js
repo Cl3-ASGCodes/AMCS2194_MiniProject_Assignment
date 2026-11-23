@@ -16,6 +16,9 @@ jest.mock('../../api/modules', () => ({
     updateThread: jest.fn(),
     removeThread: jest.fn(),
     moderateThread: jest.fn(),
+    listReplies: jest.fn(),
+    createReply: jest.fn(),
+    removeReply: jest.fn(),
   },
 }));
 jest.mock('../../auth/AuthContext', () => ({
@@ -49,6 +52,9 @@ describe('ForumThreadPage envelope handling', () => {
     forum.listCategories.mockResolvedValue({ data: [{ id: 3, categoryName: 'General' }] });
     forum.updateThread.mockResolvedValue({ data: { ...thread, title: 'Updated title' } });
     forum.moderateThread.mockResolvedValue({ data: { ...thread, isPinned: true } });
+    forum.listReplies.mockResolvedValue({ data: [], meta: { page: 1, limit: 20, total: 0, hasMore: false } });
+    forum.createReply.mockResolvedValue({ data: { id: 20, body: 'Created reply' } });
+    forum.removeReply.mockResolvedValue({ data: { deleted: true } });
     useAuth.mockReturnValue({ user: { id: 1, roles: ['user', 'moderator'], role: 'user', accountStatus: 'active' } });
   });
 
@@ -109,5 +115,32 @@ describe('ForumThreadPage envelope handling', () => {
     forum.getThread.mockResolvedValueOnce(null);
     fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
     expect(await screen.findByText('common.empty')).toBeTruthy();
+  });
+
+  it('groups nested replies and sends parentId when replying to a root', async () => {
+    forum.listReplies.mockResolvedValue({
+      data: [
+        { id: 11, userId: 100, body: 'Root reply', createdAt: '2026-11-23T10:00:00.000Z', author: { id: 100, username: 'root' } },
+        { id: 12, userId: 101, parentId: 11, body: 'Nested reply', createdAt: '2026-11-23T10:05:00.000Z', author: { id: 101, username: 'child' } },
+      ],
+      meta: { page: 1, limit: 20, total: 2, hasMore: false },
+    });
+    renderPage();
+    expect(await screen.findByText('Root reply')).toBeTruthy();
+    expect(screen.getByText('Nested reply').closest('article').className).toContain('nested');
+
+    fireEvent.click(screen.getByRole('button', { name: 'forum.replyTo' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('forum.body'), { target: { value: 'Nested via UI' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'social.reply' }));
+    await waitFor(() => expect(forum.createReply).toHaveBeenCalledWith('7', { body: 'Nested via UI', parentId: 11 }));
+  });
+
+  it('disables replies when the thread is locked', async () => {
+    forum.getThread.mockResolvedValue({ data: { ...thread, isLocked: true } });
+    renderPage();
+    expect(await screen.findByText('forum.lockedNotice')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'social.reply' }).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'forum.replyTo' })).toBeNull();
   });
 });

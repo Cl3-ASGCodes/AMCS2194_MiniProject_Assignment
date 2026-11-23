@@ -41,7 +41,7 @@ router.delete('/categories/:id/moderators/:userId', requireAuth, requireVerified
   res.json({ data: await service.revokeModerator(req.params.id, req.params.userId, req.user.id, req) });
 }));
 
-router.get('/threads', validate(schema.threadList), pagination({ sortable: ['createdAt'] }), asyncHandler(async (req, res) => {
+router.get('/threads', validate(schema.threadList), pagination({ sortable: ['new', 'hot', 'top'], sortMap: { new: 'createdAt', hot: 'createdAt', top: 'createdAt' } }), asyncHandler(async (req, res) => {
   const { rows, meta } = await service.listThreads(req.validated.query, req.page, req.actor, req.user?.id);
   res.json({ data: rows, meta });
 }));

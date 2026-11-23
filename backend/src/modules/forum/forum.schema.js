@@ -33,6 +33,7 @@ const threadList = z.object({
     category_id: z.coerce.number().int().positive().optional(),
     categoryId: z.coerce.number().int().positive().optional(),
     q: z.string().max(200).optional(),
+    sort: z.enum(['new', 'hot', 'top']).optional(),
   }).partial(),
 });
 

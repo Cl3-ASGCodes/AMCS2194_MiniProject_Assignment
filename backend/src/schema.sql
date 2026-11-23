@@ -555,13 +555,16 @@ CREATE TABLE IF NOT EXISTS forum_replies (
   reply_id    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   thread_id   BIGINT UNSIGNED NOT NULL,
   user_id     BIGINT UNSIGNED NOT NULL,
+  parent_id   BIGINT UNSIGNED NULL,
   body        TEXT NOT NULL,
   created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (reply_id),
   KEY idx_replies_thread (thread_id, created_at),
   KEY idx_replies_user (user_id),
+  KEY idx_replies_parent (parent_id),
   CONSTRAINT fk_replies_thread FOREIGN KEY (thread_id) REFERENCES forum_threads(thread_id) ON DELETE CASCADE,
-  CONSTRAINT fk_replies_user   FOREIGN KEY (user_id)   REFERENCES users(user_id) ON DELETE CASCADE
+  CONSTRAINT fk_replies_user   FOREIGN KEY (user_id)   REFERENCES users(user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_replies_parent FOREIGN KEY (parent_id) REFERENCES forum_replies(reply_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- target_type/target_id polymorphic (no FK)
