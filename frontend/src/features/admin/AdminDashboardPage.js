@@ -149,7 +149,7 @@ export default function AdminDashboardPage() {
             <KpiCard label={t('dashboard.requests')} value={number(overview.requests?.total)} hint={t('dashboard.requestsHint')} />
             <KpiCard label={t('dashboard.errorRate')} value={percent(overview.requests?.errorRate)} hint={`${number(overview.requests?.errors)} ${t('dashboard.errors')}`} tone="warning" />
             <KpiCard label={t('dashboard.suspicious')} value={number(overview.reports?.suspicious)} hint={`${number(overview.reports?.open)} ${t('dashboard.open')}`} tone="error" />
-            <KpiCard label={t('dashboard.avgResponse')} value={`${number(overview.requests?.avgResponseMs)} ms`} hint={t('dashboard.reports')} />
+            <KpiCard label={t('dashboard.avgResponse')} value={`${number(overview.requests?.avgResponseMs)} ms`} hint={t('dashboard.requests')} />
           </div>
         )}
       </PageState>

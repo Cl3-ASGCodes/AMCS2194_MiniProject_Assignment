@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import AdminAdsPage from './AdminAdsPage';
 import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
@@ -9,6 +9,8 @@ jest.mock('../../api/client', () => ({
   errorMessage: (err) => err.message,
   fieldErrors: () => ({}),
 }));
+const mockNotify = jest.fn();
+jest.mock('../../components/Toast', () => ({ useToast: () => ({ notify: mockNotify }) }));
 jest.mock('../../api/modules', () => ({
   admin: {
     listAds: jest.fn(),
@@ -25,7 +27,6 @@ describe('AdminAdsPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearAsyncSectionCache();
-    window.confirm = jest.fn(() => true);
     admin.listAds.mockResolvedValue({
       data: [{
         id: 1, adTitle: 'List title', adContent: 'old', mediaUrl: '', targetAudience: '',
@@ -90,6 +91,8 @@ describe('AdminAdsPage', () => {
     admin.listAds.mockClear();
 
     fireEvent.click(screen.getByRole('button', { name: 'admin.deleteAd' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'common.delete' }));
 
     await waitFor(() => expect(admin.removeAd).toHaveBeenCalledWith(1));
     await waitFor(() => expect(admin.listAds).toHaveBeenCalledTimes(1));
@@ -138,5 +141,41 @@ describe('AdminAdsPage', () => {
 
     expect(await screen.findByText('admin.invalidDates')).toBeTruthy();
     expect(admin.createAd).not.toHaveBeenCalled();
+  });
+
+  it('sends text, audience, and sort filters to the list API', async () => {
+    render(<AdminAdsPage />);
+    await screen.findByText('List title');
+    admin.listAds.mockClear();
+
+    fireEvent.change(screen.getByLabelText('admin.search'), { target: { value: 'summer' } });
+    fireEvent.change(screen.getAllByLabelText('admin.targetAudience')[0], { target: { value: 'newcomers' } });
+    fireEvent.change(screen.getByLabelText('admin.sort'), { target: { value: 'adTitle' } });
+
+    await waitFor(() => expect(admin.listAds).toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'summer', targetAudience: 'newcomers', sort: 'adTitle', page: 1 }),
+      expect.anything(),
+    ));
+  });
+
+  it('opens a preview modal for an existing ad', async () => {
+    render(<AdminAdsPage />);
+    await screen.findByText('List title');
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'admin.preview' })[0]);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('admin.preview: List title')).toBeTruthy();
+    expect(within(dialog).getByText('old')).toBeTruthy();
+  });
+
+  it('shows toast feedback after a successful create', async () => {
+    render(<AdminAdsPage />);
+    await screen.findByText('List title');
+
+    fireEvent.change(screen.getByLabelText('admin.adTitle'), { target: { value: 'New ad' } });
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+
+    await waitFor(() => expect(mockNotify).toHaveBeenCalledWith('admin.created', 'success'));
   });
 });

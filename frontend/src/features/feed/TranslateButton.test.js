@@ -4,7 +4,7 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) 
 jest.mock('../../api/client', () => ({ errorMessage: (err) => err.message }));
 jest.mock('../../api/modules', () => ({ posts: { translate: jest.fn() } }));
 const mockNotify = jest.fn();
-jest.mock('../../components/Toast', () => ({ useToast: () => ({ notify: mockNotify }) }), { virtual: true });
+jest.mock('../../components/Toast', () => ({ useToast: () => ({ notify: mockNotify }) }));
 
 import { posts } from '../../api/modules';
 import TranslateButton from './TranslateButton';

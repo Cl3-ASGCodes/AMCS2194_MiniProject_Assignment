@@ -6,28 +6,44 @@ import { ROLE_LABELS, useAuth } from '../../auth/AuthContext';
 import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
-import { ChipFilter, InlineAlert, PageHeader, StatusBadge } from '../../components/ui';
+import Pagination from '../../components/Pagination';
+import { useToast } from '../../components/Toast';
+import { ChipFilter, InlineAlert, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const STATUSES = ['active', 'suspended', 'banned'];
 const STATUS_KEYS = {
+  pending: 'admin.statusPending',
   active: 'admin.statusActive',
   suspended: 'admin.statusSuspended',
   banned: 'admin.statusBanned',
+  deleted: 'admin.statusDeleted',
 };
 const STATUS_TONES = {
+  pending: 'neutral',
   active: 'success',
   suspended: 'warning',
   banned: 'error',
+  deleted: 'neutral',
 };
 const GRANTABLE_ROLES = ['creator', 'moderator', 'post_moderator', 'forum_moderator', 'forum_owner', 'admin'];
 const FORUM_ROLES = ['forum_moderator', 'forum_owner'];
 const DEFAULT_ELIGIBILITY = { minAgeDays: 30, minApprovedPosts: 50 };
 const EMPTY_ROLE_FORM = { roleName: 'creator', scopeId: '', ...DEFAULT_ELIGIBILITY };
+const rowsOf = (value) => (Array.isArray(value) ? value : Array.isArray(value?.data) ? value.data : []);
 
 export default function AdminUsersPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { notify } = useToast();
+  const [listQuery, setListQuery] = useState('');
+  const [listStatus, setListStatus] = useState('');
+  const [listRole, setListRole] = useState('');
+  const [listPage, setListPage] = useState(1);
+  const [statusTarget, setStatusTarget] = useState(null);
+  const [statusValue, setStatusValue] = useState('active');
+  const [statusBusy, setStatusBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
   const [username, setUsername] = useState('');
   const [resolved, setResolved] = useState(null);
   const [searched, setSearched] = useState(false);
@@ -51,6 +67,19 @@ export default function AdminUsersPage() {
     { formatError: (err) => errorMessage(err) },
   );
   const categories = Array.isArray(categorySections.categories.data) ? categorySections.categories.data : [];
+
+  const { sections: listSections, loadSection: reloadUsers, retry: retryUsers } = useAsyncSections(
+    { users: admin.listUsers },
+    {
+      q: listQuery || undefined,
+      accountStatus: listStatus || undefined,
+      role: listRole || undefined,
+      page: listPage,
+      limit: 20,
+    },
+    { formatError: (err) => errorMessage(err) },
+  );
+  const userRows = rowsOf(listSections.users.data);
 
   const self = Boolean(resolved && user && String(resolved.id) === String(user.id));
   const statusLabel = (value) => t(STATUS_KEYS[value] || 'common.status');
@@ -133,6 +162,32 @@ export default function AdminUsersPage() {
     }
   };
 
+  const openStatusDialog = (row) => {
+    setStatusTarget(row);
+    setStatusValue(STATUSES.includes(row.accountStatus) ? row.accountStatus : 'active');
+  };
+
+  const confirmStatus = async () => {
+    const target = statusTarget;
+    if (!target) return;
+    setStatusBusy(true);
+    try {
+      await admin.setUserStatus(target.id, statusValue);
+      setStatusTarget(null);
+      setNotice({ message: t('admin.statusChanged'), tone: 'success' });
+      notify(t('admin.statusChanged'), 'success');
+      setResolved((current) => current && String(current.id) === String(target.id)
+        ? { ...current, accountStatus: statusValue }
+        : current);
+      await reloadUsers('users', true);
+    } catch (err) {
+      setNotice({ message: errorMessage(err), tone: 'error' });
+      notify(errorMessage(err), 'error');
+    } finally {
+      setStatusBusy(false);
+    }
+  };
+
   const grantRole = async (event) => {
     event.preventDefault();
     if (!resolved || self) return;
@@ -203,6 +258,68 @@ export default function AdminUsersPage() {
   return (
     <>
       <PageHeader eyebrow={t('ux.manage')} title={t('admin.usersTitle')} />
+      <section className="card">
+        <div className="filter-grid">
+          <Field label={t('admin.search')} value={listQuery} maxLength={200} onChange={(event) => { setListQuery(event.target.value); setListPage(1); }} />
+          <Field as="select" label={t('admin.status')} value={listStatus} onChange={(event) => { setListStatus(event.target.value); setListPage(1); }}>
+            <option value="">{t('admin.allStatuses')}</option>
+            {[...STATUSES, 'pending', 'deleted'].map((value) => (
+              <option key={value} value={value}>{statusLabel(value) || value}</option>
+            ))}
+          </Field>
+          <Field as="select" label={t('admin.role')} value={listRole} onChange={(event) => { setListRole(event.target.value); setListPage(1); }}>
+            <option value="">{t('roles.user')}</option>
+            <option value="user">{t('roles.user')}</option>
+            <option value="admin">{t('roles.admin')}</option>
+          </Field>
+        </div>
+        <PageState
+          loading={listSections.users.loading}
+          error={listSections.users.error}
+          onRetry={() => retryUsers('users')}
+          empty={!userRows.length}
+          emptyText={t('common.empty')}
+        >
+          {() => (
+            <>
+              <div className="table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>{t('admin.lookupUsername')}</th>
+                      <th>{t('admin.email')}</th>
+                      <th>{t('admin.role')}</th>
+                      <th>{t('admin.status')}</th>
+                      <th>{t('common.actions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {userRows.map((row) => (
+                      <tr key={row.id}>
+                        <td><strong className="wrap-anywhere">{row.username}</strong></td>
+                        <td className="wrap-anywhere">{row.email}</td>
+                        <td>{roleLabel(row.role)}</td>
+                        <td><StatusBadge tone={statusTone(row.accountStatus)}>{statusLabel(row.accountStatus) || row.accountStatus}</StatusBadge></td>
+                        <td>
+                          <button
+                            type="button"
+                            className="ghost"
+                            disabled={statusBusy || (user && String(row.id) === String(user.id))}
+                            onClick={() => openStatusDialog(row)}
+                          >
+                            {t('admin.changeStatus')}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Pagination meta={listSections.users.meta} onChange={({ page }) => setListPage(page)} />
+            </>
+          )}
+        </PageState>
+      </section>
       <form className="card" onSubmit={lookup}>
         <Field label={t('admin.lookupUsername')} value={username} onChange={(event) => setUsername(event.target.value)} error={fields.username} required />
         <button disabled={looking || busy}>{looking ? t('common.loading') : t('admin.lookup')}</button>
@@ -324,6 +441,31 @@ export default function AdminUsersPage() {
           </PageState>
         </div>
       )}
+      <Modal
+        open={Boolean(statusTarget)}
+        onClose={() => setStatusTarget(null)}
+        title={`${t('admin.changeStatus')}: ${statusTarget?.username || ''}`}
+        closeLabel={t('common.close')}
+        size="narrow"
+        footer={(
+          <>
+            <button type="button" className="ghost" disabled={statusBusy} onClick={() => setStatusTarget(null)}>{t('common.cancel')}</button>
+            <button type="button" disabled={statusBusy} onClick={confirmStatus}>{statusBusy ? t('common.saving') : t('admin.changeStatus')}</button>
+          </>
+        )}
+      >
+        <p className="muted">{t('admin.changeStatusConfirm')}</p>
+        <Field as="select" label={t('admin.newStatus')} value={statusValue} onChange={(event) => setStatusValue(event.target.value)}>
+          {STATUSES.map((value) => <option key={value} value={value}>{statusLabel(value)}</option>)}
+        </Field>
+      </Modal>
+      <StatusDialog
+        open={Boolean(notice)}
+        onClose={() => setNotice(null)}
+        title={t('admin.usersTitle')}
+        message={notice?.message || ''}
+        tone={notice?.tone || 'info'}
+      />
     </>
   );
 }

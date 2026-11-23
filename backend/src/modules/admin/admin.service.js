@@ -39,7 +39,22 @@ const create = async (adminId, input) => {
   return ad;
 };
 
-const list = (query, page) => paginate(AdPost, { where: query.status ? { status: query.status } : {} }, page);
+const list = (query, page) => {
+  const where = {};
+  if (query.status) where.status = query.status;
+  if (query.q) {
+    where[Op.or] = [
+      { adTitle: { [Op.like]: `%${query.q}%` } },
+      { adContent: { [Op.like]: `%${query.q}%` } },
+    ];
+  }
+  if (query.targetAudience) where.targetAudience = { [Op.like]: `%${query.targetAudience}%` };
+  const dates = [];
+  if (query.from) dates.push({ [Op.or]: [{ endDate: null }, { endDate: { [Op.gte]: new Date(query.from) } }] });
+  if (query.to) dates.push({ [Op.or]: [{ startDate: null }, { startDate: { [Op.lte]: new Date(query.to) } }] });
+  if (dates.length) where[Op.and] = dates;
+  return paginate(AdPost, { where }, page);
+};
 
 const find = async (id) => {
   const ad = await AdPost.findByPk(id);

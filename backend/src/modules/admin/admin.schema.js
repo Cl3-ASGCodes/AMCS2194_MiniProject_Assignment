@@ -7,6 +7,7 @@ const idParam = z.object({
 
 const datetime = z.string().refine((d) => !Number.isNaN(Date.parse(d)), 'Invalid datetime');
 const status = z.enum(['draft', 'active', 'paused', 'ended']);
+const accountStatus = z.enum(['pending', 'active', 'suspended', 'banned', 'deleted']);
 
 const datesValid = (b) => !(b.startDate && b.endDate) || new Date(b.endDate) > new Date(b.startDate);
 
@@ -38,7 +39,22 @@ const adUpdate = z.object({
 });
 
 const adList = z.object({
-  query: z.object({ status: status.optional() }).partial(),
+  query: z.object({
+    status: status.optional(),
+    q: z.string().max(200).optional(),
+    targetAudience: z.string().max(255).optional(),
+    from: datetime.optional(),
+    to: datetime.optional(),
+    sort: z.enum(['startDate', 'endDate', 'adTitle', 'status']).optional(),
+  }).partial().refine((q) => !(q.from && q.to && new Date(q.to) < new Date(q.from)), 'to must be after from'),
+});
+
+const userList = z.object({
+  query: z.object({
+    q: z.string().max(200).optional(),
+    accountStatus: accountStatus.optional(),
+    role: z.enum(['user', 'admin']).optional(),
+  }).partial(),
 });
 
 const userStatus = z.object({
@@ -73,4 +89,4 @@ const roleRevoke = z.object({
   }),
 });
 
-module.exports = { idParam, adCreate, adUpdate, adList, userStatus, roleGrant, roleRevoke };
+module.exports = { idParam, adCreate, adUpdate, adList, userList, userStatus, roleGrant, roleRevoke };

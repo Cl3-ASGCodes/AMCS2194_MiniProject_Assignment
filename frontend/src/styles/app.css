@@ -329,7 +329,16 @@ th { color:var(--mut); font-size:12px; font-weight:700; }
 .feed-card { width:100%; max-width:none; }
 .signin-prompt { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
 .status-line { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.admin-table { min-width:640px; }
 .admin-table td:last-child { white-space:nowrap; }
+.form-preview-grid { display:grid; grid-template-columns:minmax(0,2fr) minmax(240px,1fr); gap:18px; align-items:start; }
+.ad-preview-panel { min-width:0; padding:14px; border:1px dashed var(--line); border-radius:var(--radius); background:var(--soft); }
+.ad-preview-panel h3 { margin:0 0 10px; font-size:14px; }
+.ad-preview-card { display:grid; gap:8px; min-width:0; padding:14px; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); overflow-wrap:anywhere; }
+.ad-preview-card h4 { margin:0; font-size:18px; letter-spacing:-.02em; }
+.ad-preview-card p { margin:0; color:var(--mut); font-size:13px; line-height:1.5; }
+.ad-preview-media { display:block; width:100%; max-height:220px; border-radius:10px; object-fit:cover; background:var(--soft); }
+.ad-preview-meta { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:12px; color:var(--mut); }
 .dev-login-roles { margin:0 0 4px; font-size:11px; color:var(--mut); overflow-wrap:anywhere; }
 .moderation-list { display:grid; gap:12px; }
 .moderation-row { display:grid; gap:8px; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--soft); }
@@ -391,7 +400,7 @@ th { color:var(--mut); font-size:12px; font-weight:700; }
   .mobile-nav { display:block; }
   .feed-layout { grid-template-columns:1fr; }
   .feed-rail { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
-  .detail-layout, .checkout-layout, .tier-manager-layout { grid-template-columns:1fr; }
+  .detail-layout, .checkout-layout, .tier-manager-layout, .form-preview-grid { grid-template-columns:1fr; }
   .forum-layout { grid-template-columns:1fr; }
   .forum-sidebar { position:static; }
   .forum-category-nav { display:flex; flex-wrap:wrap; }

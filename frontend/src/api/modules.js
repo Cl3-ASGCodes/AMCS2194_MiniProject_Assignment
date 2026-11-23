@@ -147,6 +147,7 @@ export const admin = {
   createAd: (body) => unwrap(api.post('/admin/ads', body)),
   updateAd: (id, body) => unwrap(api.put(`/admin/ads/${id}`, body)),
   removeAd: (id) => unwrap(api.delete(`/admin/ads/${id}`)),
+  listUsers: (params = {}, options = {}) => get('/admin/users', params, options),
   setUserStatus: (id, accountStatus) => unwrap(api.patch(`/admin/users/${id}/status`, { accountStatus })),
   listUserRoles: (id, options = {}) => getOptional(`/admin/users/${id}/roles`, options),
   grantUserRole: (id, body) => unwrap(api.post(`/admin/users/${id}/roles`, body)),

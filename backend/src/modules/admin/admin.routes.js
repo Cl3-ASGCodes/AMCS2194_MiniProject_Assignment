@@ -31,7 +31,7 @@ router.get('/dashboard/errors', admin, validate(dashboardSchema.errors), paginat
   res.json(await dashboard.errors(req.validated.query, req.page));
 }));
 
-router.get('/ads', admin, validate(schema.adList), pagination({ sortable: ['startDate'] }), asyncHandler(async (req, res) => {
+router.get('/ads', admin, validate(schema.adList), pagination({ sortable: ['startDate', 'endDate', 'adTitle', 'status'] }), asyncHandler(async (req, res) => {
   const { rows, meta } = await service.list(req.validated.query, req.page);
   res.json({ data: rows, meta });
 }));
@@ -60,6 +60,11 @@ router.delete('/ads/:id', admin, validate(schema.idParam), asyncHandler(async (r
   res.json({ data: result });
 }));
 
+router.get('/users', admin, validate(schema.userList), pagination({ sortable: ['createdAt', 'username', 'accountStatus', 'role'] }), asyncHandler(async (req, res) => {
+  const { rows, meta } = await users.listUsers(req.validated.query, req.page);
+  res.json({ data: rows, meta });
+}));
+
 router.patch('/users/:id/status', admin, validate(schema.userStatus), asyncHandler(async (req, res) => {
   res.json({ data: await users.setStatus(req.params.id, req.user.id, req.body.accountStatus, req) });
 }));
@@ -82,11 +87,12 @@ reg('get', '/admin/dashboard/overview', 'Admin dashboard overview', dashboardSch
 reg('get', '/admin/dashboard/ads/performance', 'Admin dashboard ad performance', dashboardSchema.performance);
 reg('get', '/admin/dashboard/reports', 'Admin dashboard report groups', dashboardSchema.reports);
 reg('get', '/admin/dashboard/errors', 'Admin dashboard error log', dashboardSchema.errors);
-reg('get', '/admin/ads', 'List ads (?status=)', schema.adList);
+reg('get', '/admin/ads', 'List ads with filters', schema.adList);
 reg('get', '/admin/ads/:id', 'Get one ad', schema.idParam);
 reg('post', '/admin/ads', 'Create an ad', schema.adCreate);
 reg('put', '/admin/ads/:id', 'Update an ad', schema.adUpdate);
 reg('delete', '/admin/ads/:id', 'Delete an ad', schema.idParam);
+reg('get', '/admin/users', 'List users with status filters', schema.userList);
 reg('patch', '/admin/users/:id/status', 'Set user account status', schema.userStatus);
 reg('get', '/admin/users/:id/roles', 'List user role grants', schema.idParam);
 reg('post', '/admin/users/:id/roles', 'Grant a role', schema.roleGrant);
