@@ -409,7 +409,7 @@ Mounted only when `NODE_ENV !== 'production'` (`backend/src/routes.js:23`).
 
 This API can mint tokens for `user`, `creator`, `moderator`, and `admin`; scoped roles are granted through admin/forum APIs. It must never be exposed in production.
 
-The same wipe-and-reseed flow is available from `backend/` as `npm run db:reset -- --confirm=<DB_NAME>`; omit `--confirm` for an interactive typed prompt. It requires `ALLOW_DB_WIPE=true`, a non-production `NODE_ENV`, a Redis lock, and CREATE/DROP privileges for `DB_NAME`. After a reset, mint a new dev token because the seeded `users` table replaces all existing accounts.
+The same wipe-and-reseed flow is available from `backend/` as `npm run db:reset -- --confirm=<DB_NAME>`; omit `--confirm` for an interactive typed prompt. It requires `ALLOW_DB_WIPE=true`, a non-production `NODE_ENV`, a Redis lock, and CREATE/DROP privileges for tables in `DB_NAME`. When the app DB user lacks those privileges, use `bash scripts/dev.sh db-reset` from the repo root, or `npm run db:reset:admin -- --confirm=<DB_NAME>` from `backend/` with `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`/`DB_NAME`, and the rest of the root `.env` loaded. The admin script maps `MYSQL_ROOT_PASSWORD` to `DB_PASSWORD` and defaults `DB_ROOT_USER` to `root`. Maintenance-connection access denial now returns `503 DB_RESET_PRIVILEGES` instead of a raw 500. After a reset, mint a new dev token because the seeded `users` table replaces all existing accounts.
 
 ## 5. Data model map
 

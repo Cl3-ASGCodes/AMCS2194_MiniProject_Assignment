@@ -12,7 +12,13 @@ const cache = require('../services/cache');
 const LOCK_KEY = 'db-reset:lock';
 const LOCK_TTL_SECONDS = 600;
 const SYSTEM_SCHEMAS = new Set(['mysql', 'information_schema', 'performance_schema', 'sys']);
-const COUNT_TABLES = ['users', 'items', 'tiers', 'purchases', 'feed_posts'];
+const COUNT_TABLES = {
+  users: 'users',
+  marketplace_items: 'items',
+  subscription_tiers: 'tiers',
+  purchases: 'purchases',
+  feed_posts: 'posts',
+};
 
 const assertResetAllowed = ({ confirmDbName, config = env } = {}) => {
   if (config.NODE_ENV === 'production') throw new AppError(403, 'DB_RESET_PRODUCTION', 'Database reset is not allowed in production');
@@ -53,17 +59,29 @@ const releaseLock = async (token) => {
 };
 
 const recreateDatabase = async () => {
-  const connection = await mysql.createConnection(connectionConfig('mysql'));
+  let connection;
   try {
-    await connection.query(`DROP DATABASE IF EXISTS \`${env.DB_NAME}\``);
-    await connection.query(`CREATE DATABASE \`${env.DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    connection = await mysql.createConnection(connectionConfig(env.DB_NAME));
+    await connection.query('SET FOREIGN_KEY_CHECKS = 0');
+    const [tables] = await connection.query(
+      'SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?',
+      [env.DB_NAME],
+    );
+    for (const table of tables) {
+      const name = String(table.name).replace(/`/g, '``');
+      await connection.query(`DROP TABLE IF EXISTS \`${name}\``);
+    }
+    await connection.query('SET FOREIGN_KEY_CHECKS = 1');
   } catch (err) {
     if (['ER_DBACCESS_DENIED_ERROR', 'ER_ACCESS_DENIED_ERROR', 'ER_CREATE_DB_WITH_READ_ONLY'].includes(err.code)) {
       throw new AppError(503, 'DB_RESET_PRIVILEGES', 'Database user lacks CREATE/DROP privileges');
     }
     throw err;
   } finally {
-    try { await connection.end(); } catch (_) { void 0; }
+    if (connection) {
+      try { await connection.query('SET FOREIGN_KEY_CHECKS = 1'); } catch (_) { void 0; }
+      try { await connection.end(); } catch (_) { void 0; }
+    }
   }
 };
 
@@ -91,9 +109,9 @@ const applySeedSql = async () => {
 
 const countRows = async () => {
   const counts = {};
-  for (const table of COUNT_TABLES) {
+  for (const [table, key] of Object.entries(COUNT_TABLES)) {
     const [rows] = await sequelize.query(`SELECT COUNT(*) AS count FROM \`${table}\``);
-    counts[table === 'feed_posts' ? 'posts' : table] = Number(rows[0].count);
+    counts[key] = Number(rows[0].count);
   }
   return counts;
 };
@@ -102,11 +120,8 @@ const resetDatabase = async ({ confirmDbName, logger: log = logger } = {}) => {
   assertResetAllowed({ confirmDbName });
   const startedAt = Date.now();
   const lockToken = await acquireLock();
-  let poolClosed = false;
   try {
     log.warn('database reset started', { database: env.DB_NAME, nodeEnv: env.NODE_ENV });
-    await sequelize.close();
-    poolClosed = true;
     await recreateDatabase();
     await sequelize.authenticate();
     await umzug.up();
@@ -128,9 +143,6 @@ const resetDatabase = async ({ confirmDbName, logger: log = logger } = {}) => {
     log.error('database reset failed', { database: env.DB_NAME, error: err.message });
     throw err;
   } finally {
-    if (poolClosed) {
-      try { await sequelize.authenticate(); } catch (err) { log.error('database reconnect failed', { error: err.message }); }
-    }
     await releaseLock(lockToken);
   }
 };
@@ -147,12 +159,17 @@ const cliConfirm = async () => {
   }
 };
 
-module.exports = { resetDatabase, assertResetAllowed, splitSqlStatements };
+module.exports = { resetDatabase, recreateDatabase, assertResetAllowed, splitSqlStatements };
 
 if (require.main === module) {
   (async () => {
     const confirmDbName = await cliConfirm();
-    const summary = await resetDatabase({ confirmDbName, logger: console });
-    console.log(JSON.stringify(summary, null, 2));
+    try {
+      const summary = await resetDatabase({ confirmDbName, logger: console });
+      console.log(JSON.stringify(summary, null, 2));
+    } finally {
+      await sequelize.close();
+      cache.redis.disconnect();
+    }
   })().catch((e) => { console.error(e); process.exit(1); });
 }
