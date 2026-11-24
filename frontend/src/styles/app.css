@@ -1,3 +1,8 @@
+@import './tokens.css';
+@import './foundation.css';
+@import './shell.css';
+@import './components.css';
+
 :root {
   --bg:#fbf9ff; --fg:#241d35; --mut:#716a80; --card:#fff; --line:#e9e3f3;
   --acc:#7c3aed; --accs:#c026d3; --ok:#15803d; --bad:#b91c1c; --warn:#b45309;

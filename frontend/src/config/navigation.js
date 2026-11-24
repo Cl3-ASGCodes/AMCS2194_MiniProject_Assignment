@@ -1,52 +1,73 @@
 export const EXACT_NAV_PATHS = new Set(['/', '/forum']);
 
+export const railLinkClass = ({ isActive }) => (isActive ? 'nav-link shell-rail-link active' : 'nav-link shell-rail-link');
+
 export function buildNavGroups({ t, permissions }) {
   const { signedIn, verified, creator, manageItems, admin, moderate } = permissions;
   return [
     {
       key: 'explore',
       label: t('ux.explore'),
+      icon: 'compass',
       links: [
-        { to: '/', label: t('nav.home') },
-        { to: '/tiers', label: t('links.tiers') },
-        { to: '/items', label: t('links.items') },
-        { to: '/ads/active', label: t('links.activeAds') },
+        { to: '/', label: t('nav.home'), icon: 'home' },
+        { to: '/tiers', label: t('links.tiers'), icon: 'sparkles' },
+        { to: '/items', label: t('links.items'), icon: 'market' },
+        { to: '/ads/active', label: t('links.activeAds'), icon: 'chart' },
       ],
     },
     {
       key: 'community',
       label: t('ux.community'),
+      icon: 'forum',
       links: [
-        { to: '/feed', label: t('links.feed') },
-        { to: '/posts', label: t('links.posts') },
-        { to: '/forum', label: t('links.forum') },
-        { to: '/forum/threads', label: t('links.forumThreads') },
+        { to: '/feed', label: t('links.feed'), icon: 'feed' },
+        { to: '/posts', label: t('links.posts'), icon: 'image' },
+        { to: '/forum', label: t('links.forum'), icon: 'forum' },
+        { to: '/forum/threads', label: t('links.forumThreads'), icon: 'comment' },
       ],
     },
     {
       key: 'mySpace',
       label: t('ux.mySpace'),
+      icon: 'profile',
       links: [
-        ...(signedIn ? [{ to: '/profile', label: t('nav.profile') }] : []),
-        ...(signedIn ? [{ to: '/settings', label: t('nav.settings') }] : []),
-        ...(signedIn && verified ? [{ to: '/subscriptions/me', label: t('links.subscriptions') }] : []),
-        ...(signedIn && verified ? [{ to: '/purchases/me', label: t('links.purchases') }] : []),
-        ...(signedIn && verified ? [{ to: '/skins', label: t('links.skins') }] : []),
-        ...(signedIn && verified ? [{ to: '/tips', label: t('links.tips') }] : []),
-        ...(creator && verified ? [{ to: '/creator/dashboard', label: t('social.creatorDashboard') }] : []),
-        ...(creator && verified ? [{ to: '/creator/tiers', label: t('links.creatorTiers') }] : []),
-        ...(manageItems && verified ? [{ to: '/creator/items', label: t('links.creatorItems') }] : []),
+        ...(signedIn ? [{ to: '/profile', label: t('nav.profile'), icon: 'profile' }] : []),
+        ...(signedIn ? [{ to: '/settings', label: t('nav.settings'), icon: 'settings' }] : []),
+        ...(signedIn && verified ? [{ to: '/subscriptions/me', label: t('links.subscriptions'), icon: 'wallet' }] : []),
+        ...(signedIn && verified ? [{ to: '/purchases/me', label: t('links.purchases'), icon: 'receipt' }] : []),
+        ...(signedIn && verified ? [{ to: '/skins', label: t('links.skins'), icon: 'skin' }] : []),
+        ...(signedIn && verified ? [{ to: '/tips', label: t('links.tips'), icon: 'gift' }] : []),
+        ...(creator && verified ? [{ to: '/creator/dashboard', label: t('social.creatorDashboard'), icon: 'chart' }] : []),
+        ...(creator && verified ? [{ to: '/creator/tiers', label: t('links.creatorTiers'), icon: 'star' }] : []),
+        ...(manageItems && verified ? [{ to: '/creator/items', label: t('links.creatorItems'), icon: 'market' }] : []),
       ],
     },
     {
       key: 'operations',
       label: t('ux.operations'),
+      icon: 'shield',
       links: [
-        ...(admin ? [{ to: '/admin/dashboard', label: t('links.dashboard') }] : []),
-        ...(admin ? [{ to: '/admin/ads', label: t('links.adminAds') }] : []),
-        ...(admin ? [{ to: '/admin/users', label: t('links.adminUsers') }] : []),
-        ...(moderate && verified ? [{ to: '/moderation', label: t('links.moderation') }] : []),
+        ...(admin ? [{ to: '/admin/dashboard', label: t('links.dashboard'), icon: 'chart' }] : []),
+        ...(admin ? [{ to: '/admin/ads', label: t('links.adminAds'), icon: 'chart' }] : []),
+        ...(admin ? [{ to: '/admin/users', label: t('links.adminUsers'), icon: 'users' }] : []),
+        ...(moderate && verified ? [{ to: '/moderation', label: t('links.moderation'), icon: 'shield' }] : []),
       ],
     },
   ].filter((group) => group.links.length > 0);
+}
+
+export function buildMobileNav({ t, permissions }) {
+  const links = [
+    { to: '/', label: t('nav.home'), icon: 'home' },
+    { to: '/feed', label: t('links.feed'), icon: 'feed' },
+    { to: '/forum', label: t('links.forum'), icon: 'forum' },
+    { to: '/items', label: t('links.items'), icon: 'market' },
+  ];
+
+  if (permissions.signedIn) {
+    links.push({ to: '/profile', label: t('nav.profile'), icon: 'profile' });
+  }
+
+  return links;
 }

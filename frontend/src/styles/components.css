@@ -1,0 +1,376 @@
+.ui-page-header.page-header {
+  align-items: flex-end;
+  padding: 4px 0 24px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--space-5);
+}
+
+.ui-page-header.page-header .eyebrow,
+.ui-hero.hero .eyebrow,
+.ui-tier-card.tier-card .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--acc);
+}
+
+.ui-page-header.page-header h1 {
+  font-size: var(--font-2xl);
+  letter-spacing: -.035em;
+}
+
+.ui-hero.hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--acc) 22%, var(--line));
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--hero-b) 24%, transparent), transparent 34%),
+    linear-gradient(135deg, color-mix(in srgb, var(--hero-a) 18%, var(--card)), var(--card) 62%);
+  box-shadow: var(--shadow);
+}
+
+.ui-hero.hero::after {
+  position: absolute;
+  top: -80px;
+  right: -40px;
+  width: 240px;
+  height: 240px;
+  border: 1px solid color-mix(in srgb, var(--acc) 18%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 42px color-mix(in srgb, var(--acc) 6%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.ui-hero.hero h1 {
+  max-width: 18ch;
+  font-size: clamp(30px, 4vw, 46px);
+  letter-spacing: -.04em;
+}
+
+.ui-hero.hero > p:not(.eyebrow) {
+  max-width: 62ch;
+  color: var(--mut);
+}
+
+.ui-shelf.shelf {
+  margin-top: var(--space-6);
+}
+
+.ui-shelf-head.shelf-head {
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.ui-shelf-head.shelf-head h2 {
+  font-size: var(--font-lg);
+  letter-spacing: -.02em;
+}
+
+.ui-section-panel.section-panel {
+  border-color: color-mix(in srgb, var(--acc) 14%, var(--line));
+  box-shadow: 0 12px 34px rgba(45, 24, 85, .06);
+}
+
+.ui-chip-row.chip-row {
+  gap: var(--space-2);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--soft);
+}
+
+.ui-tabs.tabs {
+  border-bottom-color: var(--line);
+}
+
+.ui-post-card.post-card {
+  gap: 0;
+  padding: var(--space-5);
+  border-color: color-mix(in srgb, var(--acc) 12%, var(--line));
+  box-shadow: 0 12px 32px rgba(45, 24, 85, .07);
+}
+
+.ui-post-card.post-card .post-head {
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.ui-post-card.post-card .post-content {
+  margin-bottom: var(--space-4);
+  line-height: var(--leading-normal);
+}
+
+.ui-post-card.post-card .post-media {
+  margin-bottom: var(--space-4);
+}
+
+.ui-post-card.post-card .post-media-image {
+  display: block;
+}
+
+.ui-post-card.post-card .post-media-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--soft);
+}
+
+.ui-post-card.post-card .post-translation {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border-left: 3px solid var(--info);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--info-soft);
+}
+
+.ui-post-card.post-card .post-foot {
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ui-post-engagement {
+  margin-bottom: var(--space-3);
+}
+
+.ui-engagement-bar.engagement-bar {
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+.ui-engagement-bar.engagement-bar .engagement-button {
+  gap: 7px;
+  padding: 7px 11px;
+  border-radius: 99px;
+}
+
+.ui-item-card.item-card {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--acc) 12%, var(--line));
+  box-shadow: 0 12px 32px rgba(45, 24, 85, .07);
+}
+
+.ui-item-card.item-card .item-art {
+  min-height: 152px;
+  border-radius: 0;
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+  border-left: 0;
+  border-top: 0;
+}
+
+.ui-item-card.item-card .item-art-media {
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+
+.ui-item-card.item-card .item-art-badge {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+}
+
+.ui-item-card.item-card .item-card-body {
+  gap: 8px;
+  padding: var(--space-4);
+}
+
+.ui-item-card.item-card .item-card-body h3 {
+  font-size: var(--font-base);
+  letter-spacing: -.015em;
+}
+
+.ui-item-card.item-card .item-card-body .btn {
+  justify-content: center;
+  gap: 7px;
+}
+
+.ui-tier-card.tier-card {
+  border-color: color-mix(in srgb, var(--acc) 16%, var(--line));
+  box-shadow: 0 16px 40px rgba(45, 24, 85, .08);
+}
+
+.ui-tier-card.tier-card .tier-price strong {
+  font-size: var(--font-2xl);
+  letter-spacing: -.04em;
+}
+
+.ui-tier-card.tier-card .tier-benefits {
+  margin-bottom: var(--space-4);
+  line-height: var(--leading-normal);
+}
+
+.ui-tier-card.tier-card .tier-actions {
+  gap: var(--space-2);
+}
+
+.ui-tier-card.tier-card .tier-actions .btn,
+.ui-tier-card.tier-card .tier-actions button,
+.ui-tier-card.tier-card > .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ui-status-badge.status-badge {
+  border-color: color-mix(in srgb, currentColor 28%, transparent);
+  background: color-mix(in srgb, currentColor 10%, var(--card));
+  font-weight: 800;
+}
+
+.ui-avatar.avatar {
+  border-color: color-mix(in srgb, var(--acc) 22%, var(--line));
+}
+
+.ui-author-link.author-link {
+  gap: var(--space-3);
+  padding: 3px 6px 3px 3px;
+  border-radius: 99px;
+}
+
+.ui-author-link.author-link:hover {
+  background: var(--soft);
+}
+
+.ui-alert.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.ui-fee-breakdown.fee-breakdown {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--soft);
+}
+
+.ui-fee-breakdown.fee-breakdown.compact {
+  margin-bottom: var(--space-3);
+}
+
+.ui-fee-breakdown.fee-breakdown .summary-row {
+  gap: var(--space-3);
+}
+
+.ui-empty-state.state-block {
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-5);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--soft) 60%, transparent);
+}
+
+.ui-empty-state.state-block .empty-art,
+.ui-state-page.state-page .state-mark {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--hero-a), var(--hero-b));
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.ui-state-page.state-page {
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-5);
+  text-align: center;
+}
+
+.ui-state-page.state-page .state-mark {
+  margin: 0 auto var(--space-4);
+}
+
+.ui-table-wrap.table-wrap {
+  border-color: color-mix(in srgb, var(--acc) 12%, var(--line));
+  border-radius: var(--radius);
+}
+
+.ui-table.data-table thead th {
+  color: var(--mut);
+  font-size: var(--font-xs);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.ui-table.data-table tbody tr:hover {
+  background: var(--soft);
+}
+
+.ui-kpi-card.kpi-card {
+  border-color: color-mix(in srgb, var(--acc) 12%, var(--line));
+  box-shadow: 0 12px 28px rgba(45, 24, 85, .06);
+}
+
+.ui-mini-bar.ctr-cell {
+  gap: var(--space-2);
+}
+
+.ui-receipt-card.receipt-card {
+  border-color: color-mix(in srgb, var(--acc) 16%, var(--line));
+  box-shadow: var(--shadow);
+}
+
+.ui-receipt-card.receipt-card .receipt-head {
+  align-items: center;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--space-4);
+}
+
+.ui-locked-content.locked-content .locked-teaser {
+  border-color: color-mix(in srgb, var(--acc) 26%, var(--line));
+  background: linear-gradient(135deg, var(--info-soft), var(--soft));
+  filter: none;
+  opacity: 1;
+}
+
+.ui-locked-content.locked-content .lock-glyph {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-2);
+  place-items: center;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--acc);
+}
+
+@media (max-width: 768px) {
+  .ui-page-header.page-header,
+  .ui-shelf-head.shelf-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ui-page-header.page-header h1,
+  .ui-hero.hero h1 {
+    font-size: var(--font-xl);
+  }
+
+  .ui-post-card.post-card {
+    padding: var(--space-4);
+  }
+
+  .ui-empty-state.state-block,
+  .ui-state-page.state-page {
+    padding: var(--space-5) var(--space-4);
+  }
+}

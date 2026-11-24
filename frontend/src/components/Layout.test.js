@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './Layout';
 
@@ -96,5 +96,73 @@ describe('Layout navigation', () => {
     fireEvent.change(input, { target: { value: 'art & design' } });
     fireEvent.submit(screen.getByRole('search'));
     expect(screen.getByTestId('location').textContent).toBe('/posts?q=art%20%26%20design');
+  });
+
+  it('renders primary destinations in the mobile bottom nav', () => {
+    useAuth.mockReturnValue({
+      user: { id: 1, roles: ['user', 'creator'], name: 'Ada Lovelace', accountStatus: 'active' },
+      logout: jest.fn(),
+    });
+    renderLayout('/feed');
+
+    const bottomNav = document.querySelector('.shell-bottom-nav');
+    expect(bottomNav).toBeTruthy();
+    expect(bottomNav.querySelectorAll('a').length).toBe(5);
+    expect(bottomNav.querySelector('a.active').getAttribute('href')).toBe('/feed');
+  });
+
+  it('opens the command sheet with the keyboard shortcut and filters navigation', () => {
+    useAuth.mockReturnValue({
+      user: { id: 1, roles: ['user', 'creator'], name: 'Ada Lovelace', accountStatus: 'active' },
+      logout: jest.fn(),
+    });
+    renderLayout();
+    fireEvent.keyDown(document, { key: 'k', metaKey: true });
+
+    const dialog = screen.getByRole('dialog');
+    const input = within(dialog).getByPlaceholderText('ux.searchPlaceholder');
+    fireEvent.change(input, { target: { value: 'creator' } });
+
+    expect(within(dialog).getByText('links.creatorTiers')).toBeTruthy();
+    expect(within(dialog).queryByText('nav.home')).toBeNull();
+  });
+
+  it('submits the command search and closes the sheet', () => {
+    const Location = () => {
+      const location = useLocation();
+      return <div data-testid="location">{`${location.pathname}${location.search}`}</div>;
+    };
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Layout />
+        <Routes>
+          <Route path="/" element={<div />} />
+          <Route path="/posts" element={<Location />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByTitle('ux.searchPosts'));
+
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByPlaceholderText('ux.searchPlaceholder'), { target: { value: 'skin guides' } });
+    fireEvent.submit(dialog.querySelector('form'));
+
+    expect(screen.getByTestId('location').textContent).toBe('/posts?q=skin%20guides');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens the user menu and logs out', () => {
+    const logout = jest.fn();
+    useAuth.mockReturnValue({
+      user: { id: 1, roles: ['user'], name: 'Ada Lovelace', accountStatus: 'active' },
+      logout,
+    });
+    renderLayout();
+
+    fireEvent.click(screen.getByRole('button', { name: /Ada Lovelace/ }));
+    expect(screen.getByText('nav.logout')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('nav.logout'));
+    expect(logout).toHaveBeenCalled();
   });
 });
