@@ -314,6 +314,27 @@ th { color:var(--mut); font-size:12px; font-weight:700; }
 .skin-preview { min-height:120px; border-radius:var(--radius); background:linear-gradient(135deg,var(--hero-a),var(--hero-b)); color:#fff; padding:16px; display:flex; flex-direction:column; justify-content:flex-end; }
 .skin-preview.default { background:linear-gradient(135deg,var(--mut),var(--line)); }
 .skin-swatch { display:inline-block; width:16px; height:16px; border-radius:50%; margin-right:5px; border:2px solid rgba(255,255,255,.7); }
+.button-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.localized-money { display:inline-grid; gap:2px; }
+.localized-money-note { font-size:11px; font-weight:500; }
+.tier-price strong .localized-money { color:inherit; font-weight:inherit; }
+.tier-price strong .localized-money-note { color:var(--mut); font-weight:500; }
+.skin-controls { max-width:220px; margin-bottom:12px; }
+.skin-preview-panel { display:grid; grid-template-columns:minmax(220px,320px) minmax(0,1fr); gap:18px; align-items:center; margin-bottom:16px; }
+.skin-profile-preview { overflow:hidden; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); }
+.skin-preview-banner { min-height:150px; padding:18px; color:#fff; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; }
+.skin-preview-handle { font-size:13px; font-weight:700; overflow-wrap:anywhere; }
+.skin-preview-body { display:grid; gap:3px; padding:12px 14px; }
+.skin-preview-details { display:grid; gap:8px; align-content:start; }
+.skin-preview-details h2 { margin:0; font-size:20px; }
+.skin-card { padding:0; overflow:hidden; }
+.skin-card-selected { border-color:var(--acc); box-shadow:0 0 0 2px color-mix(in srgb, var(--acc) 20%, transparent); }
+.skin-card-preview { width:100%; min-height:110px; border:0; padding:16px; color:#fff; display:flex; align-items:flex-end; cursor:pointer; text-align:left; }
+.skin-card-preview:focus-visible { outline:3px solid var(--acc); outline-offset:-3px; }
+.skin-card-mark { font-size:26px; font-weight:900; text-shadow:0 2px 6px rgba(0,0,0,.3); }
+.skin-card-content { display:grid; gap:8px; padding:14px; }
+.skin-card-content h3 { margin:0; font-size:16px; }
+.skin-card-content .ghost { justify-self:start; }
 .forum-layout { display:grid; grid-template-columns:minmax(180px,220px) minmax(0,1fr); gap:16px; align-items:start; }
 .forum-sidebar { position:sticky; top:16px; }
 .forum-sidebar h2 { margin:0 0 10px; font-size:14px; }
@@ -421,6 +442,8 @@ th { color:var(--mut); font-size:12px; font-weight:700; }
   .hero { padding:24px 18px; border-radius:var(--radius); }
   .hero h1 { font-size:26px; }
   .quick-grid, .skin-grid { grid-template-columns:1fr; }
+  .skin-preview-panel { grid-template-columns:1fr; }
+  .skin-profile-preview { max-width:360px; }
   .module-table { font-size:12px; }
 }
 @media (max-width:360px) {

@@ -3,19 +3,22 @@ import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { tips } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
+import CurrencySelect from '../../components/CurrencySelect';
 import Field from '../../components/Field';
+import LocalizedMoney from '../../components/LocalizedMoney';
 import { useToast } from '../../components/Toast';
 import { Avatar, InlineAlert, Money, ReceiptCard } from '../../components/ui';
 
-const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 const PRESETS = [5, 10, 25, 50];
-const emptyForm = { creatorId: '', amount: '', currency: 'MYR', country: '', message: '', failPayment: false };
+const emptyForm = { creatorId: '', amount: '', country: '', message: '', failPayment: false };
 
 export default function TipForm({ creatorId = '', creatorName = '', compact = false, onSuccess }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { notify } = useToast();
   const canAct = user?.accountStatus === 'active';
+  const { currency, setCurrency } = useCurrency();
   const [form, setForm] = useState(() => ({ ...emptyForm, creatorId: String(creatorId || '') }));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -37,7 +40,7 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
         {
           creatorId: Number(form.creatorId),
           amount: Number(form.amount),
-          currency: form.currency,
+          currency,
           ...(form.country ? { country: form.country.toUpperCase() } : {}),
           ...(form.message ? { message: form.message } : {}),
         },
@@ -51,7 +54,7 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
         amount: charge?.amountCharged,
         status,
         charge,
-        currency: form.currency,
+        currency,
       };
       setResult(next);
       if (status === 'paid') {
@@ -103,16 +106,17 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
               className={String(form.amount) === String(amount) ? '' : 'ghost'}
               onClick={() => setForm((prev) => ({ ...prev, amount: String(amount) }))}
             >
-              {amount} {form.currency}
+              {amount} {currency}
             </button>
           ))}
         </div>
         {!creatorId && <Field label={t('tips.creatorId')} type="number" min="1" value={form.creatorId} required onChange={(e) => setForm({ ...form, creatorId: e.target.value })} error={errors.creatorId} />}
         <Field label={t('tips.amount')} type="number" min="0.01" step="0.01" value={form.amount} required onChange={(e) => setForm({ ...form, amount: e.target.value })} error={errors.amount} />
-        <Field as="select" label={t('tips.currency')} value={form.currency} required onChange={(e) => setForm({ ...form, currency: e.target.value })} error={errors.currency}>
-          {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
-        </Field>
+        <CurrencySelect label={t('tips.currency')} value={currency} onChange={setCurrency} error={errors.currency} required />
         <Field label={t('tips.country')} value={form.country} maxLength={2} onChange={(e) => setForm({ ...form, country: e.target.value.toUpperCase() })} error={errors.country} />
+        {Number(form.amount) > 0 && (
+          <div className="summary-row"><span>{t('ux.localizedPrice')}</span><strong><LocalizedMoney value={form.amount} currency={currency} country={form.country} /></strong></div>
+        )}
         <Field as="textarea" rows={3} label={t('tips.message')} value={form.message} maxLength={255} onChange={(e) => setForm({ ...form, message: e.target.value })} error={errors.message} />
         {process.env.NODE_ENV !== 'production' && (
           <label className="check">

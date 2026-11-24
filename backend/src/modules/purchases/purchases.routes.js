@@ -18,7 +18,7 @@ router.post('/', write, validate(schema.purchase), asyncHandler(async (req, res)
   res.status(201).json({ data: result });
 }));
 
-router.get('/quote', requireAuth, rate.strict, validate(schema.quote), asyncHandler(async (req, res) => {
+router.get('/quote', rate.quote, validate(schema.quote), asyncHandler(async (req, res) => {
   res.json({ data: await service.quote(req.validated.query) });
 }));
 
@@ -30,7 +30,7 @@ router.get('/me', requireAuth, pagination({ sortable: ['purchasedAt'] }), asyncH
 const reg = (method, path, summary, request) =>
   openapi.register({ method, path, tag: 'purchases', summary, auth: true, request });
 reg('post', '/purchases', 'Buy a marketplace item', schema.purchase);
-reg('get', '/purchases/quote', 'Preview purchase conversion and fees', schema.quote);
+openapi.register({ method: 'get', path: '/purchases/quote', tag: 'purchases', summary: 'Preview purchase conversion and fees', auth: false, request: schema.quote });
 reg('get', '/purchases/me', 'My purchases');
 
 module.exports = router;

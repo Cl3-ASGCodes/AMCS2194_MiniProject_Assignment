@@ -1,15 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import Field from '../../components/Field';
+import CurrencySelect from '../../components/CurrencySelect';
+import LocalizedMoney from '../../components/LocalizedMoney';
 import Modal from '../../components/Modal';
-import { InlineAlert, LimitedText, Money, StatusBadge } from '../../components/ui';
-
-const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
+import { InlineAlert, LimitedText, StatusBadge } from '../../components/ui';
 
 export default function SubscribeDialog({
   open,
   tier,
   currency = 'MYR',
-  currencies = CURRENCIES,
   onCurrencyChange,
   busy = false,
   failPayment = false,
@@ -37,14 +35,10 @@ export default function SubscribeDialog({
       <div className="subscribe-summary">
         <p className="wrap-anywhere"><LimitedText>{tier.tierName}</LimitedText></p>
         <div className="payment-summary">
-          <div className="summary-row"><span>{t('ux.baseMYR')}</span><strong><Money value={tier.price} currency={tier.currency || 'MYR'} /></strong></div>
+          <div className="summary-row"><span>{t('ux.baseMYR')}</span><strong><LocalizedMoney value={tier.price} currency={currency} sourceCurrency={tier.currency || 'MYR'} /></strong></div>
           <div className="summary-row"><span>{t('tiers.billingCycle')}</span><strong>{t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}</strong></div>
         </div>
-        {typeof onCurrencyChange === 'function' && (
-          <Field as="select" label={t('ux.selectedCurrency')} value={currency} onChange={(event) => onCurrencyChange(event.target.value)}>
-            {currencies.map((option) => <option key={option} value={option}>{option}</option>)}
-          </Field>
-        )}
+        {typeof onCurrencyChange === 'function' && <CurrencySelect value={currency} onChange={onCurrencyChange} />}
         <p className="muted wrap-anywhere">{t('subscriptions.confirmMessage', { tier: tier.tierName, currency })}</p>
         <p className="fee-note"><strong>{t('ux.creatorFeeTitle')}</strong> {t('ux.creatorFeeText')}</p>
         {failPayment && <InlineAlert tone="warning">{t('checkout.forceFail')}</InlineAlert>}

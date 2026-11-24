@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { items } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
+import CurrencySelect from '../../components/CurrencySelect';
 import Field from '../../components/Field';
+import LocalizedMoney from '../../components/LocalizedMoney';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { ChipFilter, ItemCard, PageHeader, itemTypeLabel } from '../../components/ui';
@@ -16,6 +19,7 @@ export default function ItemBrowsePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [creatorId, setCreatorId] = useState(searchParams.get('creatorId') || '');
   const [page, setPage] = useState(1);
+  const { currency, setCurrency } = useCurrency();
   const itemType = searchParams.get('type') || '';
 
   const loaders = useMemo(() => ({
@@ -79,6 +83,7 @@ export default function ItemBrowsePage() {
       <section className="card">
         <div className="filter-grid">
           <Field label={t('items.creatorId')} type="number" value={creatorId} onChange={(e) => changeCreator(e.target.value)} />
+          <CurrencySelect value={currency} onChange={setCurrency} />
         </div>
         <ChipFilter options={typeOptions} value={itemType} onChange={changeType} label={t('items.filterType')} />
       </section>
@@ -94,6 +99,7 @@ export default function ItemBrowsePage() {
                   badge={label}
                   creatorLabel={t('ux.fromCreator')}
                   priceLabel={t('common.amount')}
+                  priceNode={<LocalizedMoney value={item.price} currency={currency} />}
                   buyLabel={t('items.buy')}
                   buyTo={buyTo(item)}
                   canBuy={canBuy}

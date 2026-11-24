@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { creators, engagement, items, subscriptions, tiers, users } from '../../api/modules';
 import { hasRole, useAuth } from '../../auth/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
+import CurrencySelect from '../../components/CurrencySelect';
+import LocalizedMoney from '../../components/LocalizedMoney';
 import PageState from '../../components/PageState';
 import { useToast } from '../../components/Toast';
 import { Avatar, InlineAlert, ItemCard, LimitedText, PageHeader, PostCard, ReceiptCard, Shelf, StatePage, StatusBadge, Tabs, TierCard, itemTypeLabel } from '../../components/ui';
@@ -11,7 +14,6 @@ import SubscribeDialog from '../marketplace/SubscribeDialog';
 import TipModal from '../marketplace/TipModal';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
-const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 const isNotFound = (err) => errorCode(err) === 'NOT_FOUND' || err?.response?.status === 404;
 
 export default function PublicProfilePage() {
@@ -29,7 +31,7 @@ export default function PublicProfilePage() {
   const [subMsg, setSubMsg] = useState('');
   const [subError, setSubError] = useState('');
   const [subErrors, setSubErrors] = useState({});
-  const [subCurrency, setSubCurrency] = useState('MYR');
+  const { currency: subCurrency, setCurrency: setSubCurrency } = useCurrency();
   const [subReceipt, setSubReceipt] = useState(null);
   const [pendingTier, setPendingTier] = useState(null);
 
@@ -272,8 +274,8 @@ export default function PublicProfilePage() {
                             accessLabel={hasAccess ? t('tiers.hasAccess') : t('tiers.noAccess')}
                             hasAccess={hasAccess}
                             currencyLabel={t('common.currency')}
-                            currencies={CURRENCIES}
                             currency={subCurrency}
+                            priceNode={<LocalizedMoney value={tier.price} currency={subCurrency} sourceCurrency={tier.currency || 'MYR'} />}
                             onCurrencyChange={setSubCurrency}
                             subscribeLabel={subBusyId === tier.id ? t('common.saving') : t('tiers.subscribe')}
                             onSubscribe={() => requestSubscribe(tier)}
@@ -305,7 +307,7 @@ export default function PublicProfilePage() {
             </Shelf>
           )}
           {tab === 'items' && (
-            <Shelf title={t('items.title')} actions={<Link className="link" to={`/items?creatorId=${profile?.id}`}>{t('common.view')}</Link>}>
+            <Shelf title={t('items.title')} actions={<><CurrencySelect value={subCurrency} onChange={setSubCurrency} /><Link className="link" to={`/items?creatorId=${profile?.id}`}>{t('common.view')}</Link></>}>
               <PageState
                 loading={sections.items.loading}
                 error={sections.items.error}
@@ -324,6 +326,7 @@ export default function PublicProfilePage() {
                           badge={label}
                           creatorLabel={t('ux.fromCreator')}
                           priceLabel={t('common.amount')}
+                          priceNode={<LocalizedMoney value={item.price} currency={subCurrency} />}
                           buyLabel={t('items.buy')}
                           buyTo={buyTo(item)}
                           canBuy={Boolean(user) && user.accountStatus === 'active'}
@@ -342,7 +345,6 @@ export default function PublicProfilePage() {
             open={Boolean(pendingTier)}
             tier={pendingTier}
             currency={subCurrency}
-            currencies={CURRENCIES}
             onCurrencyChange={setSubCurrency}
             busy={Boolean(pendingTier && subBusyId === pendingTier.id)}
             onClose={() => setPendingTier(null)}

@@ -4,14 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { items, purchases } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
+import CurrencySelect from '../../components/CurrencySelect';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import { useToast } from '../../components/Toast';
 import { ConfirmDialog, InlineAlert, LimitedText, Money, PageHeader, ReceiptCard, StatusBadge, itemTypeLabel } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
-
-const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 
 export default function CheckoutPage() {
   const { t } = useTranslation();
@@ -30,14 +30,15 @@ export default function CheckoutPage() {
     itemType: snapType,
     creatorId: snapCreator,
   } : null), [snapName, snapPrice, snapType, snapCreator]);
-  const [form, setForm] = useState({ currency: 'MYR', country: '', failPayment: false });
+  const { currency, setCurrency } = useCurrency();
+  const [form, setForm] = useState({ country: '', failPayment: false });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const debouncedCurrency = useDebouncedValue(form.currency, 200);
+  const debouncedCurrency = useDebouncedValue(currency, 200);
   const debouncedCountry = useDebouncedValue(form.country, 200);
 
   const loaders = useMemo(() => ({
@@ -94,7 +95,7 @@ export default function CheckoutPage() {
       const data = await purchases.create(
         {
           itemId: Number(id),
-          currency: form.currency,
+          currency,
           ...(form.country ? { country: form.country.toUpperCase() } : {}),
         },
         { failPayment: form.failPayment },
@@ -107,7 +108,7 @@ export default function CheckoutPage() {
         amount: charge?.amountCharged,
         status,
         charge,
-        currency: form.currency,
+        currency,
       });
       if (status === 'paid') {
         const successMessage = t('checkout.success');
@@ -194,9 +195,7 @@ export default function CheckoutPage() {
               <form className="card" onSubmit={openConfirm}>
                 <p className="eyebrow">{t('ux.paymentDetails')}</p>
                 <h2>{t('checkout.pay')}</h2>
-                <Field as="select" label={t('checkout.currency')} value={form.currency} required onChange={(e) => setForm({ ...form, currency: e.target.value })} error={errors.currency}>
-                  {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
-                </Field>
+                <CurrencySelect label={t('checkout.currency')} value={currency} onChange={setCurrency} error={errors.currency} required />
                 <Field label={t('checkout.country')} value={form.country} maxLength={2} onChange={(e) => setForm({ ...form, country: e.target.value.toUpperCase() })} error={errors.country} />
                 {process.env.NODE_ENV !== 'production' && (
                   <>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import CurrencySelect from './CurrencySelect';
 import Field from './Field';
 import Modal from './Modal';
 
@@ -512,7 +513,7 @@ export function PostCard({
   );
 }
 
-export function ItemCard({ item, badge, badgeTone = 'neutral', creatorLabel, priceLabel, buyLabel, buyTo, canBuy, typeLabel, freeLabel, artIcon, creator }) {
+export function ItemCard({ item, badge, badgeTone = 'neutral', creatorLabel, priceLabel, buyLabel, buyTo, canBuy, typeLabel, freeLabel, artIcon, creator, priceNode }) {
   const type = String(item.itemType || 'other').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'other';
   const isFree = Number(item.price) === 0;
   const descriptionTitle = typeof item.description === 'string' ? item.description : undefined;
@@ -528,7 +529,7 @@ export function ItemCard({ item, badge, badgeTone = 'neutral', creatorLabel, pri
         <div className="item-card-meta wrap-anywhere">
           <span className="item-creator">{creatorLabel}: <AuthorLink author={creator || item.creator} authorId={item.creatorId} compact /></span>
           <span>{typeLabel || type}</span>
-          <strong className={isFree ? 'free-label' : ''}>{isFree && freeLabel ? freeLabel : <>{priceLabel}: <Money value={item.price} currency="MYR" /></>}</strong>
+          <strong className={isFree ? 'free-label' : ''}>{isFree && freeLabel ? freeLabel : <>{priceLabel}: {priceNode || <Money value={item.price} currency="MYR" />}</>}</strong>
         </div>
         {canBuy && buyTo && <Link className="btn block" to={buyTo}><LimitedText>{buyLabel}</LimitedText></Link>}
       </div>
@@ -543,7 +544,6 @@ export function TierCard({
   accessLabel,
   hasAccess,
   currencyLabel,
-  currencies,
   currency,
   onCurrencyChange,
   subscribeLabel,
@@ -552,6 +552,7 @@ export function TierCard({
   canSubscribe,
   error,
   baseLabel,
+  priceNode,
   selectedCurrencyLabel,
   tipTo,
   tipLabel,
@@ -574,8 +575,8 @@ export function TierCard({
           ? <StatusBadge tone="info">{previewLabel || t('tiers.preview')}</StatusBadge>
           : <StatusBadge tone={hasAccess ? 'success' : 'neutral'}>{accessLabel}</StatusBadge>}
       </div>
-      <div className="tier-price"><strong><Money value={tier.price} currency={priceCurrency} /></strong></div>
-      <p className="muted wrap-anywhere">{baseLabel || t('ux.baseMYR')} · {selectedCurrencyLabel || t('ux.selectedCurrency')} {priceCurrency}</p>
+      <div className="tier-price"><strong>{priceNode || <Money value={tier.price} currency={priceCurrency} />}</strong></div>
+      <p className="muted wrap-anywhere">{baseLabel || t('ux.baseAmount')} {priceCurrency} · {selectedCurrencyLabel || t('ux.selectedCurrency')} {currency || priceCurrency}</p>
       <p className="muted wrap-anywhere">{benefitsLabel}</p>
       <p className="tier-benefits clamp-three" title={benefitsTitle}>{tier.benefits}</p>
       {!preview && (onTip
@@ -584,14 +585,11 @@ export function TierCard({
       {!preview && canSubscribe && (
         <div className="tier-actions">
           {!hideCurrency && (
-            <Field
-              as="select"
+            <CurrencySelect
               label={currencyLabel}
               value={currency}
-              onChange={(event) => onCurrencyChange(event.target.value)}
-            >
-              {currencies.map((option) => <option key={option} value={option}>{option}</option>)}
-            </Field>
+              onChange={onCurrencyChange}
+            />
           )}
           <button type="button" className="block" disabled={busy} onClick={onSubscribe}>
             {busy ? '…' : subscribeLabel}

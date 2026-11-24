@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider, MODERATION_ROLES } from './auth/AuthContext';
+import { CurrencyProvider } from './context/CurrencyContext';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleRoute from './components/RoleRoute';
@@ -41,47 +42,49 @@ export default function App() {
   return (
     <BrowserRouter>
       <ToastProvider>
-        <AuthProvider>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/verify-email" element={<VerifyEmailPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="/u/:username" element={<PublicProfilePage />} />
-              <Route path="/unauthorized" element={<UnauthorizedPage />} />
-              <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-              <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+        <CurrencyProvider>
+          <AuthProvider>
+            <Routes>
+              <Route element={<Layout />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/verify-email" element={<VerifyEmailPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/u/:username" element={<PublicProfilePage />} />
+                <Route path="/unauthorized" element={<UnauthorizedPage />} />
+                <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+                <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
 
-              <Route path="/tiers" element={<TierBrowsePage />} />
-              <Route path="/items" element={<ItemBrowsePage />} />
-              <Route path="/posts" element={<PostListPage />} />
-              <Route path="/posts/:id" element={<PostDetailPage />} />
-              <Route path="/feed" element={<FeedPage />} />
-              <Route path="/forum" element={<ForumCategoriesPage />} />
-              <Route path="/forum/threads" element={<ForumThreadsPage />} />
-              <Route path="/forum/threads/:id" element={<ForumThreadPage />} />
-              <Route path="/ads/active" element={<ActiveAdsPage />} />
+                <Route path="/tiers" element={<TierBrowsePage />} />
+                <Route path="/items" element={<ItemBrowsePage />} />
+                <Route path="/posts" element={<PostListPage />} />
+                <Route path="/posts/:id" element={<PostDetailPage />} />
+                <Route path="/feed" element={<FeedPage />} />
+                <Route path="/forum" element={<ForumCategoriesPage />} />
+                <Route path="/forum/threads" element={<ForumThreadsPage />} />
+                <Route path="/forum/threads/:id" element={<ForumThreadPage />} />
+                <Route path="/ads/active" element={<ActiveAdsPage />} />
 
-              <Route path="/checkout/:id" element={<RoleRoute requireVerified><CheckoutPage /></RoleRoute>} />
-              <Route path="/tips" element={<RoleRoute requireVerified><TipPage /></RoleRoute>} />
-              <Route path="/skins" element={<RoleRoute requireVerified><SkinPickerPage /></RoleRoute>} />
-              <Route path="/subscriptions/me" element={<ProtectedRoute><SubscriptionListPage /></ProtectedRoute>} />
-              <Route path="/purchases/me" element={<ProtectedRoute><PurchaseHistoryPage /></ProtectedRoute>} />
-              <Route path="/creator/dashboard" element={<RoleRoute roles={['creator', 'admin']} requireVerified><CreatorDashboardPage /></RoleRoute>} />
-              <Route path="/creator/tiers" element={<RoleRoute roles={['creator']} requireVerified><CreatorTierManagePage /></RoleRoute>} />
-              <Route path="/creator/items" element={<RoleRoute roles={['creator', 'admin']} requireVerified><CreatorItemManagePage /></RoleRoute>} />
-              <Route path="/admin/dashboard" element={<RoleRoute roles={['admin']}><AdminDashboardPage /></RoleRoute>} />
-              <Route path="/admin/ads" element={<RoleRoute roles={['admin']}><AdminAdsPage /></RoleRoute>} />
-              <Route path="/admin/users" element={<RoleRoute roles={['admin']}><AdminUsersPage /></RoleRoute>} />
-              <Route path="/moderation" element={<RoleRoute roles={MODERATION_ROLES} requireVerified><ModerationPage /></RoleRoute>} />
+                <Route path="/checkout/:id" element={<RoleRoute requireVerified><CheckoutPage /></RoleRoute>} />
+                <Route path="/tips" element={<RoleRoute requireVerified><TipPage /></RoleRoute>} />
+                <Route path="/skins" element={<RoleRoute requireVerified><SkinPickerPage /></RoleRoute>} />
+                <Route path="/subscriptions/me" element={<ProtectedRoute><SubscriptionListPage /></ProtectedRoute>} />
+                <Route path="/purchases/me" element={<ProtectedRoute><PurchaseHistoryPage /></ProtectedRoute>} />
+                <Route path="/creator/dashboard" element={<RoleRoute roles={['creator', 'admin']} requireVerified><CreatorDashboardPage /></RoleRoute>} />
+                <Route path="/creator/tiers" element={<RoleRoute roles={['creator']} requireVerified><CreatorTierManagePage /></RoleRoute>} />
+                <Route path="/creator/items" element={<RoleRoute roles={['creator', 'admin']} requireVerified><CreatorItemManagePage /></RoleRoute>} />
+                <Route path="/admin/dashboard" element={<RoleRoute roles={['admin']}><AdminDashboardPage /></RoleRoute>} />
+                <Route path="/admin/ads" element={<RoleRoute roles={['admin']}><AdminAdsPage /></RoleRoute>} />
+                <Route path="/admin/users" element={<RoleRoute roles={['admin']}><AdminUsersPage /></RoleRoute>} />
+                <Route path="/moderation" element={<RoleRoute roles={MODERATION_ROLES} requireVerified><ModerationPage /></RoleRoute>} />
 
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
-        </AuthProvider>
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
+          </AuthProvider>
+        </CurrencyProvider>
       </ToastProvider>
     </BrowserRouter>
   );

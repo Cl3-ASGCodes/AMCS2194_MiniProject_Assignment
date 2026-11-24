@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { tiers } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import CurrencySelect from '../../components/CurrencySelect';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
@@ -10,7 +11,6 @@ import { useToast } from '../../components/Toast';
 import { ConfirmDialog, InlineAlert, Money, PageHeader, StatusBadge, TierCard } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
-const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
 const emptyForm = { tierName: '', price: '', benefits: '', billingCycle: 'monthly', currency: 'MYR' };
 
 export default function CreatorTierManagePage() {
@@ -147,9 +147,7 @@ export default function CreatorTierManagePage() {
               <option value="monthly">{t('tiers.monthly')}</option>
               <option value="yearly">{t('tiers.yearly')}</option>
             </Field>
-            <Field as="select" label={t('common.currency')} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} error={errors.currency}>
-              {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
-            </Field>
+            <CurrencySelect label={t('common.currency')} value={form.currency} onChange={(currency) => setForm((prev) => ({ ...prev, currency }))} error={errors.currency} />
             {error && <InlineAlert tone="error">{error}</InlineAlert>}
             {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
             <button type="submit" disabled={busy}>{busy ? t('common.saving') : editingId ? t('common.save') : t('tiers.create')}</button>

@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { subscriptions, tiers } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
+import CurrencySelect from '../../components/CurrencySelect';
 import Field from '../../components/Field';
+import LocalizedMoney from '../../components/LocalizedMoney';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { useToast } from '../../components/Toast';
@@ -13,8 +16,6 @@ import useAsyncSections from '../../hooks/useAsyncSections';
 import SubscribeDialog from './SubscribeDialog';
 import TipModal from './TipModal';
 
-const CURRENCIES = ['MYR', 'USD', 'SGD', 'JPY', 'EUR'];
-
 export default function TierBrowsePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -22,7 +23,7 @@ export default function TierBrowsePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [creatorId, setCreatorId] = useState(searchParams.get('creatorId') || '');
   const [page, setPage] = useState(1);
-  const [currency, setCurrency] = useState('MYR');
+  const { currency, setCurrency } = useCurrency();
   const [failPayment, setFailPayment] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [msg, setMsg] = useState('');
@@ -127,9 +128,7 @@ export default function TierBrowsePage() {
       <section className="card">
         <div className="filter-grid">
           <Field label={t('tiers.creatorId')} type="number" value={creatorId} onChange={(e) => changeCreator(e.target.value)} />
-          <Field as="select" label={t('ux.selectedCurrency')} value={currency} onChange={(e) => setCurrency(e.target.value)}>
-            {CURRENCIES.map((option) => <option key={option} value={option}>{option}</option>)}
-          </Field>
+          <CurrencySelect value={currency} onChange={setCurrency} />
           {process.env.NODE_ENV !== 'production' && (
             <div className="filter-option">
               <label className="check">
@@ -171,14 +170,14 @@ export default function TierBrowsePage() {
                   accessLabel={hasAccess ? t('tiers.hasAccess') : t('tiers.noAccess')}
                   hasAccess={hasAccess}
                   currencyLabel={t('ux.selectedCurrency')}
-                  currencies={[currency]}
                   currency={currency}
                   onCurrencyChange={setCurrency}
                   subscribeLabel={busyId === tier.id ? t('common.saving') : t('tiers.subscribe')}
                   onSubscribe={() => requestSubscribe(tier)}
                   busy={busyId === tier.id}
                   canSubscribe={canSubscribe(tier)}
-                  baseLabel={t('ux.baseMYR')}
+                  baseLabel={t('ux.baseAmount')}
+                  priceNode={<LocalizedMoney value={tier.price} currency={currency} sourceCurrency={tier.currency || 'MYR'} />}
                   selectedCurrencyLabel={t('ux.selectedCurrency')}
                   onTip={() => setTipTarget({ id: tier.creatorId, name: tier.creator?.displayName || tier.creator?.username || '' })}
                   tipLabel={t('social.sendTip')}

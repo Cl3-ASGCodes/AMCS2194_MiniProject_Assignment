@@ -13,5 +13,6 @@ const make = (windowMs, limit) =>
 module.exports = {
   general: make(60_000, 300),
   auth: make(15 * 60_000, 20),
+  quote: make(60_000, 60),
   strict: make(60_000, 10),
 };

@@ -21,6 +21,7 @@ jest.mock('../../api/modules', () => ({
   tiers: { list: jest.fn() },
   items: { list: jest.fn() },
   subscriptions: { create: jest.fn() },
+  purchases: { quote: jest.fn() },
   engagement: { follow: jest.fn(), unfollow: jest.fn() },
 }));
 jest.mock('../../auth/AuthContext', () => ({
@@ -31,8 +32,9 @@ jest.mock('../marketplace/TipModal', () => ({ open, creatorId, creatorName }) =>
   open ? <div data-testid="tip-modal">{`${creatorId}:${creatorName}`}</div> : null
 ));
 
-import { creators, engagement, items, subscriptions, tiers, users } from '../../api/modules';
+import { creators, engagement, items, purchases, subscriptions, tiers, users } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import { clearQuoteCache } from '../../components/LocalizedMoney';
 import { useParams } from 'react-router-dom';
 import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
@@ -46,6 +48,8 @@ describe('PublicProfilePage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearAsyncSectionCache();
+    clearQuoteCache();
+    purchases.quote.mockResolvedValue({ data: { amountCharged: 45, currency: 'MYR' } });
     useParams.mockReturnValue({ username: 'alice' });
     useAuth.mockReturnValue({ user: { id: 1, roles: ['user'], accountStatus: 'active' } });
     users.getByUsername.mockResolvedValue({ data: profile });
@@ -110,6 +114,14 @@ describe('PublicProfilePage', () => {
     expect((await screen.findAllByText('subscriptions.subscribed')).length).toBeGreaterThan(0);
     expect(screen.getByText('mock_sub_1')).toBeTruthy();
     expect(screen.getByText('local-my')).toBeTruthy();
+  });
+
+  it('quotes public profile tiers from the tier source currency', async () => {
+    tiers.list.mockResolvedValueOnce({ data: [{ ...tier, currency: 'USD' }], meta: { total: 1 } });
+    renderPage();
+    await screen.findByText('Alice Art');
+    fireEvent.click(screen.getByRole('tab', { name: 'links.tiers' }));
+    await waitFor(() => expect(purchases.quote).toHaveBeenCalledWith({ amount: 10, sourceCurrency: 'USD', currency: 'MYR' }));
   });
 
   it('renders the not-found page for a missing user', async () => {

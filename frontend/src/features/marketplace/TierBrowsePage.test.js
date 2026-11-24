@@ -11,6 +11,7 @@ jest.mock('../../api/client', () => ({
 jest.mock('../../api/modules', () => ({
   tiers: { list: jest.fn(), access: jest.fn() },
   subscriptions: { create: jest.fn() },
+  purchases: { quote: jest.fn() },
 }));
 jest.mock('../../auth/AuthContext', () => ({ useAuth: jest.fn() }));
 jest.mock('./TipModal', () => ({ open, creatorId, creatorName }) => (
@@ -21,14 +22,17 @@ jest.mock('../../hooks/useAsyncSections', () => {
   return { __esModule: true, ...actual, default: actual.default, clearAsyncSectionCache: actual.clearAsyncSectionCache };
 });
 
-import { tiers, subscriptions } from '../../api/modules';
+import { tiers, subscriptions, purchases } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import { clearQuoteCache } from '../../components/LocalizedMoney';
 import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
 describe('TierBrowsePage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearAsyncSectionCache();
+    clearQuoteCache();
+    purchases.quote.mockResolvedValue({ data: { amountCharged: 123, currency: 'JPY', route: 'apac' } });
     useAuth.mockReturnValue({ user: { id: 1, roles: ['user'], accountStatus: 'active' } });
     tiers.list.mockResolvedValue({ data: [{ id: 10, creatorId: 2, tierName: 'Gold', price: 5, billingCycle: 'monthly', benefits: 'Perks', creator: { displayName: 'Creator Two' } }], meta: { page: 1, limit: 20, total: 1, hasMore: false } });
     tiers.access.mockResolvedValue({ data: { hasAccess: false } });
@@ -68,5 +72,15 @@ describe('TierBrowsePage', () => {
     await screen.findByText('Gold');
     fireEvent.click(screen.getByRole('button', { name: 'social.sendTip' }));
     expect(screen.getByTestId('tip-modal').textContent).toContain('2:Creator Two');
+  });
+
+  it('quotes tier prices from the tier source currency', async () => {
+    tiers.list.mockResolvedValueOnce({ data: [{ id: 10, creatorId: 2, tierName: 'Gold', price: 5, currency: 'USD', billingCycle: 'monthly', benefits: 'Perks' }], meta: { page: 1, limit: 20, total: 1, hasMore: false } });
+    const { container } = render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><TierBrowsePage /></MemoryRouter>);
+    await screen.findByText('Gold');
+    fireEvent.change(screen.getByLabelText('ux.selectedCurrency'), { target: { value: 'JPY' } });
+    await waitFor(() => expect(purchases.quote).toHaveBeenCalledWith({ amount: 5, sourceCurrency: 'USD', currency: 'JPY' }));
+    expect(container.textContent).toContain('ux.baseAmount USD');
+    expect(container.textContent).toContain('ux.selectedCurrency JPY');
   });
 });
