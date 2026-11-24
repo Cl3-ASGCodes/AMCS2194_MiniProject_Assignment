@@ -88,7 +88,7 @@ export default function SubscriptionListPage() {
       <section className="card">
         <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
           <div className="table-wrap">
-            <table>
+            <table className="data-table responsive-table">
               <thead>
                 <tr>
                   <th>{t('subscriptions.tierId')}</th>
@@ -101,11 +101,11 @@ export default function SubscriptionListPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td>{row.tierId}</td>
-                    <td><StatusBadge tone={statusTone(row.status)}>{statusLabel(row.status)}</StatusBadge></td>
-                    <td>{formatDate(row.startDate, i18n.language)}</td>
-                    <td>{formatDate(row.endDate, i18n.language)}</td>
-                    <td>
+                    <td data-label={t('subscriptions.tierId')}>{row.tierId}</td>
+                    <td data-label={t('subscriptions.status')}><StatusBadge tone={statusTone(row.status)}>{statusLabel(row.status)}</StatusBadge></td>
+                    <td data-label={t('subscriptions.startDate')}>{formatDate(row.startDate, i18n.language)}</td>
+                    <td data-label={t('subscriptions.endDate')}>{formatDate(row.endDate, i18n.language)}</td>
+                    <td data-label={t('common.actions')}>
                       {canAct && row.status === 'active' && (
                         <ConfirmButton
                           message={`${t('subscriptions.cancelConfirm')} ${t('subscriptions.cancelInfo')}`}

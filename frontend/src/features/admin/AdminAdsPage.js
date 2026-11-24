@@ -257,7 +257,7 @@ export default function AdminAdsPage() {
           {() => (
             <>
               <div className="table-wrap">
-                <table className="admin-table">
+                <table className="admin-table ops-table responsive-table">
                   <thead>
                     <tr>
                       <th>{t('admin.adTitle')}</th>
@@ -273,14 +273,14 @@ export default function AdminAdsPage() {
                   <tbody>
                     {ads.map((ad) => (
                       <tr key={ad.id}>
-                        <td><strong><LimitedText>{ad.adTitle}</LimitedText></strong></td>
-                        <td><StatusBadge tone={statusTone(ad.status)}>{statusLabel(ad.status)}</StatusBadge></td>
-                        <td><div className="clamp-two wrap-anywhere" title={typeof ad.adContent === 'string' ? ad.adContent : undefined}>{ad.adContent}</div></td>
-                        <td>{ad.mediaUrl && <a href={ad.mediaUrl} target="_blank" rel="noreferrer"><LimitedText title={ad.mediaUrl}>{ad.mediaUrl}</LimitedText></a>}</td>
-                        <td><div className="clamp-two wrap-anywhere" title={typeof ad.targetAudience === 'string' ? ad.targetAudience : undefined}>{ad.targetAudience}</div></td>
-                        <td>{ad.frequency}</td>
-                        <td className="muted">{formatDate(ad.startDate, i18n.language)} / {formatDate(ad.endDate, i18n.language)}</td>
-                        <td>
+                        <td data-label={t('admin.adTitle')}><strong><LimitedText>{ad.adTitle}</LimitedText></strong></td>
+                        <td data-label={t('admin.status')}><StatusBadge tone={statusTone(ad.status)}>{statusLabel(ad.status)}</StatusBadge></td>
+                        <td data-label={t('admin.adContent')}><div className="clamp-two wrap-anywhere" title={typeof ad.adContent === 'string' ? ad.adContent : undefined}>{ad.adContent}</div></td>
+                        <td data-label={t('admin.mediaUrl')}>{ad.mediaUrl && <a href={ad.mediaUrl} target="_blank" rel="noreferrer"><LimitedText title={ad.mediaUrl}>{ad.mediaUrl}</LimitedText></a>}</td>
+                        <td data-label={t('admin.targetAudience')}><div className="clamp-two wrap-anywhere" title={typeof ad.targetAudience === 'string' ? ad.targetAudience : undefined}>{ad.targetAudience}</div></td>
+                        <td data-label={t('admin.frequency')}>{ad.frequency}</td>
+                        <td data-label={`${t('admin.startDate')} / ${t('admin.endDate')}`} className="muted">{formatDate(ad.startDate, i18n.language)} / {formatDate(ad.endDate, i18n.language)}</td>
+                        <td data-label={t('common.actions')}>
                           <div className="status-line">
                             <button type="button" className="ghost" disabled={submitting} onClick={() => setPreviewAd(ad)}>{t('admin.preview')}</button>
                             <button type="button" className="ghost" disabled={rowBusy(ad) || submitting} onClick={() => edit(ad)}>

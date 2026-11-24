@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage, getAccessToken } from '../../api/client';
 import { notifications } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import Icon from '../../components/Icon';
 import { InlineAlert } from '../../components/ui';
 
 const keyFor = (item) => (item?.id != null ? String(item.id) : JSON.stringify(item));
@@ -76,7 +77,10 @@ export default function NotificationBell() {
 
   return (
     <div className="bell">
-      <button className="ghost" aria-label={t('notifications.title')} disabled={busy} onClick={toggle}>🔔{unread > 0 && <b className="dot">{unread}</b>}</button>
+      <button className="ghost" aria-label={t('notifications.title')} disabled={busy} onClick={toggle}>
+        <Icon name="bell" size={19} />
+        {unread > 0 && <b className="dot">{unread}</b>}
+      </button>
       {open && (
         <div className="menu">
           <div className="row">

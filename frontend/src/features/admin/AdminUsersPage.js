@@ -283,7 +283,7 @@ export default function AdminUsersPage() {
           {() => (
             <>
               <div className="table-wrap">
-                <table className="admin-table">
+                <table className="admin-table ops-table responsive-table">
                   <thead>
                     <tr>
                       <th>{t('admin.lookupUsername')}</th>
@@ -296,11 +296,11 @@ export default function AdminUsersPage() {
                   <tbody>
                     {userRows.map((row) => (
                       <tr key={row.id}>
-                        <td><strong className="wrap-anywhere">{row.username}</strong></td>
-                        <td className="wrap-anywhere">{row.email}</td>
-                        <td>{roleLabel(row.role)}</td>
-                        <td><StatusBadge tone={statusTone(row.accountStatus)}>{statusLabel(row.accountStatus) || row.accountStatus}</StatusBadge></td>
-                        <td>
+                        <td data-label={t('admin.lookupUsername')}><strong className="wrap-anywhere">{row.username}</strong></td>
+                        <td data-label={t('admin.email')} className="wrap-anywhere">{row.email}</td>
+                        <td data-label={t('admin.role')}>{roleLabel(row.role)}</td>
+                        <td data-label={t('admin.status')}><StatusBadge tone={statusTone(row.accountStatus)}>{statusLabel(row.accountStatus) || row.accountStatus}</StatusBadge></td>
+                        <td data-label={t('common.actions')}>
                           <button
                             type="button"
                             className="ghost"

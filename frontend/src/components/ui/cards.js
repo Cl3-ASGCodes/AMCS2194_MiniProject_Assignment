@@ -162,11 +162,11 @@ export function ItemCard({ item, badge, badgeTone = 'neutral', creatorLabel, pri
   const type = String(item.itemType || 'other').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'other';
   const isFree = Number(item.price) === 0;
   const descriptionTitle = typeof item.description === 'string' ? item.description : undefined;
-  const image = item.imageUrl || item.coverUrl || item.artUrl;
+  const image = item.mediaUrl || item.imageUrl || item.coverUrl || item.artUrl;
   return (
     <article className="item-card ui-item-card">
       {image ? (
-        <MediaFrame className="item-art-media" src={image} alt={item.itemName} label={item.itemName} ratio="square">
+        <MediaFrame className="item-art-media" src={image} alt={item.itemName} label={item.itemName} ratio="poster">
           {badge && <span className="item-art-badge"><StatusBadge tone={badgeTone}>{badge}</StatusBadge></span>}
         </MediaFrame>
       ) : (

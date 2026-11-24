@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { hasRole, MODERATION_ROLES, useAuth } from '../../auth/AuthContext';
+import DiscoveryShelves from '../../components/DiscoveryShelves';
 import { Hero, Shelf, StatusBadge } from '../../components/ui';
 
 const MODULES = [
@@ -71,6 +72,7 @@ export default function HomePage() {
           ))}
         </div>
       </Shelf>
+      <DiscoveryShelves />
       <Shelf title={t('moduleHome.intro')} description={t('home.intro')}>
         <table className="module-table">
           <thead>

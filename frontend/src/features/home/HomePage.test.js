@@ -9,6 +9,7 @@ jest.mock('../../auth/AuthContext', () => ({
   hasRole: (user, role) => (user?.roles || []).includes(role),
   useAuth: jest.fn(),
 }));
+jest.mock('../../components/DiscoveryShelves', () => () => null);
 
 import { useAuth } from '../../auth/AuthContext';
 

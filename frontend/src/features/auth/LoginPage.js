@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { errorMessage, fieldErrors } from '../../api/client';
 import Field from '../../components/Field';
 import { InlineAlert } from '../../components/ui';
+import AuthShell from './AuthShell';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -28,14 +29,16 @@ export default function LoginPage() {
   };
 
   return (
-    <form className="card narrow" onSubmit={submit} aria-busy={busy}>
-      <h1>{t('auth.loginTitle')}</h1>
-      <Field label={t('auth.identifier')} value={form.identifier} onChange={set('identifier')} error={fields.identifier} autoComplete="username" disabled={busy} required />
-      <Field label={t('password')} type="password" value={form.password} onChange={set('password')} error={fields.password} autoComplete="current-password" disabled={busy} required />
-      {error && <InlineAlert tone="error">{error}</InlineAlert>}
-      <button disabled={busy}>{t('auth.loginBtn')}</button>
-      <p className="muted"><Link to="/forgot-password">{t('auth.forgot')}</Link></p>
-      <p className="muted">{t('auth.noAccount')} <Link to="/register">{t('nav.register')}</Link></p>
-    </form>
+    <AuthShell>
+      <form className="card narrow" onSubmit={submit} aria-busy={busy}>
+        <h1>{t('auth.loginTitle')}</h1>
+        <Field label={t('auth.identifier')} value={form.identifier} onChange={set('identifier')} error={fields.identifier} autoComplete="username" disabled={busy} required />
+        <Field label={t('password')} type="password" value={form.password} onChange={set('password')} error={fields.password} autoComplete="current-password" disabled={busy} required />
+        {error && <InlineAlert tone="error">{error}</InlineAlert>}
+        <button disabled={busy}>{t('auth.loginBtn')}</button>
+        <p className="muted"><Link to="/forgot-password">{t('auth.forgot')}</Link></p>
+        <p className="muted">{t('auth.noAccount')} <Link to="/register">{t('nav.register')}</Link></p>
+      </form>
+    </AuthShell>
   );
 }

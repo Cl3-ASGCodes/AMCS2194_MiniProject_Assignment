@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import CurrencySelect from '../../components/CurrencySelect';
 import Field from '../../components/Field';
+import MediaFrame from '../../components/MediaFrame';
 import PageState from '../../components/PageState';
 import { useToast } from '../../components/Toast';
 import { ConfirmDialog, InlineAlert, LimitedText, Money, PageHeader, ReceiptCard, StatusBadge, itemTypeLabel } from '../../components/ui';
@@ -66,6 +67,7 @@ export default function CheckoutPage() {
   }, { formatError: errorMessage });
 
   const item = sections.item.data || snapshotItem;
+  const itemImage = item?.mediaUrl || item?.imageUrl || item?.coverUrl || item?.artUrl || '';
   const quoteParams = useMemo(() => ({
     amount: item?.price,
     currency: debouncedCurrency,
@@ -161,38 +163,46 @@ export default function CheckoutPage() {
               </InlineAlert>
             )}
             <div className="checkout-layout">
-              <section className="card">
-                <p className="eyebrow">{t('ux.orderSummary')}</p>
-                <h2><LimitedText>{item?.itemName}</LimitedText></h2>
-                <p className="muted clamp-two wrap-anywhere" title={typeof item?.description === 'string' ? item.description : undefined}>{item?.description}</p>
-                <div className="stat-row">
-                  <span><strong>{t('items.itemType')}</strong> <span className="wrap-anywhere">{itemTypeLabel(t, item?.itemType)}</span></span>
-                  <span><strong>{t('common.amount')}</strong> <Money value={item?.price} currency="MYR" /></span>
-                  <span><strong>{t('ux.fromCreator')}</strong> <span className="wrap-anywhere">{item?.creator?.displayName || item?.creator?.username || item?.creatorId}</span></span>
+              <section className="card checkout-order">
+                <MediaFrame
+                  className="checkout-order-media"
+                  src={itemImage}
+                  alt={typeof item?.itemName === 'string' ? item.itemName : ''}
+                  ratio="poster"
+                />
+                <div className="checkout-order-body">
+                  <p className="eyebrow">{t('ux.orderSummary')}</p>
+                  <h2><LimitedText>{item?.itemName}</LimitedText></h2>
+                  <p className="muted clamp-two wrap-anywhere" title={typeof item?.description === 'string' ? item.description : undefined}>{item?.description}</p>
+                  <div className="stat-row">
+                    <span><strong>{t('items.itemType')}</strong> <span className="wrap-anywhere">{itemTypeLabel(t, item?.itemType)}</span></span>
+                    <span><strong>{t('common.amount')}</strong> <Money value={item?.price} currency="MYR" /></span>
+                    <span><strong>{t('ux.fromCreator')}</strong> <span className="wrap-anywhere">{item?.creator?.displayName || item?.creator?.username || item?.creatorId}</span></span>
+                  </div>
+                  {quoteSections.quote.loading && <p className="muted">{t('checkout.previewLoading')}</p>}
+                  {!quoteSections.quote.loading && quoteSections.quote.error && (
+                    <InlineAlert tone="error">
+                      {quoteSections.quote.error}{' '}
+                      <button type="button" className="link-button" onClick={() => retryQuote('quote')}>{t('common.retry')}</button>
+                    </InlineAlert>
+                  )}
+                  {preview && !quoteSections.quote.loading && !quoteSections.quote.error && (
+                    <>
+                      <p className="fee-note">
+                        <strong>{t('checkout.previewLabel')}</strong> <Money value={preview.amountCharged} currency={preview.currency} />
+                        {' · '}{t('checkout.previewFee')} <Money value={preview.platformFeeMYR} currency="MYR" />
+                      </p>
+                      {preview.route && (
+                        <div className="route-row"><span>{t('ux.paymentRoute')}</span> <strong className="route-pill">{preview.route}</strong></div>
+                      )}
+                    </>
+                  )}
+                  <p className="fee-note"><strong>{t('ux.creatorFeeTitle')}</strong> {t('ux.creatorFeeText')}</p>
+                  <p className="muted">{t('checkout.ownershipNote')}</p>
+                  <StatusBadge tone="info">{itemTypeLabel(t, item?.itemType)}</StatusBadge>
                 </div>
-                {quoteSections.quote.loading && <p className="muted">{t('checkout.previewLoading')}</p>}
-                {!quoteSections.quote.loading && quoteSections.quote.error && (
-                  <InlineAlert tone="error">
-                    {quoteSections.quote.error}{' '}
-                    <button type="button" className="link-button" onClick={() => retryQuote('quote')}>{t('common.retry')}</button>
-                  </InlineAlert>
-                )}
-                {preview && !quoteSections.quote.loading && !quoteSections.quote.error && (
-                  <>
-                    <p className="fee-note">
-                      <strong>{t('checkout.previewLabel')}</strong> <Money value={preview.amountCharged} currency={preview.currency} />
-                      {' · '}{t('checkout.previewFee')} <Money value={preview.platformFeeMYR} currency="MYR" />
-                    </p>
-                    {preview.route && (
-                      <div className="route-row"><span>{t('ux.paymentRoute')}</span> <strong className="route-pill">{preview.route}</strong></div>
-                    )}
-                  </>
-                )}
-                <p className="fee-note"><strong>{t('ux.creatorFeeTitle')}</strong> {t('ux.creatorFeeText')}</p>
-                <p className="muted">{t('checkout.ownershipNote')}</p>
-                <StatusBadge tone="info">{itemTypeLabel(t, item?.itemType)}</StatusBadge>
               </section>
-              <form className="card" onSubmit={openConfirm}>
+              <form className="card checkout-pay-card" onSubmit={openConfirm}>
                 <p className="eyebrow">{t('ux.paymentDetails')}</p>
                 <h2>{t('checkout.pay')}</h2>
                 <CurrencySelect label={t('checkout.currency')} value={currency} onChange={setCurrency} error={errors.currency} required />

@@ -88,6 +88,16 @@ describe('PublicProfilePage', () => {
     expect(screen.getByRole('link', { name: /social.unlockWith/ })).toBeTruthy();
   });
 
+  it('derives the creator cover from existing post imagery', async () => {
+    creators.posts.mockResolvedValueOnce({
+      data: [{ ...post, mediaUrl: 'https://example.test/creator-cover.jpg' }, lockedPost],
+      meta: { total: 2 },
+    });
+    renderPage();
+    await screen.findByText('Alice Art');
+    await waitFor(() => expect(document.querySelector('.creator-cover img')?.getAttribute('src')).toBe('https://example.test/creator-cover.jpg'));
+  });
+
   it('supports follow toggle and tip modal', async () => {
     renderPage();
     await screen.findByText('Alice Art');

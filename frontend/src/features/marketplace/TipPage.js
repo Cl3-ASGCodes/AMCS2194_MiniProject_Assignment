@@ -13,7 +13,7 @@ export default function TipPage() {
         title={t('ux.supportTitle')}
         description={t('ux.supportText')}
       />
-      <div className="checkout-layout">
+      <div className="checkout-layout tip-layout">
         <TipForm creatorId={searchParams.get('creatorId') || ''} />
       </div>
     </>

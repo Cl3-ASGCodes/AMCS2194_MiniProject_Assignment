@@ -168,7 +168,7 @@ export default function CreatorTierManagePage() {
       <section className="card">
         <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
           <div className="table-wrap">
-            <table>
+            <table className="data-table responsive-table">
               <thead>
                 <tr>
                   <th>{t('tiers.tierName')}</th>
@@ -181,11 +181,11 @@ export default function CreatorTierManagePage() {
               <tbody>
                 {rows.map((tier) => (
                   <tr key={tier.id}>
-                    <td>{tier.tierName}</td>
-                    <td><StatusBadge tone="info">{t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}</StatusBadge></td>
-                    <td><Money value={tier.price} currency={tier.currency || 'MYR'} /></td>
-                    <td>{tier.benefits}</td>
-                    <td>
+                    <td data-label={t('tiers.tierName')}>{tier.tierName}</td>
+                    <td data-label={t('tiers.billingCycle')}><StatusBadge tone="info">{t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}</StatusBadge></td>
+                    <td data-label={t('tiers.price')}><Money value={tier.price} currency={tier.currency || 'MYR'} /></td>
+                    <td data-label={t('tiers.benefits')}>{tier.benefits}</td>
+                    <td data-label={t('common.actions')}>
                       {canAct && (
                         <>
                           <button type="button" className="ghost" onClick={() => startEdit(tier)}>{t('common.edit')}</button>{' '}

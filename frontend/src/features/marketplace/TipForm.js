@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import CurrencySelect from '../../components/CurrencySelect';
 import Field from '../../components/Field';
+import Icon from '../../components/Icon';
 import LocalizedMoney from '../../components/LocalizedMoney';
 import { useToast } from '../../components/Toast';
 import { Avatar, InlineAlert, Money, ReceiptCard } from '../../components/ui';
@@ -90,6 +91,7 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
     <>
       {!compact && (
         <section className="card support-card">
+          <span className="support-mark" aria-hidden="true"><Icon name="gift" size={26} /></span>
           <Avatar name={creatorName || form.creatorId || '?'} size="large" />
           <h2>{t('ux.supportTitle')}</h2>
           <p className="muted">{t('ux.supportNote')}</p>
@@ -103,7 +105,7 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
             <button
               key={amount}
               type="button"
-              className={String(form.amount) === String(amount) ? '' : 'ghost'}
+              className={String(form.amount) === String(amount) ? 'selected' : 'ghost'}
               onClick={() => setForm((prev) => ({ ...prev, amount: String(amount) }))}
             >
               {amount} {currency}
@@ -126,7 +128,7 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
         {!canAct && <InlineAlert tone="warning">{t('ux.signInToSupport')}</InlineAlert>}
         {error && <InlineAlert tone="error">{error}</InlineAlert>}
         {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-        {canAct && <button type="submit" className="block" disabled={busy}>{busy ? t('common.sending') : t('tips.send')}</button>}
+        {canAct && <button type="submit" className="block" disabled={busy}><Icon name="gift" size={16} />{busy ? t('common.sending') : t('tips.send')}</button>}
       </form>
       {result && (
         <ReceiptCard

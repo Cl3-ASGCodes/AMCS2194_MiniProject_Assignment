@@ -254,7 +254,7 @@ export default function ForumCategoriesPage() {
         >
           {() => (
             <>
-              <div className="quick-grid">
+              <div className="quick-grid forum-hub-grid">
                 {rows.map((row) => (canManageForum
                   ? <article className="quick-card" key={row.id}>{cardBody(row, false)}</article>
                   : <Link className="quick-card" key={row.id} to={`/forum/threads?category_id=${row.id}`}>{cardBody(row, true)}</Link>))}

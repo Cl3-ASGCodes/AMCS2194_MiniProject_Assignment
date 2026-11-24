@@ -117,56 +117,56 @@ Keep `EXACT_NAV_PATHS`, active-state logic, permission filtering, banners, skip 
 
 ### Phase 3 — Discovery And Social
 
-- [ ] Home.
-- [ ] Feed.
-- [ ] Post list/detail.
-- [ ] Ads.
-- [ ] Notifications.
-- [ ] Add image-led shelves using existing endpoints with capped, independently-failing sections.
+- [x] Home.
+- [x] Feed.
+- [x] Post list/detail.
+- [x] Ads.
+- [x] Notifications.
+- [x] Add image-led shelves using existing endpoints with capped, independently-failing sections.
 - Exit: feed density, composer, locked content, and engagement flows validated.
 
 ### Phase 4 — Creator And Commerce
 
-- [ ] Public profile.
-- [ ] Tiers.
-- [ ] Items.
-- [ ] Checkout.
-- [ ] Tips.
-- [ ] Skins.
-- [ ] Subscriptions.
-- [ ] Purchases.
-- [ ] Creator management.
-- [ ] Preserve shared currency context and quote caching.
+- [x] Public profile.
+- [x] Tiers.
+- [x] Items.
+- [x] Checkout.
+- [x] Tips.
+- [x] Skins.
+- [x] Subscriptions.
+- [x] Purchases.
+- [x] Creator management.
+- [x] Preserve shared currency context and quote caching.
 - Exit: subscribe, buy, tip, currency, and receipt flows unchanged.
 
 ### Phase 5 — Community
 
-- [ ] Forum hub.
-- [ ] Category management.
-- [ ] Thread list.
-- [ ] Thread detail.
-- [ ] Replies.
-- [ ] Reports.
-- [ ] Split public browsing from management tools via role-gated panels.
+- [x] Forum hub.
+- [x] Category management.
+- [x] Thread list.
+- [x] Thread detail.
+- [x] Replies.
+- [x] Reports.
+- [x] Split public browsing from management tools via role-gated panels.
 - Exit: create/edit/delete/reply/moderation flows unchanged.
 
 ### Phase 6 — Account And Operations
 
-- [ ] Auth.
-- [ ] Profile/settings.
-- [ ] Admin dashboard/ads/users.
-- [ ] Moderation.
-- [ ] Error/unauthorized pages.
+- [x] Auth.
+- [x] Profile/settings.
+- [x] Admin dashboard/ads/users.
+- [x] Moderation.
+- [x] Error/unauthorized pages.
 - Exit: all admin and moderation workflows remain keyboard-operable.
 
 ### Phase 7 — Hardening
 
-- [ ] i18n additions in all four locales.
-- [ ] 375/768/1024/1440 checks.
-- [ ] Light/dark checks.
-- [ ] Image failure states.
-- [ ] Reduced motion.
-- [ ] Run frontend tests/build; backend checks only if API changes are approved.
+- [x] i18n additions in all four locales.
+- [x] 375/768/1024/1440 checks.
+- [x] Light/dark checks.
+- [x] Image failure states.
+- [x] Reduced motion.
+- [x] Run frontend tests/build; backend checks only if API changes are approved.
 - [ ] Manual UAT for signed-out, user, creator, admin, moderator.
 
 ## 7. Imagery And Data Dependencies
@@ -181,7 +181,7 @@ Keep `EXACT_NAV_PATHS`, active-state logic, permission filtering, banners, skip 
 
 ## 8. Verification
 
-- Existing frontend baseline: **53 suites / 246 tests**.
+- Existing frontend baseline: **53 suites / 246 tests**; after Phase 7: **55 suites / 262 tests**.
 - Add coverage for shell navigation, mobile tabs, focus return, media fallback, and key page states.
 - Check keyboard traversal, focus traps, active nav, alt text, contrast, reduced motion, and 44px touch targets.
 - Check all four locales with long labels at 375px.

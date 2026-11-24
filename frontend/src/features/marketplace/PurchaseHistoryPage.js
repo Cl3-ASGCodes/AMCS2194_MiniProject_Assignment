@@ -41,7 +41,7 @@ export default function PurchaseHistoryPage() {
       />
       <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} emptyText={t('purchases.empty')} onRetry={() => retry('list')}>
         <>
-          <div className="card-grid">
+          <div className="card-grid receipt-grid-page">
             {rows.map((row) => (
               <ReceiptCard
                 key={row.id}

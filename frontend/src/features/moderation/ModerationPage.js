@@ -199,7 +199,7 @@ export default function ModerationPage() {
     <>
       <PageHeader eyebrow={t('ux.manage')} title={t('moderation.title')} />
       {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-      <section className="card">
+      <section className="card moderation-reports">
         <h2>{t('moderation.reports')}</h2>
         <ChipFilter
           label={t('moderation.statusFilter')}
@@ -234,7 +234,7 @@ export default function ModerationPage() {
         >
           {() => (
             <>
-              <div className="moderation-list">
+              <div className="moderation-list moderation-report-list">
                 {reportRows.map((report) => {
                   const key = `report-${report.id}`;
                   const chosen = actions[report.id] || 'warning';
@@ -320,7 +320,7 @@ export default function ModerationPage() {
       </section>
 
       {admin && (
-        <section className="card">
+        <section className="card moderation-legal">
           <h2>{t('moderation.legalPackets')}</h2>
           <PageState
             loading={sections.legalCases.loading}
@@ -347,7 +347,7 @@ export default function ModerationPage() {
         </section>
       )}
 
-      <section className="card">
+      <section className="card moderation-posts">
         <h2>{t('moderation.posts')}</h2>
         <PageState
           loading={sections.posts.loading}
@@ -398,7 +398,7 @@ export default function ModerationPage() {
         </PageState>
       </section>
 
-      <section className="card">
+      <section className="card moderation-moderators">
         <h2>{t('moderation.moderators')}</h2>
         <PageState
           loading={sections.moderators.loading}

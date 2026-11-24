@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import Icon from './Icon';
 import IconButton from './IconButton';
 import MediaFrame from './MediaFrame';
 import Surface from './Surface';
+import { Tabs } from './ui';
 
 describe('Icon', () => {
   it('renders a named inline icon with an accessible title', () => {
@@ -67,5 +69,31 @@ describe('Surface', () => {
     expect(surface.classList.contains('ui-surface')).toBe(true);
     expect(surface.classList.contains('ui-surface--raised')).toBe(true);
     expect(surface.classList.contains('ui-surface--padded')).toBe(true);
+  });
+});
+
+describe('Tabs', () => {
+  function TabsHarness() {
+    const [value, setValue] = useState('first');
+    return (
+      <Tabs
+        label="Example tabs"
+        value={value}
+        onChange={setValue}
+        tabs={[
+          { value: 'first', label: 'First tab' },
+          { value: 'second', label: 'Second tab' },
+        ]}
+      />
+    );
+  }
+
+  it('moves selection with arrow keys', () => {
+    render(<TabsHarness />);
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'First tab' }), { key: 'ArrowRight' });
+
+    const second = screen.getByRole('tab', { name: 'Second tab' });
+    expect(second.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(second);
   });
 });

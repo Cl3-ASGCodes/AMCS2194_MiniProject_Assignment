@@ -5,6 +5,7 @@ import { errorMessage } from '../../api/client';
 import { auth } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import { InlineAlert } from '../../components/ui';
+import AuthShell from './AuthShell';
 
 // Target of the link in the verification email: /verify-email?token=...
 export default function VerifyEmailPage() {
@@ -47,20 +48,22 @@ export default function VerifyEmailPage() {
   const retry = () => { ran.current = false; verify(); };
 
   return (
-    <div className="card narrow" aria-busy={busy}>
-      <h1>{state === 'working' ? t('auth.verifying') : state === 'ok' ? t('auth.verified') : t('auth.verifyFailed')}</h1>
-      {state !== 'working' && (
-        <InlineAlert tone={resent || state === 'ok' ? 'success' : 'error'}>
-          {resent ? t('auth.resent') : state === 'ok' ? t('auth.verified') : error || t('auth.verifyFailed')}
-        </InlineAlert>
-      )}
-      {state === 'failed' && token && (
-        <button type="button" className="ghost" disabled={busy} onClick={retry}>{t('common.retry')}</button>
-      )}
-      {state === 'failed' && status === 'authed' && (
-        <button type="button" className="ghost" disabled={busy} onClick={resend}>{t('auth.resend')}</button>
-      )}
-      {state !== 'working' && <Link to={status === 'authed' ? '/' : '/login'}>{t('nav.home')}</Link>}
-    </div>
+    <AuthShell>
+      <div className="card narrow" aria-busy={busy}>
+        <h1>{state === 'working' ? t('auth.verifying') : state === 'ok' ? t('auth.verified') : t('auth.verifyFailed')}</h1>
+        {state !== 'working' && (
+          <InlineAlert tone={resent || state === 'ok' ? 'success' : 'error'}>
+            {resent ? t('auth.resent') : state === 'ok' ? t('auth.verified') : error || t('auth.verifyFailed')}
+          </InlineAlert>
+        )}
+        {state === 'failed' && token && (
+          <button type="button" className="ghost" disabled={busy} onClick={retry}>{t('common.retry')}</button>
+        )}
+        {state === 'failed' && status === 'authed' && (
+          <button type="button" className="ghost" disabled={busy} onClick={resend}>{t('auth.resend')}</button>
+        )}
+        {state !== 'working' && <Link to={status === 'authed' ? '/' : '/login'}>{t('nav.home')}</Link>}
+      </div>
+    </AuthShell>
   );
 }

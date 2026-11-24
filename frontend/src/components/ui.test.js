@@ -103,6 +103,22 @@ describe('shared UX primitives', () => {
     expect(detail.getAttribute('title')).toBe(description);
   });
 
+  it('renders item mediaUrl as poster imagery', () => {
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <ItemCard
+          item={{ itemName: 'Poster Art', description: 'Print', itemType: 'other', price: 10, mediaUrl: 'https://example.test/poster.png' }}
+          creatorLabel="Creator"
+          priceLabel="Price"
+          buyLabel="Buy"
+        />
+      </MemoryRouter>,
+    );
+    const image = screen.getByRole('img', { name: 'Poster Art' });
+    expect(image.getAttribute('src')).toBe('https://example.test/poster.png');
+    expect(image.closest('.media-frame').className).toContain('media-frame--poster');
+  });
+
   it('uses the media URL as the title for shortened non-image link text', () => {
     const url = 'https://example.com/a/very/long/media/path/file.pdf';
     render(

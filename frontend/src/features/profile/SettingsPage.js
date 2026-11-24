@@ -60,7 +60,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <>
+    <div className="settings-layout">
       <form className="card" onSubmit={save}>
         <h1>{t('profile.settingsTitle')}</h1>
         <Field as="select" label={t('language')} value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
@@ -81,13 +81,13 @@ export default function SettingsPage() {
         <button disabled={saving || changingPassword || deleting}>{changingPassword ? t('common.saving') : t('save')}</button>
       </form>
 
-      <form className="card danger" onSubmit={(e) => e.preventDefault()}>
+      <form className="card danger settings-danger" onSubmit={(e) => e.preventDefault()}>
         <h2>{t('profile.dangerTitle')}</h2>
         <p className="muted">{t('profile.dangerText')}</p>
         <Field label={t('profile.confirmPassword')} type="password" value={delPw} onChange={(e) => setDelPw(e.target.value)} required />
         {delError && <InlineAlert tone="error">{delError}</InlineAlert>}
         <ConfirmButton onClick={remove} message={t('common.confirmDelete')} disabled={saving || changingPassword || deleting}>{deleting ? t('common.busy') : t('profile.deleteBtn')}</ConfirmButton>
       </form>
-    </>
+    </div>
   );
 }

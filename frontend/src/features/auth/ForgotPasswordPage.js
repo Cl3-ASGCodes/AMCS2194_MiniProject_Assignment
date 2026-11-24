@@ -5,6 +5,7 @@ import { errorMessage, fieldErrors } from '../../api/client';
 import { auth } from '../../api/modules';
 import Field from '../../components/Field';
 import { InlineAlert } from '../../components/ui';
+import AuthShell from './AuthShell';
 
 export default function ForgotPasswordPage() {
   const { t } = useTranslation();
@@ -26,16 +27,18 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <form className="card narrow" onSubmit={submit} aria-busy={busy}>
-      <h1>{t('auth.forgotTitle')}</h1>
-      {sent ? <InlineAlert tone="success">{t('auth.linkSent')}</InlineAlert> : (
-        <>
-          <Field label={t('email')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={field} disabled={busy} required />
-          {error && !field && <InlineAlert tone="error">{error}</InlineAlert>}
-          <button disabled={busy}>{busy ? t('common.sending') : t('auth.sendLink')}</button>
-        </>
-      )}
-      <p className="muted"><Link to="/login">{t('nav.login')}</Link></p>
-    </form>
+    <AuthShell>
+      <form className="card narrow" onSubmit={submit} aria-busy={busy}>
+        <h1>{t('auth.forgotTitle')}</h1>
+        {sent ? <InlineAlert tone="success">{t('auth.linkSent')}</InlineAlert> : (
+          <>
+            <Field label={t('email')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={field} disabled={busy} required />
+            {error && !field && <InlineAlert tone="error">{error}</InlineAlert>}
+            <button disabled={busy}>{busy ? t('common.sending') : t('auth.sendLink')}</button>
+          </>
+        )}
+        <p className="muted"><Link to="/login">{t('nav.login')}</Link></p>
+      </form>
+    </AuthShell>
   );
 }

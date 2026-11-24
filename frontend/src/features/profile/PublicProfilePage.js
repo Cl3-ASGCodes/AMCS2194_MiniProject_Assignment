@@ -7,6 +7,7 @@ import { hasRole, useAuth } from '../../auth/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import CurrencySelect from '../../components/CurrencySelect';
 import LocalizedMoney from '../../components/LocalizedMoney';
+import MediaFrame from '../../components/MediaFrame';
 import PageState from '../../components/PageState';
 import { useToast } from '../../components/Toast';
 import { Avatar, InlineAlert, ItemCard, LimitedText, PageHeader, PostCard, ReceiptCard, Shelf, StatePage, StatusBadge, Tabs, TierCard, itemTypeLabel } from '../../components/ui';
@@ -95,6 +96,9 @@ export default function PublicProfilePage() {
   const retryProfile = () => { setMissing(false); retry('profile'); };
   const count = (name) => (Array.isArray(sections[name].data) ? sections[name].data.length : 0);
   const rows = (name) => (Array.isArray(sections[name].data) ? sections[name].data : []);
+  const coverSource = rows('posts').map((post) => post.mediaUrl).find(Boolean)
+    || rows('items').map((item) => item.mediaUrl || item.imageUrl || item.coverUrl || item.artUrl).find(Boolean)
+    || '';
   const accessTiers = Array.isArray(access?.tiers) ? access.tiers : [];
   const accessByTier = Object.fromEntries(accessTiers.map((tier) => [tier.id, Boolean(tier.hasAccess)]));
   const canAct = Boolean(user) && user.accountStatus === 'active';
@@ -174,42 +178,42 @@ export default function PublicProfilePage() {
       {() => (
         <>
           <section className="card profile-hero creator-strip">
-            <div className="profile-head">
-              <Avatar name={profile?.displayName || profile?.username} src={profile?.avatarUrl} />
-              <div>
-                <PageHeader
-                  eyebrow={t('ux.fromCreator')}
-                  title={<LimitedText>{profile?.displayName || profile?.username || ''}</LimitedText>}
-                  description={<span className="wrap-anywhere">{`@${profile?.username || ''} · ${roleLabel(profile)}`}</span>}
-                />
+            <MediaFrame className="creator-cover" src={coverSource} ratio="hero" aria-hidden="true" />
+            <div className="creator-profile-body">
+              <div className="profile-head">
+                <Avatar name={profile?.displayName || profile?.username} src={profile?.avatarUrl} />
+                <div>
+                  <PageHeader
+                    eyebrow={t('ux.fromCreator')}
+                    title={<LimitedText>{profile?.displayName || profile?.username || ''}</LimitedText>}
+                    description={<span className="wrap-anywhere">{`@${profile?.username || ''} · ${roleLabel(profile)}`}</span>}
+                  />
+                </div>
               </div>
-            </div>
-            <div className="status-line">
-              <StatusBadge tone="success">{roleLabel(profile)}</StatusBadge>
-              <StatusBadge tone="neutral">{t('social.followerCount')}: {followState.followerCount}</StatusBadge>
-              {profile?.profileSkin && <StatusBadge tone="info">{t('skins.current')}: <LimitedText title={typeof profile.profileSkin === 'string' ? profile.profileSkin : undefined}>{profile.profileSkin}</LimitedText></StatusBadge>}
-            </div>
-            <div className="actions">
-              {canFollow && (
-                <button type="button" className={followState.following ? 'ghost' : 'btn'} disabled={followBusy} onClick={toggleFollow}>
-                  {followBusy ? t('common.busy') : t(followState.following ? 'social.following' : 'social.follow')}
-                </button>
-              )}
-              {profile?.id && (
-                <button type="button" className="btn ghost" onClick={() => setTipOpen(true)}>{t('social.sendTip')}</button>
-              )}
-            </div>
-            {subError && <InlineAlert tone="error">{subError}</InlineAlert>}
-            {(subErrors.currency || subErrors.tierId) && <InlineAlert tone="error">{subErrors.currency || subErrors.tierId}</InlineAlert>}
-            {subMsg && <InlineAlert tone="success">{subMsg}</InlineAlert>}
-          </section>
-          <section className="card">
-            <p className="eyebrow">{t('ux.about')}</p>
-            <p className="wrap-anywhere">{profile?.bio || t('common.empty')}</p>
-            <div className="stat-row">
-              <span><strong>{count('posts')}</strong> {t('links.posts')}</span>
-              <span><strong>{count('tiers')}</strong> {t('links.tiers')}</span>
-              <span><strong>{count('items')}</strong> {t('links.items')}</span>
+              <p className="creator-bio wrap-anywhere">{profile?.bio || t('common.empty')}</p>
+              <div className="creator-stat-row">
+                <span><strong>{count('posts')}</strong> {t('links.posts')}</span>
+                <span><strong>{count('tiers')}</strong> {t('links.tiers')}</span>
+                <span><strong>{count('items')}</strong> {t('links.items')}</span>
+              </div>
+              <div className="status-line">
+                <StatusBadge tone="success">{roleLabel(profile)}</StatusBadge>
+                <StatusBadge tone="neutral">{t('social.followerCount')}: {followState.followerCount}</StatusBadge>
+                {profile?.profileSkin && <StatusBadge tone="info">{t('skins.current')}: <LimitedText title={typeof profile.profileSkin === 'string' ? profile.profileSkin : undefined}>{profile.profileSkin}</LimitedText></StatusBadge>}
+              </div>
+              <div className="actions creator-hero-actions">
+                {canFollow && (
+                  <button type="button" className={followState.following ? 'ghost' : 'btn'} disabled={followBusy} onClick={toggleFollow}>
+                    {followBusy ? t('common.busy') : t(followState.following ? 'social.following' : 'social.follow')}
+                  </button>
+                )}
+                {profile?.id && (
+                  <button type="button" className="btn ghost" onClick={() => setTipOpen(true)}>{t('social.sendTip')}</button>
+                )}
+              </div>
+              {subError && <InlineAlert tone="error">{subError}</InlineAlert>}
+              {(subErrors.currency || subErrors.tierId) && <InlineAlert tone="error">{subErrors.currency || subErrors.tierId}</InlineAlert>}
+              {subMsg && <InlineAlert tone="success">{subMsg}</InlineAlert>}
             </div>
           </section>
           <Tabs

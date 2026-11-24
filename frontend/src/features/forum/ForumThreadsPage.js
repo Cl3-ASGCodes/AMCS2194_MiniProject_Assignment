@@ -222,7 +222,7 @@ export default function ForumThreadsPage() {
           </nav>
         </aside>
         <div className="forum-main">
-      <section className="card">
+      <section className="card forum-filter-bar">
         <form onSubmit={applyFilters}>
           <PageState
             loading={categorySection.loading}
@@ -268,7 +268,7 @@ export default function ForumThreadsPage() {
         >
           {() => (
             <>
-              <div className="quick-grid">
+              <div className="quick-grid thread-list">
                 {rows.map((row) => {
                   const date = formatDate(row.createdAt, i18n.language);
                   const preview = String(row.threadBody).replace(/<[^>]*>/g, ' ');

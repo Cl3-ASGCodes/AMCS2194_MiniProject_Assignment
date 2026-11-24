@@ -61,7 +61,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="card">
+    <div className="card account-profile">
       <h1>{t('profile.title')}</h1>
       {violation?.count > 0 && (
         <InlineAlert tone="warning">

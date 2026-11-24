@@ -116,7 +116,7 @@ export default function CreatorItemManagePage() {
         description={t('checkout.ownershipNote')}
       />
       {canAct && (
-        <form className="card" onSubmit={submit}>
+        <form className="card creator-item-form" onSubmit={submit}>
           <p className="eyebrow">{editingId ? t('items.edit') : t('items.create')}</p>
           <Field label={t('items.itemName')} value={form.itemName} maxLength={255} required onChange={(e) => setForm({ ...form, itemName: e.target.value })} error={errors.itemName} />
           <Field as="textarea" rows={3} label={t('items.description')} value={form.description} maxLength={5000} onChange={(e) => setForm({ ...form, description: e.target.value })} error={errors.description} />
@@ -138,7 +138,7 @@ export default function CreatorItemManagePage() {
       <section className="card">
         <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
           <div className="table-wrap">
-            <table>
+            <table className="data-table responsive-table">
               <thead>
                 <tr>
                   <th>{t('items.itemName')}</th>
@@ -151,11 +151,11 @@ export default function CreatorItemManagePage() {
               <tbody>
                 {rows.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.itemName}</td>
-                    <td><StatusBadge tone="info">{itemTypeLabel(t, item.itemType)}</StatusBadge></td>
-                    <td><Money value={item.price} currency="MYR" /></td>
-                    <td>{item.creatorId}</td>
-                    <td>
+                    <td data-label={t('items.itemName')}>{item.itemName}</td>
+                    <td data-label={t('items.itemType')}><StatusBadge tone="info">{itemTypeLabel(t, item.itemType)}</StatusBadge></td>
+                    <td data-label={t('items.price')}><Money value={item.price} currency="MYR" /></td>
+                    <td data-label={t('items.creatorId')}>{item.creatorId}</td>
+                    <td data-label={t('common.actions')}>
                       {canAct && (
                         <>
                           <button type="button" className="ghost" onClick={() => startEdit(item)}>{t('common.edit')}</button>{' '}

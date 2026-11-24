@@ -251,7 +251,7 @@ export default function ForumThreadPage() {
           onRetry={() => retry('thread')}
         >
           {() => (
-            <article className="thread-card">
+            <article className="thread-card thread-detail-card">
               <h2><LimitedText>{thread?.title}</LimitedText></h2>
               <div className="thread-meta">
                 <AuthorLink author={thread?.author} authorId={thread?.creatorId} compact />
@@ -317,7 +317,7 @@ export default function ForumThreadPage() {
       </section>
 
       {thread && (
-        <section className="card">
+        <section className="card reply-panel">
           <div className="actions">
             <h2>{t('social.replies')}</h2>
             {canWrite && (

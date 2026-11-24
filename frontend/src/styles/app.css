@@ -2,6 +2,10 @@
 @import './foundation.css';
 @import './shell.css';
 @import './components.css';
+@import './discovery.css';
+@import './commerce.css';
+@import './community.css';
+@import './operations.css';
 
 :root {
   --bg:#fbf9ff; --fg:#241d35; --mut:#716a80; --card:#fff; --line:#e9e3f3;

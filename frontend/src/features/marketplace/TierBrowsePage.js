@@ -125,7 +125,7 @@ export default function TierBrowsePage() {
         title={t('tiers.browseTitle')}
         description={t('ux.supportText')}
       />
-      <section className="card">
+      <section className="card marketplace-filters">
         <div className="filter-grid">
           <Field label={t('tiers.creatorId')} type="number" value={creatorId} onChange={(e) => changeCreator(e.target.value)} />
           <CurrencySelect value={currency} onChange={setCurrency} />
@@ -158,7 +158,7 @@ export default function TierBrowsePage() {
       </section>
       <PageState loading={listSections.list.loading} error={listSections.list.error} empty={!rows.length} onRetry={() => retryList('list')}>
         <>
-          <div className="tier-grid">
+          <div className="tier-grid tier-browse-grid">
             {rows.map((tier) => {
               const hasAccess = Boolean(accessMap[tier.id]);
               return (

@@ -80,7 +80,7 @@ export default function ItemBrowsePage() {
         title={t('items.title')}
         description={t('checkout.ownershipNote')}
       />
-      <section className="card">
+      <section className="card marketplace-filters">
         <div className="filter-grid">
           <Field label={t('items.creatorId')} type="number" value={creatorId} onChange={(e) => changeCreator(e.target.value)} />
           <CurrencySelect value={currency} onChange={setCurrency} />
@@ -89,7 +89,7 @@ export default function ItemBrowsePage() {
       </section>
       <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
         <>
-          <div className="item-grid">
+          <div className="item-grid item-browse-grid">
             {rows.map((item) => {
               const label = itemTypeLabel(t, item.itemType);
               return (

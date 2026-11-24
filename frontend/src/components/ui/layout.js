@@ -96,14 +96,31 @@ export function Shelf({ title, description, actions, children }) {
 }
 
 export function Tabs({ tabs, value, onChange, label }) {
+  const selectedIndex = tabs.findIndex((tab) => tab.value === value);
+  const handleKeyDown = (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const lastIndex = tabs.length - 1;
+    let nextIndex = selectedIndex;
+    if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = lastIndex;
+    else if (event.key === 'ArrowRight') nextIndex = selectedIndex >= lastIndex ? 0 : selectedIndex + 1;
+    else nextIndex = selectedIndex <= 0 ? lastIndex : selectedIndex - 1;
+    const nextTab = tabs[nextIndex];
+    if (!nextTab) return;
+    onChange(nextTab.value);
+    event.currentTarget.querySelectorAll('[role="tab"]')[nextIndex]?.focus();
+  };
+
   return (
-    <div className="tabs ui-tabs" role="tablist" aria-label={label}>
+    <div className="tabs ui-tabs" role="tablist" aria-label={label} onKeyDown={handleKeyDown}>
       {tabs.map((tab) => (
         <button
           key={tab.value}
           type="button"
           role="tab"
           aria-selected={value === tab.value}
+          tabIndex={value === tab.value ? 0 : -1}
           className={value === tab.value ? 'tab active' : 'tab'}
           onClick={() => onChange(tab.value)}
         >
@@ -122,7 +139,7 @@ export function DataTable({ columns = [], rows = [], rowKey, ariaLabel, classNam
   };
   return (
     <div className={`table-wrap data-table-wrap ui-table-wrap ${className}`.trim()}>
-      <table className="data-table ui-table" aria-label={ariaLabel}>
+      <table className="data-table ui-table responsive-table" aria-label={ariaLabel}>
         <thead>
           <tr>{columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr>
         </thead>
@@ -130,7 +147,7 @@ export function DataTable({ columns = [], rows = [], rowKey, ariaLabel, classNam
           {rows.map((row, index) => (
             <tr key={keyFor(row, index)}>
               {columns.map((column) => (
-                <td key={column.key} className={column.className || undefined}>
+                <td key={column.key} className={column.className || undefined} data-label={typeof column.label === 'string' ? column.label : undefined}>
                   {typeof column.render === 'function' ? column.render(row, index) : row?.[column.key]}
                 </td>
               ))}
