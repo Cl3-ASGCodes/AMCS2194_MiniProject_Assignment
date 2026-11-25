@@ -32,7 +32,7 @@ router.delete('/:id', requireAuth, requireVerifiedEmail, validate(schema.idParam
 
 const reg = (method, path, summary, request, auth = false) =>
   openapi.register({ method, path, tag: 'tiers', summary, auth, request });
-reg('get', '/tiers', 'List tiers (?creator_id=)', schema.list);
+reg('get', '/tiers', 'List tiers (?creator_id=, ?q=)', schema.list);
 reg('get', '/tiers/:id/access', 'Does the caller have access to this tier?', schema.idParam, true);
 reg('post', '/tiers', 'Create a tier (creator)', schema.create, true);
 reg('put', '/tiers/:id', 'Update a tier (owner/admin)', schema.update, true);

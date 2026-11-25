@@ -1,6 +1,6 @@
-# ERD changes (dev branch)
+# ERD changes (current branch)
 
-Apply these to the class-diagram ERD. Baseline migration: `20261117000001-schema-additions.js`. Additive social/moderation migrations: `20261122000000-engagement-access.js`, `20261122120000-moderation-enforcement.js`, and `20261122130000-add-legal-case-items-updated-at.js`.
+Apply these to the class-diagram ERD. Baseline migration: `20261117000001-schema-additions.js`. Additive social/moderation migrations: `20261121120000-roles-moderation.js`, `20261122000000-engagement-access.js`, `20261122120000-moderation-enforcement.js`, `20261122130000-add-legal-case-items-updated-at.js`, and `20261123120000-add-forum-reply-parent.js`.
 
 ## Columns added to existing entities
 

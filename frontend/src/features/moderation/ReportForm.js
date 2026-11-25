@@ -3,12 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { moderation } from '../../api/modules';
 import Field from '../../components/Field';
-import Modal from '../../components/Modal';
-import { InlineAlert, StatusDialog } from '../../components/ui';
+import { FormPartial, InlineAlert, StatusDialog } from '../../components/ui';
 
 const CATEGORIES = ['inappropriate', 'cyberbullying', 'copyright', 'scam', 'other'];
 
-export default function ReportForm({ targetType, targetId, reportedUserId, onDone, variant = 'inline' }) {
+export default function ReportForm({ targetType, targetId, reportedUserId, onDone, variant, mode }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState('inappropriate');
@@ -16,6 +15,7 @@ export default function ReportForm({ targetType, targetId, reportedUserId, onDon
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const resolvedMode = mode || (variant === 'modal' ? 'popup' : variant === 'inline' ? 'panel' : 'invoker');
 
   const submit = async (event) => {
     event.preventDefault();
@@ -37,7 +37,7 @@ export default function ReportForm({ targetType, targetId, reportedUserId, onDon
       });
       setMsg(t('moderation.reportCreated'));
       setReason('');
-      setOpen(false);
+      if (resolvedMode === 'popup') setOpen(false);
       if (onDone) onDone();
     } catch (err) {
       setError(errorMessage(err));
@@ -67,31 +67,26 @@ export default function ReportForm({ targetType, targetId, reportedUserId, onDon
     </form>
   );
 
-  if (variant === 'modal') {
-    return (
-      <>
-        <button type="button" className="link" onClick={() => { setError(''); setMsg(''); setOpen(true); }}>{t('moderation.report')}</button>
-        <Modal open={open} onClose={reset} title={t('moderation.report')} closeLabel={t('common.close')} size="wide">
-          {form}
-        </Modal>
-        <StatusDialog open={Boolean(msg)} onClose={() => setMsg('')} title={t('moderation.report')} message={msg} tone="success" />
-      </>
-    );
-  }
-
-  if (!open) {
-    return (
-      <>
-        <button type="button" className="link" onClick={() => { setError(''); setMsg(''); setOpen(true); }}>{t('moderation.report')}</button>
-        {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-      </>
-    );
-  }
-
   return (
-    <div className="report-form">
-      {form}
-      {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-    </div>
+    <>
+      <FormPartial
+        mode={resolvedMode}
+        open={open}
+        onOpenChange={setOpen}
+        title={t('moderation.report')}
+        invokerLabel={t('moderation.report')}
+        closeLabel={t('common.close')}
+        size="wide"
+        busy={busy}
+      >
+        <div className="report-form">
+          {form}
+          {resolvedMode !== 'popup' && msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+        </div>
+      </FormPartial>
+      {resolvedMode === 'popup' && (
+        <StatusDialog open={Boolean(msg)} onClose={() => setMsg('')} title={t('moderation.report')} message={msg} tone="success" />
+      )}
+    </>
   );
 }

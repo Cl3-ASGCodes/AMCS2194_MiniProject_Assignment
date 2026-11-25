@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { hasRole, MODERATION_ROLES, useAuth } from '../../auth/AuthContext';
 import DiscoveryShelves from '../../components/DiscoveryShelves';
-import { Hero, Shelf, StatusBadge } from '../../components/ui';
+import Icon from '../../components/Icon';
+import { DataTable, Hero, Shelf, StatusBadge } from '../../components/ui';
 
 const MODULES = [
   ['modules.auth', null, true, null],
@@ -43,6 +44,23 @@ export default function HomePage() {
     ...(canManageItems ? [['/creator/items', t('links.creatorItems'), t('ux.manage')]] : []),
     ...(isAdmin ? [['/admin/ads', t('links.adminAds'), t('ux.manage')]] : []),
   ];
+  const moduleColumns = [
+    {
+      key: 'name',
+      label: t('common.details'),
+      render: ([name, path]) => (path ? <Link to={path}>{t(name)}</Link> : t(name)),
+    },
+    {
+      key: 'status',
+      label: t('common.status'),
+      render: ([, , delivered]) => (
+        <span className="module-status">
+          <span className={`module-dot ${delivered ? '' : 'planned'}`} aria-hidden="true" />
+          <StatusBadge tone={delivered ? 'success' : 'neutral'}>{delivered ? t('ux.delivered') : t('ux.planned')}</StatusBadge>
+        </span>
+      ),
+    },
+  ];
   return (
     <>
       <Hero
@@ -66,7 +84,7 @@ export default function HomePage() {
               <div>
                 <p className="eyebrow">{category}</p>
                 <h3>{label}</h3>
-                <p>{t('common.view')} →</p>
+                <p>{t('common.view')} <Icon name="arrowRight" size={14} /></p>
               </div>
             </Link>
           ))}
@@ -74,27 +92,12 @@ export default function HomePage() {
       </Shelf>
       <DiscoveryShelves />
       <Shelf title={t('moduleHome.intro')} description={t('home.intro')}>
-        <table className="module-table">
-          <thead>
-            <tr>
-              <th>{t('common.details')}</th>
-              <th>{t('common.status')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleModules.map(([name, path, delivered]) => (
-              <tr key={name}>
-                <td>{path ? <Link to={path}>{t(name)}</Link> : t(name)}</td>
-                <td>
-                  <span className="module-status">
-                    <span className={`module-dot ${delivered ? '' : 'planned'}`} aria-hidden="true" />
-                    <StatusBadge tone={delivered ? 'success' : 'neutral'}>{delivered ? t('ux.delivered') : t('ux.planned')}</StatusBadge>
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          className="module-table"
+          rowKey={([name]) => name}
+          columns={moduleColumns}
+          rows={visibleModules}
+        />
       </Shelf>
       <section className="fee-note">
         <strong>{t('ux.creatorFeeTitle')}</strong>

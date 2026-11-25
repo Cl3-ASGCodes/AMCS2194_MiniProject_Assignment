@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import SkinPickerPage from './SkinPickerPage';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key, i18n: { language: 'en' } }) }));
-jest.mock('../../api/client', () => ({ errorMessage: (err) => err.message, fieldErrors: () => ({}) }));
+jest.mock('../../api/client', () => ({ errorMessage: (err) => err.message, errorCode: (err) => err?.response?.data?.error?.code, fieldErrors: () => ({}) }));
 jest.mock('../../api/modules', () => ({ skins: { list: jest.fn(), apply: jest.fn(), reset: jest.fn() }, purchases: { mine: jest.fn() } }));
 jest.mock('../../auth/AuthContext', () => ({ useAuth: jest.fn() }));
 const mockNotify = jest.fn();

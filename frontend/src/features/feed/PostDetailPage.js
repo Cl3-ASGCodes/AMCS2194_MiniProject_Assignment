@@ -8,7 +8,7 @@ import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import { useToast } from '../../components/Toast';
 import {
-  AuthorLink, InlineAlert, LockedPostCard, PageHeader, PostCard, Shelf, StatusBadge,
+  AuthorLink, InlineAlert, LockedPostCard, PageHeader, PostCard, Shelf, StatusBadge, StatusLine,
 } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import CommentModal from './CommentModal';
@@ -165,10 +165,10 @@ export default function PostDetailPage() {
         eyebrow={t('ux.community')}
         title={t('posts.detailTitle')}
         actions={(
-          <div className="status-line">
+          <StatusLine>
             {post && <StatusBadge tone="info">{t('feed.postLabel')}</StatusBadge>}
             <Link className="btn ghost" to="/posts">{t('common.back')}</Link>
-          </div>
+          </StatusLine>
         )}
       />
       {msg && <InlineAlert tone="success">{msg}</InlineAlert>}

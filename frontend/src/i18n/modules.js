@@ -11,6 +11,7 @@ export default {
       errorRate: 'Error rate', errors: 'Errors', emptyRange: 'Nothing in this range', busy: 'Working…',
             retrySection: 'Retry {{name}}',
       showMore: 'Show more', loadingMore: 'Loading more…', postMenu: 'Post menu',
+      sort: 'Sort', sortNewest: 'Newest', sortName: 'Name', sortPrice: 'Price',
     },
     links: {
       tiers: 'Tiers',
@@ -33,7 +34,7 @@ export default {
     moduleHome: { intro: 'Delivered modules and their pages in this build' },
     ux: {
       skip: 'Skip to content', menu: 'Menu', primaryNav: 'Primary', discover: 'Discover', community: 'Community',
-      create: 'Create', manage: 'Manage', account: 'Account', mySpace: 'My space', operations: 'Operations', homeKicker: 'ACG creator platform',
+      create: 'Create', manage: 'Manage', account: 'Account', mySpace: 'My space', operations: 'Operations', debug: 'Debug', homeKicker: 'ACG creator platform',
       homeTitle: 'Your creative home', homeText: 'Explore creator tiers, community posts, and paid work in one place.',
       explore: 'Explore', build: 'Build', connect: 'Connect', delivered: 'Delivered', planned: 'Planned',
       about: 'About', viewPost: 'Open post', composer: 'Share an update', latestPost: 'Latest post',
@@ -85,6 +86,7 @@ export default {
       delete: 'Delete tier', access: 'Access', hasAccess: 'You have access', noAccess: 'No active access', subscribe: 'Subscribe',
       monthly: 'Monthly', yearly: 'Yearly', created: 'Tier created', updated: 'Tier updated', deleted: 'Tier deleted',
       cannotDelete: 'This tier has subscribers or history and cannot be deleted.', preview: 'Live preview',
+      searchPlaceholder: 'Search tiers',
     },
     subscriptions: {
       title: 'Subscriptions', myTitle: 'My subscriptions', tierId: 'Tier ID', status: 'Status', startDate: 'Start date',
@@ -98,6 +100,7 @@ export default {
       itemType: 'Item type', mediaUrl: 'Media URL', creatorId: 'Creator ID', create: 'Create item', edit: 'Edit item', delete: 'Delete item',
       commission: 'Commission', skin: 'Skin', tipType: 'Tip', other: 'Other', created: 'Item created', updated: 'Item updated',
       deleted: 'Item deleted', buy: 'Buy', filterType: 'Type', allTypes: 'All types', free: 'Free',
+      searchPlaceholder: 'Search items',
     },
     checkout: {
       title: 'Checkout', item: 'Item', currency: 'Currency', country: 'Country (2 letters)', pay: 'Pay now', success: 'Purchase complete',
@@ -124,6 +127,7 @@ export default {
       notOwned: 'You must buy this skin before applying it.', buySkin: 'Find skins', empty: 'No skins available', owned: 'Owned', unowned: 'Not owned',
       preview: 'Preview', previewTitle: 'Skin preview', previewDescription: 'How this skin looks on your profile', previewName: 'Your profile',
       previewOwned: 'Owned', previewUnowned: 'Not owned', previewing: 'Previewing', active: 'Active',
+      stage: 'Use this skin', pending: 'Pending save',
     },
     posts: {
       title: 'Posts', detailTitle: 'Post', postContent: 'Post content', mediaUrl: 'Media URL', contentId: 'Content ID',
@@ -249,6 +253,7 @@ export default {
       errorRate: 'Kadar ralat', errors: 'Ralat', emptyRange: 'Tiada dalam julat ini', busy: 'Sedang diproses…',
             retrySection: 'Cuba lagi {{name}}',
       showMore: 'Tunjuk lebih banyak', loadingMore: 'Memuatkan lagi…', postMenu: 'Menu siaran',
+      sort: 'Isih', sortNewest: 'Terbaru', sortName: 'Nama', sortPrice: 'Harga',
     },
     links: {
       tiers: 'Tier',
@@ -271,7 +276,7 @@ export default {
     moduleHome: { intro: 'Modul siap dan halamannya dalam binaan ini' },
     ux: {
       skip: 'Pergi ke kandungan', menu: 'Menu', primaryNav: 'Utama', discover: 'Terokai', community: 'Komuniti',
-      create: 'Cipta', manage: 'Urus', account: 'Akaun', mySpace: 'Ruang saya', operations: 'Operasi', homeKicker: 'Platform pencipta ACG',
+      create: 'Cipta', manage: 'Urus', account: 'Akaun', mySpace: 'Ruang saya', operations: 'Operasi', debug: 'Nyahpepijat', homeKicker: 'Platform pencipta ACG',
       homeTitle: 'Rumah kreatif anda', homeText: 'Terokai tier pencipta, siaran komuniti dan karya berbayar di satu tempat.',
       explore: 'Terokai', build: 'Bina', connect: 'Berhubung', delivered: 'Siap', planned: 'Dirancang',
       about: 'Tentang', viewPost: 'Buka siaran', composer: 'Kongsi kemas kini', latestPost: 'Siaran terkini',
@@ -323,6 +328,7 @@ export default {
       delete: 'Padam tier', access: 'Akses', hasAccess: 'Anda mempunyai akses', noAccess: 'Tiada akses aktif', subscribe: 'Langgan',
       monthly: 'Bulanan', yearly: 'Tahunan', created: 'Tier dicipta', updated: 'Tier dikemas kini', deleted: 'Tier dipadam',
       cannotDelete: 'Tier ini mempunyai pelanggan atau sejarah dan tidak boleh dipadam.', preview: 'Pratonton langsung',
+      searchPlaceholder: 'Cari tier',
     },
     subscriptions: {
       title: 'Langganan', myTitle: 'Langganan saya', tierId: 'ID tier', status: 'Status', startDate: 'Tarikh mula',
@@ -336,6 +342,7 @@ export default {
       itemType: 'Jenis item', mediaUrl: 'URL media', creatorId: 'ID pencipta', create: 'Cipta item', edit: 'Sunting item', delete: 'Padam item',
       commission: 'Komisen', skin: 'Kulit', tipType: 'Tip', other: 'Lain', created: 'Item dicipta', updated: 'Item dikemas kini',
       deleted: 'Item dipadam', buy: 'Beli', filterType: 'Jenis', allTypes: 'Semua jenis', free: 'Percuma',
+      searchPlaceholder: 'Cari item',
     },
     checkout: {
       title: 'Pembayaran', item: 'Item', currency: 'Mata wang', country: 'Negara (2 huruf)', pay: 'Bayar sekarang', success: 'Pembelian selesai',
@@ -362,6 +369,7 @@ export default {
       notOwned: 'Anda mesti membeli kulit ini sebelum menggunakannya.', buySkin: 'Cari kulit', empty: 'Tiada kulit tersedia', owned: 'Dimiliki', unowned: 'Tidak dimiliki',
       preview: 'Pratonton', previewTitle: 'Pratonton kulit', previewDescription: 'Rupa kulit ini pada profil anda', previewName: 'Profil anda',
       previewOwned: 'Dimiliki', previewUnowned: 'Tidak dimiliki', previewing: 'Sedang dipratonton', active: 'Aktif',
+      stage: 'Guna kulit ini', pending: 'Menunggu simpanan',
     },
     posts: {
       title: 'Siaran', detailTitle: 'Siaran', postContent: 'Kandungan siaran', mediaUrl: 'URL media', contentId: 'ID kandungan',
@@ -487,6 +495,7 @@ export default {
       errorRate: '错误率', errors: '错误', emptyRange: '此范围内暂无内容', busy: '处理中…',
             retrySection: '重试 {{name}}',
       showMore: '显示更多', loadingMore: '正在加载更多…', postMenu: '动态菜单',
+      sort: '排序', sortNewest: '最新', sortName: '名称', sortPrice: '价格',
     },
     links: {
       tiers: '会员层级',
@@ -509,7 +518,7 @@ export default {
     moduleHome: { intro: '当前版本已交付的模块及页面' },
     ux: {
       skip: '跳到主要内容', menu: '菜单', primaryNav: '主导航', discover: '发现', community: '社区',
-      create: '创作', manage: '管理', account: '账户', mySpace: '我的空间', operations: '运营管理', homeKicker: 'ACG 创作者平台',
+      create: '创作', manage: '管理', account: '账户', mySpace: '我的空间', operations: '运营管理', debug: '调试', homeKicker: 'ACG 创作者平台',
       homeTitle: '你的创作主页', homeText: '在一个地方浏览创作者层级、社区动态与付费作品。',
       explore: '探索', build: '创作', connect: '连接', delivered: '已交付', planned: '计划中',
       about: '简介', viewPost: '查看动态', composer: '分享近况', latestPost: '最新动态',
@@ -561,6 +570,7 @@ export default {
       delete: '删除层级', access: '访问权限', hasAccess: '你已有权限', noAccess: '没有有效权限', subscribe: '订阅',
       monthly: '按月', yearly: '按年', created: '层级已创建', updated: '层级已更新', deleted: '层级已删除',
       cannotDelete: '该层级存在订阅者或历史记录，无法删除。', preview: '实时预览',
+      searchPlaceholder: '搜索会员层级',
     },
     subscriptions: {
       title: '订阅', myTitle: '我的订阅', tierId: '层级 ID', status: '状态', startDate: '开始日期',
@@ -574,6 +584,7 @@ export default {
       itemType: '商品类型', mediaUrl: '媒体地址', creatorId: '创作者 ID', create: '创建商品', edit: '编辑商品', delete: '删除商品',
       commission: '委托', skin: '皮肤', tipType: '打赏', other: '其他', created: '商品已创建', updated: '商品已更新',
       deleted: '商品已删除', buy: '购买', filterType: '类型', allTypes: '全部类型', free: '免费',
+      searchPlaceholder: '搜索商品',
     },
     checkout: {
       title: '结算', item: '商品', currency: '货币', country: '国家（2 字母）', pay: '立即支付', success: '购买完成',
@@ -600,6 +611,7 @@ export default {
       notOwned: '必须先购买该皮肤才能使用。', buySkin: '寻找皮肤', empty: '暂无皮肤', owned: '已拥有', unowned: '未拥有', preview: '预览',
       previewTitle: '皮肤预览', previewDescription: '该皮肤在资料页上的效果', previewName: '你的资料页',
       previewOwned: '已拥有', previewUnowned: '未拥有', previewing: '预览中', active: '使用中',
+      stage: '使用此皮肤', pending: '待保存',
     },
     posts: {
       title: '动态', detailTitle: '动态详情', postContent: '动态内容', mediaUrl: '媒体地址', contentId: '内容 ID',
@@ -725,6 +737,7 @@ export default {
       errorRate: 'エラー率', errors: 'エラー', emptyRange: 'この範囲には何もありません', busy: '処理中…',
             retrySection: '{{name}}を再試行',
       showMore: 'もっと表示', loadingMore: 'さらに読み込み中…', postMenu: '投稿メニュー',
+      sort: '並び替え', sortNewest: '新着', sortName: '名前', sortPrice: '価格',
     },
     links: {
       tiers: 'ティア',
@@ -747,7 +760,7 @@ export default {
     moduleHome: { intro: 'このビルドで利用可能なモジュールとページ' },
     ux: {
       skip: '本文へ移動', menu: 'メニュー', primaryNav: 'メイン', discover: '見つける', community: 'コミュニティ',
-      create: '作成', manage: '管理', account: 'アカウント', mySpace: 'マイスペース', operations: '運用管理', homeKicker: 'ACG クリエイタープラットフォーム',
+      create: '作成', manage: '管理', account: 'アカウント', mySpace: 'マイスペース', operations: '運用管理', debug: 'デバッグ', homeKicker: 'ACG クリエイタープラットフォーム',
       homeTitle: 'あなたの創作ホーム', homeText: 'ティア、コミュニティ投稿、有料作品を一か所でチェックできます。',
       explore: '探す', build: '創作', connect: 'つながる', delivered: '提供済み', planned: '予定',
       about: '概要', viewPost: '投稿を開く', composer: '近況を投稿', latestPost: '最新の投稿',
@@ -799,6 +812,7 @@ export default {
       delete: 'ティア削除', access: 'アクセス権', hasAccess: 'アクセス可能', noAccess: '有効なアクセス権がありません', subscribe: '購読',
       monthly: '月額', yearly: '年額', created: 'ティアを作成しました', updated: 'ティアを更新しました', deleted: 'ティアを削除しました',
       cannotDelete: '購読者または履歴があるため削除できません。', preview: 'ライブプレビュー',
+      searchPlaceholder: 'ティアを検索',
     },
     subscriptions: {
       title: '購読', myTitle: '自分の購読', tierId: 'ティア ID', status: '状態', startDate: '開始日',
@@ -812,6 +826,7 @@ export default {
       itemType: '商品種別', mediaUrl: 'メディア URL', creatorId: 'クリエイター ID', create: '商品作成', edit: '商品編集', delete: '商品削除',
       commission: '依頼', skin: 'スキン', tipType: 'チップ', other: 'その他', created: '商品を作成しました', updated: '商品を更新しました',
       deleted: '商品を削除しました', buy: '購入', filterType: '種別', allTypes: 'すべて', free: '無料',
+      searchPlaceholder: '商品を検索',
     },
     checkout: {
       title: '購入', item: '商品', currency: '通貨', country: '国（2 文字）', pay: '支払う', success: '購入完了',
@@ -838,6 +853,7 @@ export default {
       notOwned: '適用前にこのスキンを購入してください。', buySkin: 'スキンを探す', empty: 'スキンはありません', owned: '所持済み', unowned: '未所持', preview: 'プレビュー',
       previewTitle: 'スキンプレビュー', previewDescription: 'プロフィールでの表示例', previewName: 'あなたのプロフィール',
       previewOwned: '所持済み', previewUnowned: '未所持', previewing: 'プレビュー中', active: '使用中',
+      stage: 'このスキンを使う', pending: '保存待ち',
     },
     posts: {
       title: '投稿', detailTitle: '投稿詳細', postContent: '投稿内容', mediaUrl: 'メディア URL', contentId: 'コンテンツ ID',

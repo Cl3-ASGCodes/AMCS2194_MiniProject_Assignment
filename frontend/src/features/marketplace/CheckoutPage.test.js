@@ -89,4 +89,13 @@ describe('CheckoutPage', () => {
     expect(await screen.findByText('Snapshot Art')).toBeTruthy();
     expect(screen.getAllByText('skin').length).toBeGreaterThan(0);
   });
+
+  it('clears the country field with the inline reset button', async () => {
+    renderPage();
+    await screen.findByText('Art');
+    const country = screen.getByLabelText('checkout.country');
+    fireEvent.change(country, { target: { value: 'MY' } });
+    fireEvent.click(screen.getByRole('button', { name: 'common.reset' }));
+    expect(country.value).toBe('');
+  });
 });

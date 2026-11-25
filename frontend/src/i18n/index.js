@@ -18,7 +18,8 @@ const resources = {
     },
     profile: {
       title: 'Your profile', displayName: 'Display name', bio: 'Bio', avatar: 'Avatar', uploading: 'Uploading…', role: 'Role',
-      settingsTitle: 'Settings', country: 'Country (2 letters)', birthDate: 'Birth date', tutorial: 'Hide the quick tour',
+      editProfile: 'Edit profile', editTitle: 'Edit profile',
+      settingsTitle: 'Settings', country: 'Country', countryPlaceholder: 'Select a country', countryHelp: 'Stored as a two-letter ISO code.', birthDate: 'Birth date', tutorial: 'Hide the quick tour',
       dangerTitle: 'Delete account', dangerText: 'Your account is closed immediately and your data is erased after the retention period.',
       confirmPassword: 'Confirm with your password', deleteBtn: 'Delete my account', notFound: 'User not found',
       violationTitle: 'Policy violation notice', violationText: 'You have {{count}} confirmed violations ({{recent}} in the last 90 days).', violationAction: 'Latest: {{category}} — {{action}}.',
@@ -45,7 +46,8 @@ const resources = {
     },
     profile: {
       title: 'Profil anda', displayName: 'Nama paparan', bio: 'Bio', avatar: 'Avatar', uploading: 'Memuat naik…', role: 'Peranan',
-      settingsTitle: 'Tetapan', country: 'Negara (2 huruf)', birthDate: 'Tarikh lahir', tutorial: 'Sembunyikan lawatan ringkas',
+      editProfile: 'Edit profil', editTitle: 'Edit profil',
+      settingsTitle: 'Tetapan', country: 'Negara', countryPlaceholder: 'Pilih negara', countryHelp: 'Disimpan sebagai kod ISO dua huruf.', birthDate: 'Tarikh lahir', tutorial: 'Sembunyikan lawatan ringkas',
       dangerTitle: 'Padam akaun', dangerText: 'Akaun anda ditutup serta-merta dan data dipadam selepas tempoh pengekalan.',
       confirmPassword: 'Sahkan dengan kata laluan', deleteBtn: 'Padam akaun saya', notFound: 'Pengguna tidak dijumpai',
       violationTitle: 'Notis pelanggaran dasar', violationText: 'Anda mempunyai {{count}} pelanggaran disahkan ({{recent}} dalam 90 hari terakhir).', violationAction: 'Terkini: {{category}} — {{action}}.',
@@ -72,7 +74,8 @@ const resources = {
     },
     profile: {
       title: '你的资料', displayName: '显示名称', bio: '简介', avatar: '头像', uploading: '上传中…', role: '角色',
-      settingsTitle: '设置', country: '国家（2 个字母）', birthDate: '出生日期', tutorial: '隐藏新手引导',
+      editProfile: '编辑资料', editTitle: '编辑资料',
+      settingsTitle: '设置', country: '国家', countryPlaceholder: '选择国家', countryHelp: '以两位 ISO 代码保存。', birthDate: '出生日期', tutorial: '隐藏新手引导',
       dangerTitle: '删除账号', dangerText: '账号将立即关闭，数据会在保留期结束后清除。',
       confirmPassword: '输入密码确认', deleteBtn: '删除我的账号', notFound: '未找到用户',
       violationTitle: '违规通知', violationText: '你有 {{count}} 项已确认违规（近 90 天内 {{recent}} 项）。', violationAction: '最近：{{category}} — {{action}}。',
@@ -99,7 +102,8 @@ const resources = {
     },
     profile: {
       title: 'プロフィール', displayName: '表示名', bio: '自己紹介', avatar: 'アイコン', uploading: 'アップロード中…', role: '役割',
-      settingsTitle: '設定', country: '国（2文字）', birthDate: '生年月日', tutorial: 'ツアーを非表示',
+      editProfile: 'プロフィールを編集', editTitle: 'プロフィールを編集',
+      settingsTitle: '設定', country: '国', countryPlaceholder: '国を選択', countryHelp: '2文字のISOコードで保存されます。', birthDate: '生年月日', tutorial: 'ツアーを非表示',
       dangerTitle: 'アカウント削除', dangerText: 'アカウントはすぐに閉鎖され、保持期間の後にデータが削除されます。',
       confirmPassword: 'パスワードで確認', deleteBtn: 'アカウントを削除', notFound: 'ユーザーが見つかりません',
       violationTitle: '規約違反のお知らせ', violationText: '確認済みの違反が {{count}} 件あります（過去90日間は {{recent}} 件）。', violationAction: '最新: {{category}} — {{action}}。',

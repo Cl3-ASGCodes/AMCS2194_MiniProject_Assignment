@@ -60,4 +60,36 @@ describe('ItemBrowsePage', () => {
     fireEvent.change(screen.getByLabelText('ux.selectedCurrency'), { target: { value: 'JPY' } });
     await waitFor(() => expect(purchases.quote).toHaveBeenCalledWith({ amount: 10, sourceCurrency: 'MYR', currency: 'JPY' }));
   });
+
+  it('applies the compact search input as a q filter', async () => {
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ItemBrowsePage /></MemoryRouter>);
+    await screen.findByText('Skin');
+    fireEvent.change(screen.getByLabelText('items.searchPlaceholder'), { target: { value: 'painting' } });
+    fireEvent.click(screen.getByRole('button', { name: 'common.apply' }));
+    await waitFor(() => expect(items.list).toHaveBeenCalledWith(expect.objectContaining({ q: 'painting', sort: 'createdAt', dir: 'desc' }), expect.anything()));
+  });
+
+  it('clears the q filter from the compact search input', async () => {
+    render(<MemoryRouter initialEntries={['/items?q=skin']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ItemBrowsePage /></MemoryRouter>);
+    await screen.findByText('Skin');
+    fireEvent.click(screen.getByRole('button', { name: 'common.reset' }));
+    await waitFor(() => {
+      const calls = items.list.mock.calls;
+      expect(calls[calls.length - 1][0].q).toBeUndefined();
+    });
+  });
+
+  it('filters by type and sorts through sidebar links', async () => {
+    render(<MemoryRouter initialEntries={['/items?q=skin&type=commission&sort=itemName&dir=asc']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ItemBrowsePage /></MemoryRouter>);
+    await screen.findByText('Skin');
+    fireEvent.click(screen.getByRole('link', { name: 'items.skin' }));
+    await waitFor(() => expect(items.list).toHaveBeenCalledWith(expect.objectContaining({ q: 'skin', item_type: 'skin', sort: 'itemName', dir: 'asc' }), expect.anything()));
+    fireEvent.click(screen.getByRole('link', { name: 'common.sortPrice' }));
+    await waitFor(() => {
+      const calls = items.list.mock.calls;
+      const params = calls[calls.length - 1][0];
+      expect(params).toEqual(expect.objectContaining({ q: 'skin', sort: 'price', dir: 'asc' }));
+      expect(params.item_type).toBeUndefined();
+    });
+  });
 });

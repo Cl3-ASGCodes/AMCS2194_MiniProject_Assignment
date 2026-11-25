@@ -102,6 +102,7 @@ describe('CreatorDashboardPage', () => {
     expect(screen.getByRole('table', { name: 'social.byCurrency' })).toBeTruthy();
     expect(await screen.findByText('Grace Fan')).toBeTruthy();
     expect(screen.getByRole('table', { name: 'social.activity' })).toBeTruthy();
+    expect(screen.getAllByRole('region', { name: /^social\./ }).length).toBeGreaterThan(0);
     expect(screen.getAllByText('tip').length).toBeGreaterThan(0);
 
     expect(creatorDashboard.overview).toHaveBeenCalledWith(expect.objectContaining({ page: 1, limit: 10 }), expect.any(Object));

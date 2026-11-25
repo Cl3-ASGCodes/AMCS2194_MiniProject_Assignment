@@ -6,7 +6,7 @@ import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { useToast } from '../../components/Toast';
-import { ChipFilter, ConfirmDialog, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, formatDate } from '../../components/ui';
+import { ChipFilter, ConfirmDialog, DataTable, FilterPagedTable, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusLine, formatDate } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const STATUSES = ['draft', 'active', 'paused', 'ended'];
@@ -109,10 +109,10 @@ export default function AdminAdsPage() {
 
   const renderPreview = (ad) => (
     <div className="ad-preview sponsor-card">
-      <div className="status-line">
+      <StatusLine>
         <strong className="wrap-anywhere">{ad.adTitle || t('admin.adTitle')}</strong>
         <StatusBadge tone={statusTone(ad.status)}>{statusLabel(ad.status)}</StatusBadge>
-      </div>
+      </StatusLine>
       <p className="clamp-three wrap-anywhere">{ad.adContent || t('common.empty')}</p>
       {ad.mediaUrl && <a href={ad.mediaUrl} target="_blank" rel="noreferrer"><LimitedText title={ad.mediaUrl}>{ad.mediaUrl}</LimitedText></a>}
       <div className="ad-preview-meta">
@@ -215,97 +215,119 @@ export default function AdminAdsPage() {
   };
 
   const rowBusy = (ad) => (editingId === ad.id && detailLoading) || deletingId === ad.id;
+  const adColumns = [
+    { key: 'adTitle', label: t('admin.adTitle'), render: (ad) => <strong><LimitedText>{ad.adTitle}</LimitedText></strong> },
+    {
+      key: 'status',
+      label: t('admin.status'),
+      render: (ad) => <StatusBadge tone={statusTone(ad.status)}>{statusLabel(ad.status)}</StatusBadge>,
+    },
+    {
+      key: 'adContent',
+      label: t('admin.adContent'),
+      render: (ad) => (
+        <div className="clamp-two wrap-anywhere" title={typeof ad.adContent === 'string' ? ad.adContent : undefined}>{ad.adContent}</div>
+      ),
+    },
+    {
+      key: 'mediaUrl',
+      label: t('admin.mediaUrl'),
+      render: (ad) => (ad.mediaUrl && <a href={ad.mediaUrl} target="_blank" rel="noreferrer"><LimitedText title={ad.mediaUrl}>{ad.mediaUrl}</LimitedText></a>),
+    },
+    {
+      key: 'targetAudience',
+      label: t('admin.targetAudience'),
+      render: (ad) => (
+        <div className="clamp-two wrap-anywhere" title={typeof ad.targetAudience === 'string' ? ad.targetAudience : undefined}>{ad.targetAudience}</div>
+      ),
+    },
+    { key: 'frequency', label: t('admin.frequency') },
+    {
+      key: 'dates',
+      label: `${t('admin.startDate')} / ${t('admin.endDate')}`,
+      className: 'muted',
+      render: (ad) => <>{formatDate(ad.startDate, i18n.language)} / {formatDate(ad.endDate, i18n.language)}</>,
+    },
+    {
+      key: 'actions',
+      label: t('common.actions'),
+      render: (ad) => (
+        <StatusLine>
+          <button type="button" className="ghost" disabled={submitting} onClick={() => setPreviewAd(ad)}>{t('admin.preview')}</button>
+          <button type="button" className="ghost" disabled={rowBusy(ad) || submitting} onClick={() => edit(ad)}>
+            {editingId === ad.id && detailLoading ? t('common.busy') : t('common.edit')}
+          </button>
+          <button
+            type="button"
+            className="ghost"
+            disabled={rowBusy(ad) || submitting}
+            onClick={() => setDeletingId(ad.id)}
+          >
+            {deletingId === ad.id ? t('common.busy') : t('admin.deleteAd')}
+          </button>
+        </StatusLine>
+      ),
+    },
+  ];
 
   return (
-    <>
-      <PageHeader eyebrow={t('ux.manage')} title={t('admin.adsTitle')} />
-      <div className="card">
-        <div className="filter-grid">
-          <Field label={t('admin.search')} value={query} maxLength={200} onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
-          <Field label={t('admin.targetAudience')} value={audience} maxLength={255} onChange={(event) => { setAudience(event.target.value); setPage(1); }} />
-          <Field label={t('admin.from')} type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
-          <Field label={t('admin.to')} type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} />
-          <Field as="select" label={t('admin.sort')} value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
-            <option value="startDate">{t('admin.startDate')}</option>
-            <option value="endDate">{t('admin.endDate')}</option>
-            <option value="adTitle">{t('admin.adTitle')}</option>
-            <option value="status">{t('admin.status')}</option>
-          </Field>
-          <div>
-            <p className="muted">{t('admin.status')}</p>
-            <ChipFilter
-              label={t('admin.status')}
-              value={filter}
-              onChange={(next) => { if (listSections.list.loading || submitting) return; setFilter(next); setPage(1); }}
-              options={[
-                { value: '', label: t('admin.allStatuses') },
-                ...STATUSES.map((value) => ({ value, label: statusLabel(value) })),
-              ]}
-            />
+    <FilterPagedTable
+      header={<PageHeader eyebrow={t('ux.manage')} title={t('admin.adsTitle')} />}
+      filters={(
+        <>
+          <div className="filter-grid">
+            <Field label={t('admin.search')} value={query} maxLength={200} onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
+            <Field label={t('admin.targetAudience')} value={audience} maxLength={255} onChange={(event) => { setAudience(event.target.value); setPage(1); }} />
+            <Field label={t('admin.from')} type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
+            <Field label={t('admin.to')} type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} />
+            <Field as="select" label={t('admin.sort')} value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
+              <option value="startDate">{t('admin.startDate')}</option>
+              <option value="endDate">{t('admin.endDate')}</option>
+              <option value="adTitle">{t('admin.adTitle')}</option>
+              <option value="status">{t('admin.status')}</option>
+            </Field>
+            <div>
+              <p className="muted">{t('admin.status')}</p>
+              <ChipFilter
+                label={t('admin.status')}
+                value={filter}
+                onChange={(next) => { if (listSections.list.loading || submitting) return; setFilter(next); setPage(1); }}
+                options={[
+                  { value: '', label: t('admin.allStatuses') },
+                  ...STATUSES.map((value) => ({ value, label: statusLabel(value) })),
+                ]}
+              />
+            </div>
           </div>
-        </div>
-        <div className="actions">
-          <button type="button" className="ghost" onClick={resetFilters}>{t('common.reset')}</button>
-        </div>
-        <PageState
-          loading={listSections.list.loading}
-          error={listSections.list.error}
-          onRetry={() => retryList('list')}
-          empty={!ads.length}
-          emptyText={t('common.empty')}
-        >
-          {() => (
-            <>
-              <div className="table-wrap">
-                <table className="admin-table ops-table responsive-table">
-                  <thead>
-                    <tr>
-                      <th>{t('admin.adTitle')}</th>
-                      <th>{t('admin.status')}</th>
-                      <th>{t('admin.adContent')}</th>
-                      <th>{t('admin.mediaUrl')}</th>
-                      <th>{t('admin.targetAudience')}</th>
-                      <th>{t('admin.frequency')}</th>
-                      <th>{t('admin.startDate')} / {t('admin.endDate')}</th>
-                      <th>{t('common.actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ads.map((ad) => (
-                      <tr key={ad.id}>
-                        <td data-label={t('admin.adTitle')}><strong><LimitedText>{ad.adTitle}</LimitedText></strong></td>
-                        <td data-label={t('admin.status')}><StatusBadge tone={statusTone(ad.status)}>{statusLabel(ad.status)}</StatusBadge></td>
-                        <td data-label={t('admin.adContent')}><div className="clamp-two wrap-anywhere" title={typeof ad.adContent === 'string' ? ad.adContent : undefined}>{ad.adContent}</div></td>
-                        <td data-label={t('admin.mediaUrl')}>{ad.mediaUrl && <a href={ad.mediaUrl} target="_blank" rel="noreferrer"><LimitedText title={ad.mediaUrl}>{ad.mediaUrl}</LimitedText></a>}</td>
-                        <td data-label={t('admin.targetAudience')}><div className="clamp-two wrap-anywhere" title={typeof ad.targetAudience === 'string' ? ad.targetAudience : undefined}>{ad.targetAudience}</div></td>
-                        <td data-label={t('admin.frequency')}>{ad.frequency}</td>
-                        <td data-label={`${t('admin.startDate')} / ${t('admin.endDate')}`} className="muted">{formatDate(ad.startDate, i18n.language)} / {formatDate(ad.endDate, i18n.language)}</td>
-                        <td data-label={t('common.actions')}>
-                          <div className="status-line">
-                            <button type="button" className="ghost" disabled={submitting} onClick={() => setPreviewAd(ad)}>{t('admin.preview')}</button>
-                            <button type="button" className="ghost" disabled={rowBusy(ad) || submitting} onClick={() => edit(ad)}>
-                              {editingId === ad.id && detailLoading ? t('common.busy') : t('common.edit')}
-                            </button>
-                            <button
-                              type="button"
-                              className="ghost"
-                              disabled={rowBusy(ad) || submitting}
-                              onClick={() => setDeletingId(ad.id)}
-                            >
-                              {deletingId === ad.id ? t('common.busy') : t('admin.deleteAd')}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <Pagination meta={listSections.list.meta} onChange={({ page: next }) => setPage(next)} />
-            </>
-          )}
-        </PageState>
-      </div>
+          <div className="actions">
+            <button type="button" className="ghost" onClick={resetFilters}>{t('common.reset')}</button>
+          </div>
+        </>
+      )}
+      state={(
+        <section className="card">
+          <PageState
+            loading={listSections.list.loading}
+            error={listSections.list.error}
+            onRetry={() => retryList('list')}
+            empty={!ads.length}
+            emptyText={t('common.empty')}
+          >
+            {() => (
+              <>
+                <DataTable
+                  className="admin-table ops-table"
+                  rowKey="id"
+                  columns={adColumns}
+                  rows={ads}
+                />
+                <Pagination meta={listSections.list.meta} onChange={({ page: next }) => setPage(next)} />
+              </>
+            )}
+          </PageState>
+        </section>
+      )}
+    >
       <form className="card" onSubmit={submit}>
         <h2>{editingId != null ? t('admin.editAd') : t('admin.createAd')}</h2>
         <div className="form-preview-grid">
@@ -355,6 +377,6 @@ export default function AdminAdsPage() {
         tone="error"
         busy={submitting}
       />
-    </>
+    </FilterPagedTable>
   );
 }

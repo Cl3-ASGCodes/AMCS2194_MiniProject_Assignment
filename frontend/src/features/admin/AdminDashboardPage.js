@@ -5,7 +5,7 @@ import { admin } from '../../api/modules';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import {
-  ChipFilter, DataTable, InlineAlert, KpiCard, LimitedText, MiniBar, PageHeader, SectionPanel,
+  ChipFilter, DashboardShell, DataTable, InlineAlert, KpiCard, LimitedText, MiniBar, PageHeader, SectionPanel,
   StatusBadge, formatDate, formatNumber, formatPercent, translatedLabel,
 } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
@@ -109,91 +109,99 @@ export default function AdminDashboardPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow={t('ux.manage')}
-        title={t('dashboard.title')}
-        description={t('dashboard.description')}
-        actions={(
-          <button type="button" className="btn" disabled={refreshing} onClick={refresh}>
-            {refreshing ? t('common.busy') : t('dashboard.refresh')}
-          </button>
+      <DashboardShell
+        header={(
+          <PageHeader
+            eyebrow={t('ux.manage')}
+            title={t('dashboard.title')}
+            description={t('dashboard.description')}
+            actions={(
+              <button type="button" className="btn" disabled={refreshing} onClick={refresh}>
+                {refreshing ? t('common.busy') : t('dashboard.refresh')}
+              </button>
+            )}
+          />
+        )}
+        controls={(
+          <>
+            <span className="muted">{t('dashboard.range')}</span>
+            <ChipFilter
+              label={t('dashboard.range')}
+              value={range}
+              onChange={setRange}
+              options={RANGES.map((key) => ({ value: key, label: t(`dashboard.${key}`) }))}
+            />
+          </>
+        )}
+        alerts={failed.length > 0 ? failed.map(([name, section]) => (
+          <InlineAlert key={name} tone="error">
+            {translatedLabel(t, `dashboard.sections.${name}`, name)}: {section.error}
+            <button type="button" className="link" onClick={() => retry(name)}>{t('common.retry')}</button>
+          </InlineAlert>
+        )) : null}
+        kpis={(
+          <PageState loading={sections.overview.loading} empty={!overview} emptyText={t('common.empty')}>
+            {() => (
+              <div className="dashboard-kpis">
+                <KpiCard label={t('dashboard.impressions')} value={number(overview.ads?.impressions)} hint={t('dashboard.ads')} tone="info" />
+                <KpiCard label={t('dashboard.clicks')} value={number(overview.ads?.clicks)} hint={percent(overview.ads?.ctr)} tone="success" />
+                <KpiCard label={t('dashboard.requests')} value={number(overview.requests?.total)} hint={t('dashboard.requestsHint')} />
+                <KpiCard label={t('dashboard.errorRate')} value={percent(overview.requests?.errorRate)} hint={`${number(overview.requests?.errors)} ${t('dashboard.errors')}`} tone="warning" />
+                <KpiCard label={t('dashboard.suspicious')} value={number(overview.reports?.suspicious)} hint={`${number(overview.reports?.open)} ${t('dashboard.open')}`} tone="error" />
+                <KpiCard label={t('dashboard.avgResponse')} value={`${number(overview.requests?.avgResponseMs)} ms`} hint={t('dashboard.requests')} />
+              </div>
+            )}
+          </PageState>
+        )}
+        sections={(
+          <>
+            <SectionPanel title={t('dashboard.adsTitle')}>
+              <PageState loading={sections.ads.loading} empty={!adRows.length} emptyText={t('dashboard.adsEmpty')}>
+                {() => (
+                  <DataTable
+                    className="dashboard-table-wrap"
+                    ariaLabel={t('dashboard.adsTitle')}
+                    scrollable
+                    maxHeight={360}
+                    scrollLabel={t('dashboard.adsTitle')}
+                    rowKey="id"
+                    columns={adColumns}
+                    rows={adRows}
+                  />
+                )}
+              </PageState>
+              <Pagination meta={sections.ads.meta} onChange={({ page }) => setAdsPage(page)} />
+            </SectionPanel>
+
+            <SectionPanel
+              title={t('dashboard.reportsTitle')}
+              actions={(
+                <ChipFilter
+                  label={t('dashboard.groupBy')}
+                  value={groupBy}
+                  onChange={setGroupBy}
+                  options={GROUPINGS.map((key) => ({ value: key, label: t(`dashboard.groupByOptions.${key}`) }))}
+                />
+              )}
+            >
+              <PageState loading={sections.reports.loading} empty={!reportRows.length} emptyText={t('dashboard.reportsEmpty')}>
+                {() => (
+                  <DataTable
+                    className="dashboard-table-wrap"
+                    ariaLabel={t('dashboard.reportsTitle')}
+                    scrollable
+                    maxHeight={360}
+                    scrollLabel={t('dashboard.reportsTitle')}
+                    rowKey={(row, index) => `${groupBy}-${row.label ?? index}`}
+                    columns={reportColumns}
+                    rows={reportRows}
+                  />
+                )}
+              </PageState>
+            </SectionPanel>
+          </>
         )}
       />
-
-      <div className="dashboard-controls">
-        <span className="muted">{t('dashboard.range')}</span>
-        <ChipFilter
-          label={t('dashboard.range')}
-          value={range}
-          onChange={setRange}
-          options={RANGES.map((key) => ({ value: key, label: t(`dashboard.${key}`) }))}
-        />
-      </div>
-
-      {failed.length > 0 && (
-        <div className="dashboard-inline-alerts">
-          {failed.map(([name, section]) => (
-            <InlineAlert key={name} tone="error">
-              {translatedLabel(t, `dashboard.sections.${name}`, name)}: {section.error}
-              <button type="button" className="link-button" onClick={() => retry(name)}>{t('common.retry')}</button>
-            </InlineAlert>
-          ))}
-        </div>
-      )}
-
-      <PageState loading={sections.overview.loading} empty={!overview} emptyText={t('common.empty')}>
-        {() => (
-          <div className="dashboard-kpis">
-            <KpiCard label={t('dashboard.impressions')} value={number(overview.ads?.impressions)} hint={t('dashboard.ads')} tone="info" />
-            <KpiCard label={t('dashboard.clicks')} value={number(overview.ads?.clicks)} hint={percent(overview.ads?.ctr)} tone="success" />
-            <KpiCard label={t('dashboard.requests')} value={number(overview.requests?.total)} hint={t('dashboard.requestsHint')} />
-            <KpiCard label={t('dashboard.errorRate')} value={percent(overview.requests?.errorRate)} hint={`${number(overview.requests?.errors)} ${t('dashboard.errors')}`} tone="warning" />
-            <KpiCard label={t('dashboard.suspicious')} value={number(overview.reports?.suspicious)} hint={`${number(overview.reports?.open)} ${t('dashboard.open')}`} tone="error" />
-            <KpiCard label={t('dashboard.avgResponse')} value={`${number(overview.requests?.avgResponseMs)} ms`} hint={t('dashboard.requests')} />
-          </div>
-        )}
-      </PageState>
-
-      <div className="dashboard-grid">
-        <SectionPanel title={t('dashboard.adsTitle')}>
-          <PageState loading={sections.ads.loading} empty={!adRows.length} emptyText={t('dashboard.adsEmpty')}>
-            {() => (
-              <DataTable
-                className="dashboard-table-wrap"
-                ariaLabel={t('dashboard.adsTitle')}
-                rowKey="id"
-                columns={adColumns}
-                rows={adRows}
-              />
-            )}
-          </PageState>
-          <Pagination meta={sections.ads.meta} onChange={({ page }) => setAdsPage(page)} />
-        </SectionPanel>
-
-        <SectionPanel
-          title={t('dashboard.reportsTitle')}
-          actions={(
-            <ChipFilter
-              label={t('dashboard.groupBy')}
-              value={groupBy}
-              onChange={setGroupBy}
-              options={GROUPINGS.map((key) => ({ value: key, label: t(`dashboard.groupByOptions.${key}`) }))}
-            />
-          )}
-        >
-          <PageState loading={sections.reports.loading} empty={!reportRows.length} emptyText={t('dashboard.reportsEmpty')}>
-            {() => (
-              <DataTable
-                className="dashboard-table-wrap"
-                ariaLabel={t('dashboard.reportsTitle')}
-                rowKey={(row, index) => `${groupBy}-${row.label ?? index}`}
-                columns={reportColumns}
-                rows={reportRows}
-              />
-            )}
-          </PageState>
-        </SectionPanel>
-      </div>
 
       <SectionPanel
         title={t('dashboard.errorsTitle')}
@@ -211,6 +219,9 @@ export default function AdminDashboardPage() {
             <DataTable
               className="dashboard-table-wrap"
               ariaLabel={t('dashboard.errorsTitle')}
+              scrollable
+              maxHeight={420}
+              scrollLabel={t('dashboard.errorsTitle')}
               rowKey="id"
               columns={errorColumns}
               rows={errorRows}

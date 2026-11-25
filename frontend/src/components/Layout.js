@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { hasRole, MODERATION_ROLES, useAuth } from '../auth/AuthContext';
+import { debugToolsEnabled } from '../config/features';
 import { buildMobileNav, buildNavGroups } from '../config/navigation';
 import CommandSheet from './CommandSheet';
 import DevRoleSwitcher from './DevRoleSwitcher';
@@ -30,6 +31,7 @@ export default function Layout() {
     manageItems: creator || admin,
     admin,
     moderate: MODERATION_ROLES.some((role) => can(role)),
+    debug: admin && debugToolsEnabled(),
   };
   const groups = buildNavGroups({ t, permissions });
   const mobileLinks = buildMobileNav({ t, permissions });

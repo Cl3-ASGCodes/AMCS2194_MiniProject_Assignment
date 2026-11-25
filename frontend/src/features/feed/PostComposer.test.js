@@ -23,11 +23,50 @@ describe('PostComposer', () => {
     URL.revokeObjectURL = jest.fn();
   });
 
+  const openComposer = () => fireEvent.click(screen.getByRole('button', { name: 'posts.composerTitle' }));
   const setContent = (value) => fireEvent.change(screen.getByLabelText('posts.postContent'), { target: { value } });
 
-  it('creates a post with a media URL and clears the form', async () => {
+  it('starts collapsed and expands on press', () => {
+    render(<PostComposer />);
+    expect(screen.queryByLabelText('posts.postContent')).toBeNull();
+
+    openComposer();
+
+    const textarea = screen.getByLabelText('posts.postContent');
+    expect(textarea).toBeTruthy();
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it('keeps the composer open when focus stays inside', () => {
+    render(<PostComposer />);
+    openComposer();
+
+    fireEvent.blur(screen.getByLabelText('posts.postContent'), {
+      relatedTarget: screen.getByLabelText('posts.mediaUrl'),
+    });
+
+    expect(screen.getByLabelText('posts.postContent')).toBeTruthy();
+  });
+
+  it('closes when focus leaves but keeps the draft', () => {
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    render(<PostComposer />);
+    openComposer();
+    setContent('draft');
+
+    fireEvent.blur(screen.getByLabelText('posts.postContent'), { relatedTarget: outside });
+
+    expect(screen.queryByLabelText('posts.postContent')).toBeNull();
+    openComposer();
+    expect(screen.getByLabelText('posts.postContent').value).toBe('draft');
+    outside.remove();
+  });
+
+  it('creates a post with a media URL and closes after submit', async () => {
     const onCreated = jest.fn();
     render(<PostComposer onCreated={onCreated} />);
+    openComposer();
 
     setContent('new post');
     expect(screen.getByText('8/500')).toBeTruthy();
@@ -41,12 +80,17 @@ describe('PostComposer', () => {
     expect(uploadFile).not.toHaveBeenCalled();
     expect(mockNotify).toHaveBeenCalledWith('posts.created', 'success');
     expect(onCreated).toHaveBeenCalledWith({ id: 7, postContent: 'new post' });
-    await waitFor(() => expect(screen.getByLabelText('posts.postContent').value).toBe(''));
+    expect(await screen.findByRole('button', { name: 'posts.composerTitle' })).toBeTruthy();
+    expect(screen.queryByLabelText('posts.postContent')).toBeNull();
+
+    openComposer();
+    expect(screen.getByLabelText('posts.postContent').value).toBe('');
     expect(screen.getByText('0/500')).toBeTruthy();
   });
 
   it('uploads a selected file and sends its key instead of a media URL', async () => {
     const { container } = render(<PostComposer compact />);
+    openComposer();
     const file = new File(['image'], 'pic.png', { type: 'image/png' });
 
     setContent('with image');
@@ -64,12 +108,14 @@ describe('PostComposer', () => {
     await waitFor(() => expect(screen.queryByAltText('posts.imagePreview')).toBeNull());
   });
 
-  it('validates locally and reports create failures', async () => {
+  it('validates locally and reports create failures without closing', async () => {
     render(<PostComposer />);
+    openComposer();
     fireEvent.click(screen.getByRole('button', { name: 'posts.create' }));
 
     expect(screen.getByText('common.required')).toBeTruthy();
     expect(posts.create).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('posts.postContent')).toBeTruthy();
 
     setContent('bad content');
     posts.create.mockRejectedValueOnce(new Error('create failed'));
@@ -77,13 +123,15 @@ describe('PostComposer', () => {
 
     expect(await screen.findByText('create failed')).toBeTruthy();
     expect(mockNotify).toHaveBeenCalledWith('posts.createFailed', 'error');
+    expect(screen.getByLabelText('posts.postContent')).toBeTruthy();
   });
 
   it('respects disabled mode', () => {
     render(<PostComposer disabled />);
 
-    expect(screen.getByRole('button', { name: 'posts.create' }).disabled).toBe(true);
-    expect(screen.getByLabelText('posts.attachImage').disabled).toBe(true);
-    expect(screen.getByLabelText('posts.postContent').disabled).toBe(true);
+    const launch = screen.getByRole('button', { name: 'posts.composerTitle' });
+    expect(launch.disabled).toBe(true);
+    fireEvent.click(launch);
+    expect(screen.queryByLabelText('posts.postContent')).toBeNull();
   });
 });

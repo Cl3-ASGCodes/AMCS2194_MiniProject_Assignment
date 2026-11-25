@@ -32,9 +32,9 @@ export function PageHeader({ eyebrow, title, description, actions }) {
   );
 }
 
-export function SectionPanel({ title, description, actions, children, className = '' }) {
+export function SectionPanel({ title, description, actions, children, className = '', id }) {
   return (
-    <section className={`card section-panel ui-section-panel ${className}`.trim()}>
+    <section id={id} className={`card section-panel ui-section-panel ${className}`.trim()}>
       <div className="shelf-head ui-shelf-head">
         <div>
           {title && <LimitedText as="h2">{title}</LimitedText>}
@@ -77,6 +77,48 @@ export function ChipFilter({ options, value, onChange, label }) {
         );
       })}
     </div>
+  );
+}
+
+export function FilterLink({ to, active = false, children, ...props }) {
+  return (
+    <Link className={active ? 'chip active' : 'chip'} aria-current={active ? 'page' : undefined} to={to} {...props}>
+      <LimitedText>{children}</LimitedText>
+    </Link>
+  );
+}
+
+export function FilterRail({ title, description, label, groups = [], children, className = '' }) {
+  return (
+    <aside className={`card section-panel ui-section-panel filter-rail ${className}`.trim()} aria-label={label || title}>
+      <div className="shelf-head ui-shelf-head">
+        <div>
+          {title && <LimitedText as="h2">{title}</LimitedText>}
+          {description && <p className="muted wrap-anywhere">{description}</p>}
+        </div>
+      </div>
+      {groups.map((group, index) => (
+        <div className="filter-rail-group" key={group.label || group.key || index}>
+          {group.label && <h3>{group.label}</h3>}
+          {group.node || (
+            <div className="chip-row ui-chip-row" role={group.label ? 'group' : undefined} aria-label={group.label}>
+              {group.items.map((item) => (
+                <FilterLink
+                  key={item.key ?? item.to}
+                  to={item.to}
+                  active={item.active}
+                  title={item.title}
+                  aria-label={item.ariaLabel}
+                >
+                  {item.label}
+                </FilterLink>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+      {children}
+    </aside>
   );
 }
 
@@ -131,14 +173,34 @@ export function Tabs({ tabs, value, onChange, label }) {
   );
 }
 
-export function DataTable({ columns = [], rows = [], rowKey, ariaLabel, className = '' }) {
+export function ScrollableRegion({ children, className = '', maxHeight, ariaLabel }) {
+  return (
+    <div
+      className={`ui-scroll-region ${className}`.trim()}
+      style={maxHeight ? { maxHeight } : undefined}
+      role="region"
+      aria-label={ariaLabel}
+      tabIndex={0}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function DataTable({ columns = [], rows = [], rowKey, ariaLabel, className = '', scrollable = false, maxHeight, scrollLabel }) {
   const keyFor = (row, index) => {
     if (typeof rowKey === 'function') return rowKey(row, index);
     if (rowKey && row?.[rowKey] !== undefined) return row[rowKey];
     return row?.id ?? index;
   };
   return (
-    <div className={`table-wrap data-table-wrap ui-table-wrap ${className}`.trim()}>
+    <div
+      className={`table-wrap data-table-wrap ui-table-wrap ${scrollable ? 'ui-scroll-region' : ''} ${className}`.trim()}
+      style={scrollable && maxHeight ? { maxHeight } : undefined}
+      role={scrollable ? 'region' : undefined}
+      aria-label={scrollable ? (scrollLabel || ariaLabel) : undefined}
+      tabIndex={scrollable ? 0 : undefined}
+    >
       <table className="data-table ui-table responsive-table" aria-label={ariaLabel}>
         <thead>
           <tr>{columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr>

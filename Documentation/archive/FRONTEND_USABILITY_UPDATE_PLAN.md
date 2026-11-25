@@ -1,6 +1,8 @@
 # Frontend Usability Update Plan — Phase C Export
 
-Branch: `Cl3-branch`
+> **Archived / superseded:** historical Phase C plan only. The full redesign is tracked in [UI_REDESIGN_PLAN.md](../ui-redesign/UI_REDESIGN_PLAN.md).
+
+Branch: `Cl3-branch` at the time
 Generated: 2026-11-23
 Status: Phase A+B implemented and verified; Phase C planned and approved
 Scope of this document: reference-app parity plan plus concrete Phase C implementation plan for M4 Subscriptions and Marketplace.

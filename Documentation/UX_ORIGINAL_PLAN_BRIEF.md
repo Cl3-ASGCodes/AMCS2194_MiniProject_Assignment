@@ -15,7 +15,7 @@ Precedence (highest first):
 
 Rules inherited from the guide (do not relax): plain React + CSS only, no new dependencies, preserve routes/guards/API wrappers, reuse `ui.js` primitives and `app.css` tokens, keep loading/empty/error/retry/disabled states, localize every string in `en`, `ms`, `zh`, `ja`, no dev toggles in production, do not commit unless asked.
 
-**Git:** all work happens on the `dev` branch only (never `main`). The guide records `Cl3-branch` as the verification branch; confirm the current branch before editing and report any mismatch.
+**Git:** work continues on the current branch (`Cl3-branch`). Older `dev` branch instructions in this brief are historical intent only; confirm the current branch before editing and report any mismatch.
 
 If this file conflicts with the code, follow the code and report the conflict.
 

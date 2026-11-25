@@ -4,7 +4,7 @@ import { errorMessage } from '../../api/client';
 import { engagement } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
-import { AuthorLink, InlineAlert, Modal, StatusBadge } from '../../components/ui';
+import { AuthorLink, FormPartial, InlineAlert, StatusBadge } from '../../components/ui';
 import { POST_TARGET_TYPE } from './engagement';
 
 const LIMIT = 50;
@@ -169,12 +169,16 @@ export default function CommentModal({ open, onClose, post, canEngage = false, o
   };
 
   return (
-    <Modal
+    <FormPartial
+      mode="popup"
       open={open}
-      onClose={onClose}
+      onOpenChange={(next) => {
+        if (!next) onClose?.();
+      }}
       title={t('social.comments')}
       closeLabel={t('common.close')}
       size="narrow"
+      hideInvoker
     >
       {!canEngage && (
         <InlineAlert tone="info">{t(user ? 'social.verifiedToEngage' : 'social.signInToEngage')}</InlineAlert>
@@ -229,6 +233,6 @@ export default function CommentModal({ open, onClose, post, canEngage = false, o
           </button>
         </form>
       )}
-    </Modal>
+    </FormPartial>
   );
 }

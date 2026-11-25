@@ -1,3 +1,4 @@
+const { Op } = require('sequelize');
 const { SubscriptionTier, UserSubscription } = require('../../db/models');
 const { paginate } = require('../../db/helpers');
 const AppError = require('../../utils/AppError');
@@ -7,6 +8,8 @@ const access = require('../access/access.service');
 const users = require('../users/users.serializer');
 const { assertOwnerOrRole } = require('../../utils/ownership');
 const audit = require('../../services/audit');
+
+const escapeLike = (value) => String(value).replace(/[\\%_]/g, '\\$&');
 
 const create = (creatorId, input) => SubscriptionTier.create({
   creatorId,
@@ -19,7 +22,12 @@ const create = (creatorId, input) => SubscriptionTier.create({
 
 const list = async (query, page) => {
   const creatorId = query.creator_id || query.creatorId;
-  const result = await paginate(SubscriptionTier, { where: creatorId ? { creatorId } : {} }, page);
+  const where = creatorId ? { creatorId } : {};
+  if (query.q) {
+    const pattern = `%${escapeLike(query.q)}%`;
+    where[Op.or] = [{ tierName: { [Op.like]: pattern } }, { benefits: { [Op.like]: pattern } }];
+  }
+  const result = await paginate(SubscriptionTier, { where }, page);
   return { rows: await users.attachCreators(result.rows), meta: result.meta };
 };
 

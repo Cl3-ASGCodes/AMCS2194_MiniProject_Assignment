@@ -8,7 +8,7 @@ import Field from '../../components/Field';
 import InfiniteList from '../../components/InfiniteList';
 import PageState from '../../components/PageState';
 import { useToast } from '../../components/Toast';
-import { InlineAlert, PageHeader, PostCard, StatusBadge, Tabs } from '../../components/ui';
+import { InlineAlert, PageHeader, PostCard, StatusBadge, StatusLine, Tabs } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import CommentModal from './CommentModal';
 import PostComposer from './PostComposer';
@@ -107,6 +107,13 @@ export default function FeedPage() {
     setEditingId(null);
     setPage(1);
     if (page === 1) retry('items');
+  };
+
+  const prependCreated = (created) => {
+    const post = unwrapData(created);
+    if (!post || post.id == null) return;
+    setEditingId(null);
+    setItems((current) => dedupeItems([{ type: 'post', id: post.id, post }, ...current]));
   };
 
   const loadMore = () => {
@@ -240,10 +247,10 @@ export default function FeedPage() {
       const ad = item.ad || item;
       return (
         <article className="card sponsor-card" key={`ad-${ad?.id || index}`}>
-          <div className="status-line">
+          <StatusLine>
             <StatusBadge tone="info">{t('feed.adLabel')}</StatusBadge>
             <StatusBadge tone="success">{t('ux.statusActive')}</StatusBadge>
-          </div>
+          </StatusLine>
           <h2>{ad?.adTitle}</h2>
           {ad?.adContent && <p className="muted clamp-two wrap-anywhere">{ad.adContent}</p>}
         </article>
@@ -277,7 +284,7 @@ export default function FeedPage() {
       />
       <EngagementNotice gate={engagement.gate} notice={engagement.notice} />
       {canWrite ? (
-        <PostComposer compact onCreated={refresh} />
+        <PostComposer compact onCreated={prependCreated} />
       ) : (
         <div className="card signin-prompt">
           <span>{t('ux.signInToPost')}</span>

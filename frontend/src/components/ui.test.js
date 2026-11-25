@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { ArrowSubmit, ClearControl } from './InlineSearch';
 import {
-  ChipFilter, DataTable, EmptyState, KpiCard, LockedContent, MiniBar, SectionPanel, Skeleton, TierCard, formatDate, formatMoney, formatNumber,
+  ChipFilter, DashboardShell, DataTable, EmptyState, EntityForm, FilterLink, FilterPagedGrid, FilterPagedTable, FilterRail, KpiCard, LockedContent, MiniBar,
+  PagedCollection, SectionPanel, SettingsCard, Skeleton, StatusLine, TierCard, formatDate, formatMoney, formatNumber,
   formatPercent, ItemCard, LimitedText, PostCard, ReceiptCard, StatusBadge, itemTypeLabel, translatedLabel,
 } from './ui';
 
@@ -265,5 +267,168 @@ describe('shared UX primitives', () => {
     expect(screen.getByRole('table', { name: 'Rows' })).toBeTruthy();
     expect(screen.getByText('First')).toBeTruthy();
     expect(container.querySelector('.mini-bar > span').style.width).toBe('50%');
+  });
+
+  it('renders icon-only inline controls with accessible labels and expected types', () => {
+    const onClear = jest.fn();
+    const { container } = render(
+      <>
+        <form><ArrowSubmit label="Apply" /></form>
+        <ClearControl label="Reset" onClick={onClear} />
+      </>,
+    );
+
+    const apply = screen.getByRole('button', { name: 'Apply' });
+    expect(apply.getAttribute('type')).toBe('submit');
+    expect(apply.className).toContain('inline-search-apply');
+    expect(apply.querySelector('svg')).toBeTruthy();
+
+    const clear = screen.getByRole('button', { name: 'Reset' });
+    expect(clear.getAttribute('type')).toBe('button');
+    expect(clear.className).toContain('inline-search-clear');
+    expect(clear.querySelector('svg')).toBeTruthy();
+    fireEvent.click(clear);
+    expect(onClear).toHaveBeenCalled();
+    expect(container.querySelectorAll('button').length).toBe(2);
+  });
+
+  it('renders active filter links with page state', () => {
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <FilterLink to="/items?type=skin" active>Skin</FilterLink>
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: 'Skin' });
+    expect(link.className).toContain('chip');
+    expect(link.className).toContain('active');
+    expect(link.getAttribute('aria-current')).toBe('page');
+    expect(link.getAttribute('href')).toBe('/items?type=skin');
+  });
+
+  it('renders filter rails with grouped links and custom nodes', () => {
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <FilterRail
+          title="Filters"
+          description="Narrow results"
+          label="Browse filters"
+          groups={[
+            {
+              label: 'Type',
+              items: [
+                { key: 'all', to: '/items', label: 'All', active: true },
+                { key: 'skin', to: '/items?type=skin', label: 'Skin' },
+              ],
+            },
+            { key: 'custom', node: <button type="button">Reset</button> },
+          ]}
+        >
+          <p>Extra</p>
+        </FilterRail>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('complementary', { name: 'Browse filters' }).className).toContain('filter-rail');
+    expect(screen.getByRole('heading', { name: 'Filters' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Type' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Type' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'All' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Skin' }).getAttribute('href')).toBe('/items?type=skin');
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeTruthy();
+    expect(screen.getByText('Extra')).toBeTruthy();
+  });
+
+  it('composes filterable grid pages from existing slots', () => {
+    const { container } = render(
+      <FilterPagedGrid
+        header={<h1>Items</h1>}
+        rail={<aside>Rail</aside>}
+        filters={<div>Filters</div>}
+        state={<div>State</div>}
+        pagination={<nav>Pages</nav>}
+        className="marketplace-layout"
+        mainClassName="marketplace-main"
+        filtersClassName="marketplace-filters"
+      >
+        <div>Extra</div>
+      </FilterPagedGrid>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Items' })).toBeTruthy();
+    expect(screen.getByText('Rail')).toBeTruthy();
+    expect(screen.getByText('Filters')).toBeTruthy();
+    expect(screen.getByText('State')).toBeTruthy();
+    expect(screen.getByText('Pages')).toBeTruthy();
+    expect(screen.getByText('Extra')).toBeTruthy();
+    expect(container.querySelector('.ui-browse-layout').className).toContain('marketplace-layout');
+    expect(container.querySelector('.browse-main').className).toContain('marketplace-main');
+    expect(container.querySelector('.browse-filters').className).toContain('marketplace-filters');
+  });
+
+  it('composes filterable table pages with an optional form slot', () => {
+    const { container } = render(
+      <FilterPagedTable
+        header={<h1>Users</h1>}
+        filters={<div>Search</div>}
+        form={<form aria-label="Edit user" />}
+        state={<div>Rows</div>}
+        pagination={<nav>Pages</nav>}
+        className="managed-layout"
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Users' })).toBeTruthy();
+    expect(screen.getByText('Search')).toBeTruthy();
+    expect(screen.getByRole('form', { name: 'Edit user' })).toBeTruthy();
+    expect(screen.getByText('Rows')).toBeTruthy();
+    expect(screen.getByText('Pages')).toBeTruthy();
+    expect(container.querySelector('.ui-managed-layout')).toBeTruthy();
+  });
+
+  it('composes simple paged collections and dashboard sections', () => {
+    const { container } = render(
+      <>
+        <PagedCollection header={<h1>Purchases</h1>} state={<div>Receipts</div>} pagination={<nav>Pages</nav>} className="receipt-grid-page" />
+        <DashboardShell
+          header={<h1>Dashboard</h1>}
+          controls={<div>Controls</div>}
+          alerts={<div>Alerts</div>}
+          kpis={<div>KPIs</div>}
+          sections={<div>Sections</div>}
+          className="dashboard-grid-extra"
+        />
+      </>,
+    );
+
+    ['Purchases', 'Receipts', 'Pages', 'Dashboard', 'Controls', 'Alerts', 'KPIs', 'Sections'].forEach((label) => {
+      expect(screen.getByText(label)).toBeTruthy();
+    });
+    expect(container.querySelector('.ui-collection-layout').className).toContain('receipt-grid-page');
+    expect(container.querySelector('.dashboard-grid').className).toContain('dashboard-grid-extra');
+  });
+
+  it('renders entity forms, settings cards, and status lines', () => {
+    const onSubmit = jest.fn();
+    const { container } = render(
+      <>
+        <EntityForm title="New tier" description="Create a tier" error="Required" busy actions={<button type="submit">Save</button>} onSubmit={onSubmit}>
+          <input aria-label="Tier name" />
+        </EntityForm>
+        <SettingsCard as="section" title="Account" description="Account details">
+          <p>Body</p>
+        </SettingsCard>
+        <StatusLine><span>Active</span></StatusLine>
+      </>,
+    );
+
+    const form = container.querySelector('form.entity-form');
+    expect(form.getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByText('Required')).toBeTruthy();
+    expect(screen.getByText('Create a tier')).toBeTruthy();
+    fireEvent.submit(form);
+    expect(onSubmit).toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Account' })).toBeTruthy();
+    expect(screen.getByText('Body')).toBeTruthy();
+    expect(container.querySelector('.status-line').textContent).toContain('Active');
   });
 });

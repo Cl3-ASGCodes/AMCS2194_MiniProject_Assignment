@@ -26,6 +26,10 @@
   --radius-sm:10px;
   --surface:var(--card);
   --surface-raised:var(--card);
+  --surface-2:color-mix(in srgb, var(--card) 94%, var(--soft));
+  --shadow-sm:0 4px 14px rgba(45,24,85,.08);
+  --shadow-md:var(--shadow);
+  --shadow-lg:0 24px 60px rgba(45,24,85,.16);
   --accent:var(--acc);
   --accent-soft:var(--info-soft);
   --creator-accent:var(--accs);
@@ -34,6 +38,7 @@
   --focus-ring:var(--acc);
   --shell-rail:240px;
   --shell-rail-compact:72px;
+  --dialog-backdrop:rgba(0,0,0,.65);
   --content-max:1200px;
   --reading-max:680px;
 }

@@ -182,4 +182,62 @@ describeDb('M4 tiers, subscriptions, purchases and tips', () => {
     expect(missing.status).toBe(404);
     expect(missing.body.error.code).toBe('NOT_FOUND');
   });
+
+  test('tier q searches tierName', async () => {
+    const marker = `qtier_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const tier = await createTier(bearer(creator), { tierName: `Tier ${marker}` });
+    const list = await request(app).get('/api/v1/tiers').query({ q: marker });
+    expect(list.status).toBe(200);
+    const found = list.body.data.find((row) => String(row.id) === String(tier.id));
+    expect(found).toBeTruthy();
+    expect(found.tierName).toContain(marker);
+  });
+
+  test('item q searches itemName', async () => {
+    const marker = `qitem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const item = await createItem(bearer(creator), { itemName: `Item ${marker}` });
+    const list = await request(app).get('/api/v1/items').query({ q: marker });
+    expect(list.status).toBe(200);
+    const found = list.body.data.find((row) => String(row.id) === String(item.id));
+    expect(found).toBeTruthy();
+    expect(found.itemName).toContain(marker);
+  });
+
+  test('q combines with existing filters', async () => {
+    const itemMarker = `qitemcombo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const item = await createItem(bearer(creator), { itemName: `Item ${itemMarker}`, itemType: 'other' });
+    const filtered = await request(app).get('/api/v1/items')
+      .query({ q: itemMarker, creator_id: creator.id, item_type: 'other' });
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.data.some((row) => String(row.id) === String(item.id))).toBe(true);
+    const wrongCreator = await request(app).get('/api/v1/items')
+      .query({ q: itemMarker, creator_id: user.id, item_type: 'other' });
+    expect(wrongCreator.status).toBe(200);
+    expect(wrongCreator.body.data.some((row) => String(row.id) === String(item.id))).toBe(false);
+    const wrongType = await request(app).get('/api/v1/items')
+      .query({ q: itemMarker, creator_id: creator.id, item_type: 'skin' });
+    expect(wrongType.status).toBe(200);
+    expect(wrongType.body.data.some((row) => String(row.id) === String(item.id))).toBe(false);
+
+    const tierMarker = `qtiercombo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const tier = await createTier(bearer(creator), { tierName: `Tier ${tierMarker}` });
+    const tierFiltered = await request(app).get('/api/v1/tiers')
+      .query({ q: tierMarker, creator_id: creator.id });
+    expect(tierFiltered.status).toBe(200);
+    expect(tierFiltered.body.data.some((row) => String(row.id) === String(tier.id))).toBe(true);
+    const tierWrongCreator = await request(app).get('/api/v1/tiers')
+      .query({ q: tierMarker, creator_id: user.id });
+    expect(tierWrongCreator.status).toBe(200);
+    expect(tierWrongCreator.body.data.some((row) => String(row.id) === String(tier.id))).toBe(false);
+
+    const tierCamel = await request(app).get('/api/v1/tiers')
+      .query({ q: tierMarker, creatorId: creator.id });
+    expect(tierCamel.status).toBe(200);
+    expect(tierCamel.body.data.some((row) => String(row.id) === String(tier.id))).toBe(true);
+  });
+
+  test('empty q fails validation', async () => {
+    expect((await request(app).get('/api/v1/items').query({ q: '' })).status).toBe(400);
+    expect((await request(app).get('/api/v1/tiers').query({ q: '' })).status).toBe(400);
+  });
 });

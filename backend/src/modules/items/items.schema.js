@@ -20,6 +20,7 @@ const list = z.object({
   query: z.object({
     creator_id: z.coerce.number().int().positive().optional(),
     item_type: itemType.optional(),
+    q: z.string().trim().min(1).max(200).optional(),
   }).partial(),
 });
 

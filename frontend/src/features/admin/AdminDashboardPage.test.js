@@ -48,6 +48,7 @@ describe('AdminDashboardPage', () => {
     expect((await screen.findAllByText('4,321')).length).toBeGreaterThan(0);
     await screen.findByText('Sponsor A');
     await screen.findByText('Failure');
+    expect(screen.getAllByRole('region', { name: /^dashboard\./ }).length).toBeGreaterThan(0);
     expect(admin.dashboardOverview).toHaveBeenCalledTimes(1);
     expect(admin.dashboardAds).toHaveBeenCalledTimes(1);
     expect(admin.dashboardReports).toHaveBeenCalledTimes(1);

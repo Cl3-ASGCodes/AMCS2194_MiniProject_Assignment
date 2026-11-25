@@ -38,7 +38,6 @@ describe('AdminUsersPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearAsyncSectionCache();
-    window.confirm = jest.fn(() => true);
     useAuth.mockReturnValue({ user: { id: 1, role: 'admin' } });
     users.getByUsername.mockResolvedValue({
       data: { id: 2, username: 'target', role: 'user', roles: ['user'] },
@@ -82,9 +81,10 @@ describe('AdminUsersPage', () => {
     await search();
 
     fireEvent.click(screen.getByRole('button', { name: 'admin.revokeRole' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
 
     expect(await screen.findByText('admin.lastAdminProtected')).toBeTruthy();
-    expect(window.confirm).toHaveBeenCalled();
   });
 
   it('renders forum category options for scoped roles', async () => {

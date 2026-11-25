@@ -3,7 +3,7 @@ export const EXACT_NAV_PATHS = new Set(['/', '/forum']);
 export const railLinkClass = ({ isActive }) => (isActive ? 'nav-link shell-rail-link active' : 'nav-link shell-rail-link');
 
 export function buildNavGroups({ t, permissions }) {
-  const { signedIn, verified, creator, manageItems, admin, moderate } = permissions;
+  const { signedIn, verified, creator, manageItems, admin, moderate, debug } = permissions;
   return [
     {
       key: 'explore',
@@ -37,7 +37,6 @@ export function buildNavGroups({ t, permissions }) {
         ...(signedIn && verified ? [{ to: '/subscriptions/me', label: t('links.subscriptions'), icon: 'wallet' }] : []),
         ...(signedIn && verified ? [{ to: '/purchases/me', label: t('links.purchases'), icon: 'receipt' }] : []),
         ...(signedIn && verified ? [{ to: '/skins', label: t('links.skins'), icon: 'skin' }] : []),
-        ...(signedIn && verified ? [{ to: '/tips', label: t('links.tips'), icon: 'gift' }] : []),
         ...(creator && verified ? [{ to: '/creator/dashboard', label: t('social.creatorDashboard'), icon: 'chart' }] : []),
         ...(creator && verified ? [{ to: '/creator/tiers', label: t('links.creatorTiers'), icon: 'star' }] : []),
         ...(manageItems && verified ? [{ to: '/creator/items', label: t('links.creatorItems'), icon: 'market' }] : []),
@@ -52,6 +51,14 @@ export function buildNavGroups({ t, permissions }) {
         ...(admin ? [{ to: '/admin/ads', label: t('links.adminAds'), icon: 'chart' }] : []),
         ...(admin ? [{ to: '/admin/users', label: t('links.adminUsers'), icon: 'users' }] : []),
         ...(moderate && verified ? [{ to: '/moderation', label: t('links.moderation'), icon: 'shield' }] : []),
+      ],
+    },
+    {
+      key: 'debug',
+      label: t('ux.debug'),
+      icon: 'settings',
+      links: [
+        ...(debug && admin ? [{ to: '/tips', label: t('links.tips'), icon: 'gift' }] : []),
       ],
     },
   ].filter((group) => group.links.length > 0);

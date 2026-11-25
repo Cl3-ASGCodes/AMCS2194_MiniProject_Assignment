@@ -1,5 +1,7 @@
 # Progress Export — ACG Platform
 
+> **Archived / superseded:** historical snapshot only. Do not use as current branch, status, or implementation guidance.
+
 Generated: 2026-11-22
 Purpose: frontend/backend progress handoff for another agent to cross-check the committed M4/M5/M6 social-layer and moderation-enforcement work and the uncommitted SQL wipe/reseed update.
 

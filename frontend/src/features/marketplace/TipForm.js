@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import CurrencySelect from '../../components/CurrencySelect';
 import Field from '../../components/Field';
+import { ArrowSubmit, ClearableInput } from '../../components/InlineSearch';
 import Icon from '../../components/Icon';
 import LocalizedMoney from '../../components/LocalizedMoney';
 import { useToast } from '../../components/Toast';
@@ -30,6 +31,8 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
   useEffect(() => {
     setForm((prev) => ({ ...prev, creatorId: String(creatorId || '') }));
   }, [creatorId]);
+
+  const setField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const send = async (event) => {
     event.preventDefault();
@@ -112,14 +115,14 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
             </button>
           ))}
         </div>
-        {!creatorId && <Field label={t('tips.creatorId')} type="number" min="1" value={form.creatorId} required onChange={(e) => setForm({ ...form, creatorId: e.target.value })} error={errors.creatorId} />}
-        <Field label={t('tips.amount')} type="number" min="0.01" step="0.01" value={form.amount} required onChange={(e) => setForm({ ...form, amount: e.target.value })} error={errors.amount} />
+        {!creatorId && <ClearableInput label={t('tips.creatorId')} type="number" min="1" value={form.creatorId} required onChange={(e) => setField('creatorId', e.target.value)} onClear={() => setField('creatorId', '')} error={errors.creatorId} />}
+        <ClearableInput label={t('tips.amount')} type="number" min="0.01" step="0.01" value={form.amount} required onChange={(e) => setField('amount', e.target.value)} onClear={() => setField('amount', '')} error={errors.amount} />
         <CurrencySelect label={t('tips.currency')} value={currency} onChange={setCurrency} error={errors.currency} required />
-        <Field label={t('tips.country')} value={form.country} maxLength={2} onChange={(e) => setForm({ ...form, country: e.target.value.toUpperCase() })} error={errors.country} />
+        <ClearableInput label={t('tips.country')} value={form.country} maxLength={2} onChange={(e) => setField('country', e.target.value.toUpperCase())} onClear={() => setField('country', '')} error={errors.country} />
         {Number(form.amount) > 0 && (
           <div className="summary-row"><span>{t('ux.localizedPrice')}</span><strong><LocalizedMoney value={form.amount} currency={currency} country={form.country} /></strong></div>
         )}
-        <Field as="textarea" rows={3} label={t('tips.message')} value={form.message} maxLength={255} onChange={(e) => setForm({ ...form, message: e.target.value })} error={errors.message} />
+        <ClearableInput as="textarea" rows={3} label={t('tips.message')} value={form.message} maxLength={255} onChange={(e) => setField('message', e.target.value)} onClear={() => setField('message', '')} error={errors.message} />
         {process.env.NODE_ENV !== 'production' && (
           <label className="check">
             <input type="checkbox" checked={form.failPayment} onChange={(e) => setForm({ ...form, failPayment: e.target.checked })} /> {t('tips.forceFail')}
@@ -128,7 +131,7 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
         {!canAct && <InlineAlert tone="warning">{t('ux.signInToSupport')}</InlineAlert>}
         {error && <InlineAlert tone="error">{error}</InlineAlert>}
         {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-        {canAct && <button type="submit" className="block" disabled={busy}><Icon name="gift" size={16} />{busy ? t('common.sending') : t('tips.send')}</button>}
+        {canAct && <ArrowSubmit className="block" label={busy ? t('common.sending') : t('tips.send')} disabled={busy} />}
       </form>
       {result && (
         <ReceiptCard

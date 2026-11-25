@@ -6,7 +6,7 @@ import { items, purchases } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import CurrencySelect from '../../components/CurrencySelect';
-import Field from '../../components/Field';
+import { ArrowSubmit, ClearableInput } from '../../components/InlineSearch';
 import MediaFrame from '../../components/MediaFrame';
 import PageState from '../../components/PageState';
 import { useToast } from '../../components/Toast';
@@ -159,7 +159,7 @@ export default function CheckoutPage() {
             {itemError && (
               <InlineAlert tone="error">
                 {itemError}{' '}
-                <button type="button" className="link-button" onClick={() => retry('item')}>{t('common.retry')}</button>
+                <button type="button" className="link" onClick={() => retry('item')}>{t('common.retry')}</button>
               </InlineAlert>
             )}
             <div className="checkout-layout">
@@ -183,7 +183,7 @@ export default function CheckoutPage() {
                   {!quoteSections.quote.loading && quoteSections.quote.error && (
                     <InlineAlert tone="error">
                       {quoteSections.quote.error}{' '}
-                      <button type="button" className="link-button" onClick={() => retryQuote('quote')}>{t('common.retry')}</button>
+                      <button type="button" className="link" onClick={() => retryQuote('quote')}>{t('common.retry')}</button>
                     </InlineAlert>
                   )}
                   {preview && !quoteSections.quote.loading && !quoteSections.quote.error && (
@@ -206,7 +206,7 @@ export default function CheckoutPage() {
                 <p className="eyebrow">{t('ux.paymentDetails')}</p>
                 <h2>{t('checkout.pay')}</h2>
                 <CurrencySelect label={t('checkout.currency')} value={currency} onChange={setCurrency} error={errors.currency} required />
-                <Field label={t('checkout.country')} value={form.country} maxLength={2} onChange={(e) => setForm({ ...form, country: e.target.value.toUpperCase() })} error={errors.country} />
+                <ClearableInput label={t('checkout.country')} value={form.country} maxLength={2} onChange={(e) => setForm((prev) => ({ ...prev, country: e.target.value.toUpperCase() }))} onClear={() => setForm((prev) => ({ ...prev, country: '' }))} error={errors.country} />
                 {process.env.NODE_ENV !== 'production' && (
                   <>
                     <label className="check">
@@ -219,7 +219,7 @@ export default function CheckoutPage() {
                 {error && <InlineAlert tone="error">{error}</InlineAlert>}
                 {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
                 {errors.itemId && <InlineAlert tone="error">{errors.itemId}</InlineAlert>}
-                {canAct && <button type="submit" className="block" disabled={busy}>{busy ? t('common.saving') : t('checkout.pay')}</button>}
+                {canAct && <ArrowSubmit className="block" label={busy ? t('common.saving') : t('checkout.pay')} disabled={busy} />}
               </form>
             </div>
             {result && (

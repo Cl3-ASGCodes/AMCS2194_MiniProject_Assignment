@@ -240,7 +240,7 @@ export default function ForumThreadPage() {
       {categorySection.error && (
         <InlineAlert tone="error">
           {categorySection.error}{' '}
-          <button type="button" className="link-button" onClick={() => retry('categories')}>{t('common.retry')}</button>
+          <button type="button" className="link" onClick={() => retry('categories')}>{t('common.retry')}</button>
         </InlineAlert>
       )}
       <section className="card">

@@ -10,17 +10,19 @@ import LocalizedMoney from '../../components/LocalizedMoney';
 import MediaFrame from '../../components/MediaFrame';
 import PageState from '../../components/PageState';
 import { useToast } from '../../components/Toast';
-import { Avatar, InlineAlert, ItemCard, LimitedText, PageHeader, PostCard, ReceiptCard, Shelf, StatePage, StatusBadge, Tabs, TierCard, itemTypeLabel } from '../../components/ui';
+import { Avatar, InlineAlert, ItemCard, LimitedText, PageHeader, PostCard, ReceiptCard, Shelf, StatePage, StatusBadge, StatusLine, Tabs, TierCard, itemTypeLabel } from '../../components/ui';
 import SubscribeDialog from '../marketplace/SubscribeDialog';
 import TipModal from '../marketplace/TipModal';
+import ProfileEditPanel from './ProfileEditPanel';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const isNotFound = (err) => errorCode(err) === 'NOT_FOUND' || err?.response?.status === 404;
 
-export default function PublicProfilePage() {
-  const { username } = useParams();
+export default function PublicProfilePage({ self = false }) {
+  const params = useParams();
   const { t } = useTranslation();
   const { user } = useAuth();
+  const username = self ? user?.username || '' : params.username;
   const { notify } = useToast();
   const [tab, setTab] = useState('posts');
   const [missing, setMissing] = useState(false);
@@ -38,6 +40,7 @@ export default function PublicProfilePage() {
 
   const loaders = useMemo(() => ({
     profile: async (params, { signal }) => {
+      if (params.self && !params.username) return { data: user };
       try {
         return await users.getByUsername(params.username, { signal });
       } catch (err) {
@@ -57,10 +60,10 @@ export default function PublicProfilePage() {
     items: (params, { signal }) => (params.profileId
       ? items.list({ creator_id: params.profileId }, { signal })
       : Promise.resolve({ data: [] })),
-  }), []);
+  }), [self, user]);
 
   const { sections, retry } = useAsyncSections(loaders, {
-    profile: { username },
+    profile: { username, self, userId: user?.id },
     access: { profileId },
     posts: { profileId },
     tiers: { profileId },
@@ -72,7 +75,7 @@ export default function PublicProfilePage() {
   useEffect(() => {
     setMissing(false); setTab('posts'); setSubMsg(''); setSubError(''); setSubErrors({});
     setSubReceipt(null); setPendingTier(null);
-  }, [username]);
+  }, [username, self]);
   useEffect(() => { setProfileId(profile?.id ?? null); }, [profile?.id]);
   useEffect(() => {
     if (access) setFollowState({ following: Boolean(access.following), followerCount: Number(access.followerCount || 0) });
@@ -94,6 +97,10 @@ export default function PublicProfilePage() {
     return `/checkout/${item.id}?${snapshot.toString()}`;
   };
   const retryProfile = () => { setMissing(false); retry('profile'); };
+  const profileSaved = () => {
+    retry('profile'); retry('posts'); retry('tiers'); retry('items');
+    notify(t('saved'));
+  };
   const count = (name) => (Array.isArray(sections[name].data) ? sections[name].data.length : 0);
   const rows = (name) => (Array.isArray(sections[name].data) ? sections[name].data : []);
   const coverSource = rows('posts').map((post) => post.mediaUrl).find(Boolean)
@@ -102,8 +109,10 @@ export default function PublicProfilePage() {
   const accessTiers = Array.isArray(access?.tiers) ? access.tiers : [];
   const accessByTier = Object.fromEntries(accessTiers.map((tier) => [tier.id, Boolean(tier.hasAccess)]));
   const canAct = Boolean(user) && user.accountStatus === 'active';
-  const canFollow = canAct && profile?.id && String(user?.id) !== String(profile.id);
-  const canSubscribeTier = (tier) => canAct && String(tier.creatorId ?? profile?.id) !== String(user?.id);
+  const isSelf = self || Boolean(user && profile && String(user.id) === String(profile.id));
+  const canFollow = canAct && !isSelf && profile?.id;
+  const canTip = canAct && !isSelf && Boolean(profile?.id);
+  const canSubscribeTier = (tier) => canAct && !isSelf && String(tier.creatorId ?? profile?.id) !== String(user?.id);
 
   const toggleFollow = async () => {
     if (!profile?.id || !canFollow || followBusy) return;
@@ -196,18 +205,20 @@ export default function PublicProfilePage() {
                 <span><strong>{count('tiers')}</strong> {t('links.tiers')}</span>
                 <span><strong>{count('items')}</strong> {t('links.items')}</span>
               </div>
-              <div className="status-line">
+              <StatusLine>
                 <StatusBadge tone="success">{roleLabel(profile)}</StatusBadge>
                 <StatusBadge tone="neutral">{t('social.followerCount')}: {followState.followerCount}</StatusBadge>
                 {profile?.profileSkin && <StatusBadge tone="info">{t('skins.current')}: <LimitedText title={typeof profile.profileSkin === 'string' ? profile.profileSkin : undefined}>{profile.profileSkin}</LimitedText></StatusBadge>}
-              </div>
+              </StatusLine>
               <div className="actions creator-hero-actions">
+                {isSelf && <ProfileEditPanel onSaved={profileSaved} />}
+                {isSelf && <Link className="btn ghost" to="/settings">{t('nav.settings')}</Link>}
                 {canFollow && (
                   <button type="button" className={followState.following ? 'ghost' : 'btn'} disabled={followBusy} onClick={toggleFollow}>
                     {followBusy ? t('common.busy') : t(followState.following ? 'social.following' : 'social.follow')}
                   </button>
                 )}
-                {profile?.id && (
+                {canTip && (
                   <button type="button" className="btn ghost" onClick={() => setTipOpen(true)}>{t('social.sendTip')}</button>
                 )}
               </div>
@@ -285,7 +296,7 @@ export default function PublicProfilePage() {
                             onSubscribe={() => requestSubscribe(tier)}
                             busy={subBusyId === tier.id}
                             canSubscribe={canSubscribeTier(tier)}
-                            onTip={() => setTipOpen(true)}
+                            onTip={canTip ? () => setTipOpen(true) : undefined}
                             tipLabel={t('social.sendTip')}
                             hideCurrency
                           />
@@ -333,7 +344,7 @@ export default function PublicProfilePage() {
                           priceNode={<LocalizedMoney value={item.price} currency={subCurrency} />}
                           buyLabel={t('items.buy')}
                           buyTo={buyTo(item)}
-                          canBuy={Boolean(user) && user.accountStatus === 'active'}
+                          canBuy={canAct && !isSelf}
                           typeLabel={label}
                           freeLabel={t('items.free')}
                           artIcon={label.charAt(0).toUpperCase()}

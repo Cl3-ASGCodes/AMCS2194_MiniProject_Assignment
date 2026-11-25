@@ -38,7 +38,6 @@ describe('SettingsPage', () => {
     users.deleteAccount.mockResolvedValue({ data: {} });
     assign = jest.fn();
     Object.defineProperty(window, 'location', { configurable: true, value: { assign } });
-    jest.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -49,7 +48,7 @@ describe('SettingsPage', () => {
   it('saves settings from the wrapper envelope and changes the language', async () => {
     const { container } = render(<SettingsPage />);
     fireEvent.change(screen.getByLabelText('language'), { target: { value: 'ms' } });
-    fireEvent.change(screen.getByLabelText('profile.country'), { target: { value: 'my' } });
+    fireEvent.change(screen.getByLabelText('profile.country'), { target: { value: 'MY' } });
     fireEvent.change(screen.getByLabelText('profile.birthDate'), { target: { value: '2000-01-02' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'save' })[0]);
 
@@ -88,20 +87,25 @@ describe('SettingsPage', () => {
     render(<SettingsPage />);
     fireEvent.change(screen.getByLabelText('profile.confirmPassword'), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'profile.deleteBtn' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
 
     await waitFor(() => expect(users.deleteAccount).toHaveBeenCalledWith({ password: 'secret' }));
     expect(assign).toHaveBeenCalledWith('/');
   });
 
   it('keeps the session when deletion is cancelled or rejected', async () => {
-    window.confirm.mockReturnValueOnce(false);
     const view = render(<SettingsPage />);
     fireEvent.change(screen.getByLabelText('profile.confirmPassword'), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'profile.deleteBtn' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
     expect(users.deleteAccount).not.toHaveBeenCalled();
 
     users.deleteAccount.mockRejectedValueOnce(new Error('wrong password'));
     fireEvent.click(screen.getByRole('button', { name: 'profile.deleteBtn' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
     expect(await screen.findByText('wrong password')).toBeTruthy();
     expect(assign).not.toHaveBeenCalled();
     expect(view.container.querySelector('.danger')).toBeTruthy();

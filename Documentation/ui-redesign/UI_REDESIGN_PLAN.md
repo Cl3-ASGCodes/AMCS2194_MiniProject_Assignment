@@ -1,9 +1,10 @@
 # Full UI Redesign Plan — Tracking Export
 
-Branch: `Cl3-branch`
+Branch: current branch (`Cl3-branch`)
 Generated: 2026-11-24
 Baseline commit: `85ff3d4 complete phase f skin and currency ux`
-Status: draft; approved direction is whole app, full shell redesign, full redesign, and real imagery
+Implemented through: `cb22d40 complete ui redesign phases 3 to 7`
+Status: implemented; manual UAT remains pending
 Scope of this document: phased UI redesign plan informed by X, Patreon, HoYoLAB, and Webtoon.
 
 ## 1. Target Experience
@@ -182,6 +183,7 @@ Keep `EXACT_NAV_PATHS`, active-state logic, permission filtering, banners, skip 
 ## 8. Verification
 
 - Existing frontend baseline: **53 suites / 246 tests**; after Phase 7: **55 suites / 262 tests**.
+- Current UX build worktree (shared form partials, quick tour, unified profile with staged skin overlay, country select, Debug nav, dashboard scroll regions, marketplace search refinement): **56 suites / 295 tests**.
 - Add coverage for shell navigation, mobile tabs, focus return, media fallback, and key page states.
 - Check keyboard traversal, focus traps, active nav, alt text, contrast, reduced motion, and 44px touch targets.
 - Check all four locales with long labels at 375px.

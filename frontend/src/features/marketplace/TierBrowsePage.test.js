@@ -83,4 +83,19 @@ describe('TierBrowsePage', () => {
     expect(container.textContent).toContain('ux.baseAmount USD');
     expect(container.textContent).toContain('ux.selectedCurrency JPY');
   });
+
+  it('applies the compact search input as a q filter', async () => {
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><TierBrowsePage /></MemoryRouter>);
+    await screen.findByText('Gold');
+    fireEvent.change(screen.getByLabelText('tiers.searchPlaceholder'), { target: { value: 'gold' } });
+    fireEvent.click(screen.getByRole('button', { name: 'common.apply' }));
+    await waitFor(() => expect(tiers.list).toHaveBeenCalledWith(expect.objectContaining({ q: 'gold', sort: 'createdAt', dir: 'desc' }), expect.anything()));
+  });
+
+  it('sorts tiers through sidebar links', async () => {
+    render(<MemoryRouter initialEntries={['/tiers?q=gold&sort=createdAt&dir=desc']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><TierBrowsePage /></MemoryRouter>);
+    await screen.findByText('Gold');
+    fireEvent.click(screen.getByRole('link', { name: 'common.sortName' }));
+    await waitFor(() => expect(tiers.list).toHaveBeenCalledWith(expect.objectContaining({ q: 'gold', sort: 'tierName', dir: 'asc' }), expect.anything()));
+  });
 });

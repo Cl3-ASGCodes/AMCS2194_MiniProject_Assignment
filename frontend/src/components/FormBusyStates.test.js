@@ -102,15 +102,47 @@ describe('settings update feedback', () => {
   it('saves the tutorial dismissal and reports failures', async () => {
     const { setUser } = useAuth();
     users.updateSettings.mockResolvedValueOnce({ data: { id: 1, tutorialDismissed: true } });
-    render(<TutorialBanner />);
+    const first = render(<TutorialBanner />);
+    fireEvent.click(screen.getByRole('button', { name: 'ux.tourTitle' }));
     fireEvent.click(screen.getByRole('button', { name: 'skip' }));
     await waitFor(() => expect(users.updateSettings).toHaveBeenCalledWith({ tutorialDismissed: true }));
     await waitFor(() => expect(setUser).toHaveBeenCalledWith({ id: 1, tutorialDismissed: true }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    first.unmount();
 
     users.updateSettings.mockRejectedValueOnce(new Error('failed'));
     render(<TutorialBanner />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'skip' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'ux.tourTitle' }));
+    fireEvent.click(screen.getByRole('button', { name: 'skip' }));
     await waitFor(() => expect(screen.getByText('common.error')).toBeTruthy());
+  });
+
+  it('closes the tutorial overlay when focus leaves it', () => {
+    render(<TutorialBanner />);
+    fireEvent.click(screen.getByRole('button', { name: 'ux.tourTitle' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.focusOut(dialog, { relatedTarget: document.body });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps the tutorial overlay open when focus stays inside it', () => {
+    render(<TutorialBanner />);
+    fireEvent.click(screen.getByRole('button', { name: 'ux.tourTitle' }));
+    const dialog = screen.getByRole('dialog');
+    const inside = screen.getAllByRole('button', { name: 'common.close' })[0];
+    fireEvent.focusOut(dialog, { relatedTarget: inside });
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('closes the tutorial overlay on Escape and backdrop clicks', () => {
+    render(<TutorialBanner />);
+    fireEvent.click(screen.getByRole('button', { name: 'ux.tourTitle' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ux.tourTitle' }));
+    fireEvent.mouseDown(screen.getByRole('dialog').parentElement);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('saves the language preference and reports failures', async () => {

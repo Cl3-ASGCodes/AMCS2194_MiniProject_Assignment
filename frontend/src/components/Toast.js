@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { ClearControl } from './InlineSearch';
 
 const ToastContext = createContext({ notify: () => {}, dismiss: () => {} });
 
@@ -28,7 +29,7 @@ export function ToastProvider({ children }) {
         {toasts.map((toast) => (
           <div className={`toast ${TONES.includes(toast.tone) ? toast.tone : 'info'}`} key={toast.id} role="status">
             <span className="toast-message">{toast.message}</span>
-            <button type="button" className="toast-dismiss" aria-label="Dismiss" onClick={() => dismiss(toast.id)}>×</button>
+            <ClearControl className="toast-dismiss" label="Dismiss" onClick={() => dismiss(toast.id)} />
           </div>
         ))}
       </div>

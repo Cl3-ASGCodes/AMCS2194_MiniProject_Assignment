@@ -100,6 +100,13 @@ export default function PostListPage() {
     if (page === 1) retry('posts');
   };
 
+  const prependCreated = (created) => {
+    const row = unwrapData(created);
+    if (!row || row.id == null) return;
+    setEditing(null);
+    setRows((current) => dedupeRows([row, ...current]));
+  };
+
   const loadMore = () => {
     if (section.loading || !section.meta?.hasMore || loadingMore) return;
     setPage((current) => current + 1);
@@ -229,7 +236,7 @@ export default function PostListPage() {
       {editError && !editing && <InlineAlert tone="error">{editError}</InlineAlert>}
       <EngagementNotice gate={engagement.gate} notice={engagement.notice} />
       {canWrite ? (
-        <PostComposer onCreated={refresh} />
+        <PostComposer onCreated={prependCreated} />
       ) : (
         <div className="card signin-prompt">
           <span>{t('ux.signInToPost')}</span>

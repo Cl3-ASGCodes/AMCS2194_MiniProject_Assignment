@@ -412,7 +412,7 @@ acg-platform/
 ├── .env.example               # all settings (copy to .env)
 ├── caddy/Caddyfile
 ├── scripts/                   # dev.sh (stack commands), wsl-doctor.sh (checks + fixes)
-├── Documentation/             # PRODUCT_AGENT_HANDOFF.md, STACK.md, WINDOWS_WSL2.md, validation spec, wslconfig.example
+├── Documentation/             # canonical docs, ui-redesign/, archive/, wslconfig.example
 ├── backend/                   # Express API + BullMQ worker
 │   ├── src/                   # app, modules, services, queues, db models/migrations, locales
 │   ├── tests/                 # Jest + supertest
@@ -442,12 +442,23 @@ As-built product/agent handoff: **[Documentation/PRODUCT_AGENT_HANDOFF.md](Docum
 
 External API account/free-tier research: **[Documentation/EXTERNAL_API_RESEARCH.md](Documentation/EXTERNAL_API_RESEARCH.md)** — pending integrations, required credentials, free tiers and current repo gaps.
 
+### Documentation map
+
+| Status | Documents |
+|---|---|
+| Canonical | `README.md`, [Product/agent handoff](Documentation/PRODUCT_AGENT_HANDOFF.md), [test cases](Documentation/TEST_CASES.md), [ERD changes](backend/docs/ERD_changes.md) |
+| Active plan | [UI redesign plan](Documentation/ui-redesign/UI_REDESIGN_PLAN.md) |
+| Supporting intent | [Stack notes](Documentation/STACK.md), [external API research](Documentation/EXTERNAL_API_RESEARCH.md), [Windows/WSL2 runbook](Documentation/WINDOWS_WSL2.md), [agent guideline](AGENT_GUIDELINE.md), [validation spec](Documentation/ACG%20Platform%20Module%20Validation%20Specification.md), [seed compatibility spec](Documentation/SEED_DATA_COMPATIBILITY_SPEC.md), [UX brief](Documentation/UX_ORIGINAL_PLAN_BRIEF.md), [UX guide](Documentation/UX_REGENERATION_GUIDE.md) |
+| Historical archive | [agent cross-check](Documentation/archive/AGENT_HANDOFF_CROSSCHECK.md), [progress export](Documentation/archive/PROGRESS_HANDOFF.md), [post-test report](Documentation/archive/POST_TEST_REPORT.md), [Phase C plan](Documentation/archive/FRONTEND_USABILITY_UPDATE_PLAN.md) |
+
+Work continues on the current branch; older documents that mention `dev` as a target are historical intent, not a merge instruction.
+
 ## Conventions the compose files assume
 - Routes live under `/api/v1/...` (nginx keeps the prefix). Stripe webhook: `POST /api/v1/payments/webhook` (needs the raw body).
-- `app.set('trust proxy', 2)` (Caddy + nginx), plus `helmet()` and `express-rate-limit` with `rate-limit-redis`.
-- S3 client: read `S3_ENDPOINT` (treat empty as unset) and `S3_FORCE_PATH_STYLE` (needed for RustFS in dev).
+- `app.set('trust proxy', 1)` (behind Caddy / nginx), plus `helmet()` and `express-rate-limit`; limits are process-local because no shared `rate-limit-redis` store is configured.
+- S3 client: read `S3_ENDPOINT` (treat empty as unset); `forcePathStyle` is hardcoded `true` for RustFS-compatible storage, so `S3_FORCE_PATH_STYLE` in compose is legacy/no-op.
 - Presigned URLs that the browser will call must be signed against `S3_PUBLIC_ENDPOINT` (dev: `http://localhost:9000`), not the Docker hostname `rustfs`. Fall back to `S3_ENDPOINT` when it is unset (prod).
-- Heavy work (sharp, translation, email, FX refresh) goes through BullMQ queues, processed by `worker.js`. BullMQ connections need `maxRetriesPerRequest: null`.
+- Heavy work goes through BullMQ queues `mail`, `retention`, and `fx`, processed by `worker.js`. BullMQ connections need `maxRetriesPerRequest: null`.
 - Socket.io Redis adapter only matters with more than one backend replica:
 ```js
 const { createAdapter } = require('@socket.io/redis-adapter');
@@ -458,4 +469,4 @@ io.adapter(createAdapter(pub, sub));
 ```
 - Run migrations with umzug, not `sequelize.sync()`.
 - Sanitize rich text on the server with `sanitize-html` (DOMPurify on the client is a second layer only).
-- Tailwind needs `frontend/tailwind.config.js` and `frontend/postcss.config.js` (`npx tailwindcss init -p`).
+- Styling is plain CSS under `frontend/src/styles`, imported through `app.css`; Tailwind is installed but no config is used.

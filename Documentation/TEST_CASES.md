@@ -557,7 +557,7 @@ Reporting only: supporter list is read-only; no payouts, withdrawals, provider a
 
 | Stage | When | Tests | Gate |
 |---|---|---|---|
-| 1. Per-module (dev branch) | While building | The module's section + AUTH + VAL | All P1 pass before merge to `dev` |
+| 1. Per-module (current branch) | While building | The module's section + AUTH + VAL | All P1 pass before continuing on `Cl3-branch` |
 | 2. Payment + skins | Phase 5-2 / 5-3 | PAY, SKIN, PUR, TIP | All P1 pass |
 | 3. Integration | Phase 5-5 | INT, MOCK-03, DB, SEC | All P1 pass, P2 triaged |
 | 4. UAT | Phase 6 | UI, NFR, INT flows by real testers | Sign-off |
@@ -567,7 +567,7 @@ Suggested tooling: Jest + Supertest for API tests, a seeded test database, Playw
 
 ## 18. Results matrix
 
-Latest executed counts: 2026-11-22. Evidence and scope notes are in `POST_TEST_REPORT.md` section 5.
+Current automated suites after the marketplace search refinement (2026-11-25): frontend 56 suites / 295 tests passed in the current UX build worktree; backend 9 suites / 56 tests passed, 16 suites / 68 tests skipped by design. The DB-backed run passed 23/25 suites and 122/124 tests; the two failures are unrelated pre-existing checks in `m6.test.js` and `feed-following-db.test.js`, while `m4.test.js` q tests pass 13/13. The matrix below is the 2026-11-22 historical case-coverage snapshot; evidence and scope notes are in [POST_TEST_REPORT.md](./archive/POST_TEST_REPORT.md) section 5.
 
 | Area | Total | Pass | Fail | Blocked / Not run | Notes |
 |---|---:|---:|---:|---:|---|
@@ -592,7 +592,7 @@ Latest executed counts: 2026-11-22. Evidence and scope notes are in `POST_TEST_R
 | SEC | 14 | 4 | 0 | 10 | |
 | UI | 36 | 21 | 0 | 15 | Adds moderation action/legal controls, scam attribution, profile banner, and violation notification rendering. |
 | NFR | 6 | 0 | 0 | 6 | |
-| **Total** | **379** | **164** | **0** | **215** | 43.3% of listed cases had passing automated intent coverage. |
+| **Total (historical 2026-11-22)** | **379** | **164** | **0** | **215** | 43.3% of listed cases had passing automated intent coverage at that snapshot. |
 
 ## 18a. Admin dashboard metrics (`DASH`)
 

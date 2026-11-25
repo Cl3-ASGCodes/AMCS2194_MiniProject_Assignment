@@ -4,6 +4,8 @@ Stack: React + Node.js (Express) + MySQL, with Redis, a BullMQ worker, Socket.io
 Legend: ✅ keep · 🆕 new · 🔄 changed · ❌ removed.
 Package versions in the `package.json` files were not checked against npm. Run `npm view <pkg> version` before pinning.
 
+> **Planning/background only:** this is a library/difficulty inventory, not as-built truth. Current as-built details are in [PRODUCT_AGENT_HANDOFF.md](./PRODUCT_AGENT_HANDOFF.md); UI state is in [UI_REDESIGN_PLAN.md](./ui-redesign/UI_REDESIGN_PLAN.md).
+
 ---
 
 ## 1. Verdict
@@ -23,8 +25,8 @@ Estimated effort: months, not weeks. A solo developer working full time should p
 | `sequelize` | ✅ | ORM (Prisma option dropped; pick one) |
 | `umzug` | 🆕 | Migrations. Never rely on `sequelize.sync()` |
 | `helmet` | 🆕 | Security headers |
-| `express-rate-limit` + `rate-limit-redis` | 🆕 | Rate limiting shared across instances |
-| `ioredis` | 🆕 | Redis client: cache, rate limits, queues |
+| `express-rate-limit` + `rate-limit-redis` | 🆕 | Rate limiting; package is installed, but current app limits are process-local (no shared Redis store configured) |
+| `ioredis` | ✅ | Redis client: cache, Socket.io adapter, and queues |
 | `zod` | 🆕 | Request validation (replaces `express-validator`; pick one) |
 | `nodemailer` | 🆕 | Verification and password-reset email (SES, Resend or Postmark as SMTP) |
 | `bullmq` | 🆕 | Job queue (also handles scheduled jobs, e.g. FX refresh) |
@@ -33,7 +35,7 @@ Estimated effort: months, not weeks. A solo developer working full time should p
 | Package | Status | Purpose |
 |---|---|---|
 | `axios`, `@tanstack/react-query` | ✅ | HTTP client plus caching (use both) |
-| `react-router-dom`, `tailwindcss`, `lucide-react` | ✅ | Routing, styling, icons |
+| `react-router-dom`, `tailwindcss`, `lucide-react` | 🆕/legacy | Routing is used; Tailwind is installed but unused (plain CSS); icons are inline SVG despite `lucide-react` being installed |
 | `react-hook-form` + `@hookform/resolvers` + `zod` | 🆕 | Forms: upload, checkout, settings |
 | `react-dropzone` | 🆕 | Drag-and-drop uploads |
 | `react-virtuoso` | 🆕 | Virtualized feeds and chat lists |
@@ -185,4 +187,4 @@ Smaller MVP: ship modules 1, 3, 5 and 7 first, then add the rest.
 | Local uploads volume removed in prod | storage is external (S3/R2) |
 | Migrations | `npm run migrate` (umzug), command in the prod compose header |
 
-The zip ships placeholder starter files (`backend/src/index.js`, `worker.js`, `db/migrate.js`, `frontend/src/index.js`, `public/index.html`) so the stack boots and shows a status page. Replace them with your real code, and add the Tailwind config files in `frontend/`.
+The original zip shipped placeholder starter files (`backend/src/index.js`, `worker.js`, `db/migrate.js`, `frontend/src/index.js`, `public/index.html`) so the stack boots and shows a status page. The delivered build replaces them with the current application; styling uses plain CSS, so no Tailwind config files are required.

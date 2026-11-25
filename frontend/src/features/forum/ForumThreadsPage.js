@@ -5,9 +5,10 @@ import { errorMessage, fieldErrors } from '../../api/client';
 import { forum } from '../../api/modules';
 import { hasRole, useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
+import { InlineSearchBox } from '../../components/InlineSearch';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { AuthorLink, ChipFilter, ConfirmDialog, formatDate, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
+import { AuthorLink, ConfirmDialog, FilterLink, FilterPagedGrid, FilterRail, formatDate, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import ReportForm from '../moderation/ReportForm';
 
@@ -24,7 +25,7 @@ export default function ForumThreadsPage() {
   const q = searchParams.get('q') || '';
   const requestedSort = searchParams.get('sort');
   const sort = SORTS.includes(requestedSort) ? requestedSort : 'new';
-  const [filters, setFilters] = useState({ categoryId, q, sort });
+  const [query, setQuery] = useState(q);
   const [page, setPage] = useState(1);
   const [form, setForm] = useState(EMPTY_THREAD);
   const [errors, setErrors] = useState({});
@@ -64,7 +65,7 @@ export default function ForumThreadsPage() {
   const canModerate = ['admin', 'moderator', 'post_moderator', 'forum_moderator', 'forum_owner'].some((role) => hasRole(user, role));
   const canManage = (row) => canWrite && (String(row.creatorId) === String(user.id) || canModerate);
 
-  useEffect(() => { setFilters({ categoryId, q, sort }); }, [categoryId, q, sort]);
+  useEffect(() => { setQuery(q); }, [q]);
 
   const closeDialog = () => setDialog(null);
   const showStatus = (message, tone = 'success') => setStatus({ title: t('forum.statusTitle'), message, tone });
@@ -76,19 +77,20 @@ export default function ForumThreadsPage() {
     if (page === 1) retry('threads');
   };
 
-  const applyFilters = (e) => {
-    e.preventDefault();
-    const next = {};
-    if (filters.categoryId) next.category_id = filters.categoryId;
-    if (filters.q) next.q = filters.q;
-    if (filters.sort && filters.sort !== 'new') next.sort = filters.sort;
+  const applySearch = () => {
+    const next = new URLSearchParams(searchParams);
+    const value = query.trim();
+    if (value) next.set('q', value);
+    else next.delete('q');
     setSearchParams(next, { replace: true });
     setPage(1);
   };
 
-  const resetFilters = () => {
-    setFilters({ categoryId: '', q: '', sort: 'new' });
-    setSearchParams({}, { replace: true });
+  const clearSearch = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('q');
+    setQuery('');
+    setSearchParams(next, { replace: true });
     setPage(1);
   };
 
@@ -197,153 +199,160 @@ export default function ForumThreadsPage() {
   const categoryOptions = categoriesReady ? categories.map((category) => (
     <option key={category.id} value={category.id}>{category.categoryName}</option>
   )) : [];
-  const categoryChips = [
-    { value: 'all', label: t('forum.allCategories') },
-    ...(categoriesReady ? categories.map((category) => ({ value: String(category.id), label: <LimitedText>{category.categoryName}</LimitedText> })) : []),
-  ];
-
   return (
     <>
-      <PageHeader eyebrow={t('ux.community')} title={t('forum.threadTitle')} />
-      <div className="forum-layout">
-        <aside className="forum-sidebar card" aria-label={t('forum.categorySidebar')}>
-          <h2>{t('forum.categorySidebar')}</h2>
-          <nav className="forum-category-nav">
-            <Link className={!categoryId ? 'active' : ''} to={threadHref('')}>{t('forum.allCategories')}</Link>
-            {categoriesReady && categories.map((category) => (
-              <Link
-                className={String(category.id) === String(categoryId) ? 'active' : ''}
-                key={category.id}
-                to={threadHref(category.id)}
-              >
-                <LimitedText>{category.categoryName}</LimitedText>
-              </Link>
-            ))}
-          </nav>
-        </aside>
-        <div className="forum-main">
-      <section className="card forum-filter-bar">
-        <form onSubmit={applyFilters}>
-          <PageState
-            loading={categorySection.loading}
-            error={categorySection.error}
-            onRetry={() => retry('categories')}
-            empty={!categories.length}
-            emptyText={t('forum.emptyCategories')}
-          >
-            {() => (
-              <ChipFilter
-                label={t('forum.category')}
-                options={categoryChips}
-                value={filters.categoryId || 'all'}
-                onChange={(value) => setFilters({ ...filters, categoryId: value === 'all' ? '' : value })}
-              />
-            )}
-          </PageState>
-          <ChipFilter
-            label={t('forum.sort')}
-            options={SORTS.map((value) => ({ value, label: t(`forum.sortOptions.${value}`) }))}
-            value={filters.sort}
-            onChange={(value) => setFilters({ ...filters, sort: value })}
+      <FilterPagedGrid
+        className="forum-layout"
+        mainClassName="forum-main"
+        filtersClassName="forum-filter-bar"
+        header={<PageHeader eyebrow={t('ux.community')} title={t('forum.threadTitle')} />}
+        rail={(
+          <FilterRail
+            title={t('forum.categorySidebar')}
+            groups={[
+              {
+                key: 'categories',
+                node: (
+                  <PageState
+                    loading={categorySection.loading}
+                    error={categorySection.error}
+                    onRetry={() => retry('categories')}
+                    empty={!categories.length}
+                    emptyText={t('forum.emptyCategories')}
+                  >
+                    <div className="chip-row ui-chip-row">
+                      <FilterLink active={!categoryId} to={threadHref('')}>
+                        {t('forum.allCategories')}
+                      </FilterLink>
+                      {categoriesReady && categories.map((category) => (
+                        <FilterLink
+                          key={category.id}
+                          active={String(category.id) === String(categoryId)}
+                          to={threadHref(category.id)}
+                        >
+                          {category.categoryName}
+                        </FilterLink>
+                      ))}
+                    </div>
+                  </PageState>
+                ),
+              },
+              {
+                label: t('forum.sort'),
+                items: SORTS.map((value) => ({
+                  key: value,
+                  label: t(`forum.sortOptions.${value}`),
+                  to: threadHref('', value),
+                  active: !categoryId && sort === value,
+                })),
+              },
+            ]}
           />
-          <Field label={t('forum.search')} value={filters.q} maxLength={200} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
-          <div className="actions">
-            <button type="submit" disabled={threadSection.loading}>{t('common.apply')}</button>
-            <button type="button" className="ghost" disabled={threadSection.loading} onClick={resetFilters}>{t('common.reset')}</button>
-          </div>
-        </form>
-      </section>
-      {canWrite && (
-        <div className="actions">
-          <button type="button" onClick={openCreate}>{t('forum.createThread')}</button>
-        </div>
-      )}
-      <section className="card">
-        <PageState
-          loading={threadSection.loading}
-          error={threadSection.error}
-          empty={!rows.length}
-          emptyText={t('forum.emptyThreads')}
-          onRetry={() => retry('threads')}
-        >
-          {() => (
-            <>
-              <div className="quick-grid thread-list">
-                {rows.map((row) => {
-                  const date = formatDate(row.createdAt, i18n.language);
-                  const preview = String(row.threadBody).replace(/<[^>]*>/g, ' ');
-                  return (
-                    <article className="thread-card" key={row.id}>
-                      <h3><Link to={`/forum/threads/${row.id}`}><LimitedText>{row.title}</LimitedText></Link></h3>
-                      {row.threadBody && <p className="clamp-two wrap-anywhere" title={typeof preview === 'string' ? preview : undefined}>{preview}</p>}
-                      <div className="thread-meta">
-                        <AuthorLink author={row.author} authorId={row.creatorId} compact />
-                        <span>{t('forum.category')}: {categories.find((category) => String(category.id) === String(row.categoryId))?.categoryName || row.categoryId}</span>
-                        {date && <span>{date}</span>}
-                        {row.isPinned && <StatusBadge tone="warning">{t('forum.pinned')}</StatusBadge>}
-                        {row.isLocked && <StatusBadge tone="neutral">{t('forum.locked')}</StatusBadge>}
-                        {row.moderationStatus && row.moderationStatus !== 'visible' && (
-                          <StatusBadge tone={statusTone[row.moderationStatus] || 'neutral'}>{t(`forum.postStatus.${row.moderationStatus}`)}</StatusBadge>
-                        )}
-                        <Link to={`/forum/threads/${row.id}`}><StatusBadge tone="info">{t('ux.openThread')}</StatusBadge></Link>
-                        {canWrite && String(row.creatorId) !== String(user.id) && (
-                          <ReportForm targetType="forum_thread" targetId={row.id} variant="modal" />
-                        )}
-                      </div>
-                      {canManage(row) && (
-                        <div className="actions">
-                          <button type="button" className="ghost" onClick={() => startEdit(row)}>{t('common.edit')}</button>
-                          <button type="button" className="ghost" onClick={() => setDialog({ type: 'delete', id: row.id })}>{t('common.delete')}</button>
-                          {canModerate && (
-                            <>
-                              <button
-                                type="button"
-                                className="ghost"
-                                onClick={() => openModerate(row, { isPinned: !row.isPinned }, 'pin', row.isPinned ? t('forum.unpin') : t('forum.pin'))}
-                              >
-                                {row.isPinned ? t('forum.unpin') : t('forum.pin')}
-                              </button>
-                              <button
-                                type="button"
-                                className="ghost"
-                                onClick={() => openModerate(row, { isLocked: !row.isLocked }, 'lock', row.isLocked ? t('forum.unlock') : t('forum.lock'))}
-                              >
-                                {row.isLocked ? t('forum.unlock') : t('forum.lock')}
-                              </button>
-                              <button
-                                type="button"
-                                className="ghost"
-                                onClick={() => openModerate(
-                                  row,
-                                  { moderationStatus: row.moderationStatus === 'hidden' ? 'visible' : 'hidden' },
-                                  'status',
-                                  row.moderationStatus === 'hidden' ? t('forum.show') : t('forum.hide'),
-                                )}
-                              >
-                                {row.moderationStatus === 'hidden' ? t('forum.show') : t('forum.hide')}
-                              </button>
-                              <button
-                                type="button"
-                                className="ghost"
-                                onClick={() => openModerate(row, { moderationStatus: 'removed' }, 'remove', t('forum.remove'))}
-                              >
-                                {t('forum.remove')}
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
+        )}
+        filters={(
+          <InlineSearchBox
+            label={t('forum.search')}
+            value={query}
+            disabled={threadSection.loading}
+            onChange={setQuery}
+            onApply={applySearch}
+            onClear={clearSearch}
+          />
+        )}
+        state={(
+          <>
+            {canWrite && (
+              <div className="actions">
+                <button type="button" onClick={openCreate}>{t('forum.createThread')}</button>
               </div>
-              <Pagination meta={threadSection.meta} onChange={(next) => setPage(next.page)} />
-            </>
-          )}
-        </PageState>
-      </section>
-        </div>
-      </div>
+            )}
+            <section className="card">
+              <PageState
+                loading={threadSection.loading}
+                error={threadSection.error}
+                empty={!rows.length}
+                emptyText={t('forum.emptyThreads')}
+                onRetry={() => retry('threads')}
+              >
+                {() => (
+                  <>
+                    <div className="quick-grid thread-list">
+                      {rows.map((row) => {
+                        const date = formatDate(row.createdAt, i18n.language);
+                        const preview = String(row.threadBody).replace(/<[^>]*>/g, ' ');
+                        return (
+                          <article className="thread-card" key={row.id}>
+                            <h3><Link to={`/forum/threads/${row.id}`}><LimitedText>{row.title}</LimitedText></Link></h3>
+                            {row.threadBody && <p className="clamp-two wrap-anywhere" title={typeof preview === 'string' ? preview : undefined}>{preview}</p>}
+                            <div className="thread-meta">
+                              <AuthorLink author={row.author} authorId={row.creatorId} compact />
+                              <span>{t('forum.category')}: {categories.find((category) => String(category.id) === String(row.categoryId))?.categoryName || row.categoryId}</span>
+                              {date && <span>{date}</span>}
+                              {row.isPinned && <StatusBadge tone="warning">{t('forum.pinned')}</StatusBadge>}
+                              {row.isLocked && <StatusBadge tone="neutral">{t('forum.locked')}</StatusBadge>}
+                              {row.moderationStatus && row.moderationStatus !== 'visible' && (
+                                <StatusBadge tone={statusTone[row.moderationStatus] || 'neutral'}>{t(`forum.postStatus.${row.moderationStatus}`)}</StatusBadge>
+                              )}
+                              <Link to={`/forum/threads/${row.id}`}><StatusBadge tone="info">{t('ux.openThread')}</StatusBadge></Link>
+                              {canWrite && String(row.creatorId) !== String(user.id) && (
+                                <ReportForm targetType="forum_thread" targetId={row.id} variant="modal" />
+                              )}
+                            </div>
+                            {canManage(row) && (
+                              <div className="actions">
+                                <button type="button" className="ghost" onClick={() => startEdit(row)}>{t('common.edit')}</button>
+                                <button type="button" className="ghost" onClick={() => setDialog({ type: 'delete', id: row.id })}>{t('common.delete')}</button>
+                                {canModerate && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="ghost"
+                                      onClick={() => openModerate(row, { isPinned: !row.isPinned }, 'pin', row.isPinned ? t('forum.unpin') : t('forum.pin'))}
+                                    >
+                                      {row.isPinned ? t('forum.unpin') : t('forum.pin')}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="ghost"
+                                      onClick={() => openModerate(row, { isLocked: !row.isLocked }, 'lock', row.isLocked ? t('forum.unlock') : t('forum.lock'))}
+                                    >
+                                      {row.isLocked ? t('forum.unlock') : t('forum.lock')}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="ghost"
+                                      onClick={() => openModerate(
+                                        row,
+                                        { moderationStatus: row.moderationStatus === 'hidden' ? 'visible' : 'hidden' },
+                                        'status',
+                                        row.moderationStatus === 'hidden' ? t('forum.show') : t('forum.hide'),
+                                      )}
+                                    >
+                                      {row.moderationStatus === 'hidden' ? t('forum.show') : t('forum.hide')}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="ghost"
+                                      onClick={() => openModerate(row, { moderationStatus: 'removed' }, 'remove', t('forum.remove'))}
+                                    >
+                                      {t('forum.remove')}
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </article>
+                        );
+                      })}
+                    </div>
+                    <Pagination meta={threadSection.meta} onChange={(next) => setPage(next.page)} />
+                  </>
+                )}
+              </PageState>
+            </section>
+          </>
+        )}
+      />
 
       <Modal
         open={dialog?.type === 'create'}

@@ -19,6 +19,8 @@ jest.mock('../features/notifications/NotificationBell', () => () => <div />);
 import { useAuth } from '../auth/AuthContext';
 
 describe('Layout navigation', () => {
+  const originalFlag = process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER;
+
   const renderLayout = (path = '/') => render(
     <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Layout />
@@ -27,7 +29,13 @@ describe('Layout navigation', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    delete process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER;
     useAuth.mockReturnValue({ user: null, logout: jest.fn() });
+  });
+
+  afterEach(() => {
+    if (originalFlag === undefined) delete process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER;
+    else process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = originalFlag;
   });
 
   it('shows public Explore and Community groups for anonymous visitors', () => {
@@ -44,9 +52,11 @@ describe('Layout navigation', () => {
     useAuth.mockReturnValue({ user: { id: 1, roles: ['user', 'creator'], accountStatus: 'active' }, logout: jest.fn() });
     renderLayout();
     expect(screen.getAllByText('ux.mySpace').length).toBeGreaterThan(0);
-    ['nav.profile', 'nav.settings', 'links.subscriptions', 'links.purchases', 'links.skins', 'links.tips', 'links.creatorTiers', 'links.creatorItems'].forEach((key) => {
+    ['nav.profile', 'nav.settings', 'links.subscriptions', 'links.purchases', 'links.skins', 'links.creatorTiers', 'links.creatorItems'].forEach((key) => {
       expect(screen.getAllByText(key).length).toBeGreaterThan(0);
     });
+    expect(screen.queryByText('links.tips')).toBeNull();
+    expect(screen.queryByText('ux.debug')).toBeNull();
     expect(screen.queryByText('links.dashboard')).toBeNull();
   });
 
@@ -67,6 +77,24 @@ describe('Layout navigation', () => {
       expect(screen.getAllByText(key).length).toBeGreaterThan(0);
     });
     expect(screen.queryByText('links.forumManage')).toBeNull();
+  });
+
+  it('shows Debug with tips only for admins when the dev role switcher is enabled', () => {
+    process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = '1';
+    useAuth.mockReturnValue({ user: { id: 4, roles: ['admin'], accountStatus: 'active' }, logout: jest.fn() });
+    renderLayout();
+
+    expect(screen.getAllByText('ux.debug').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('links.tips').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('links.tips')[0].closest('a').getAttribute('href')).toBe('/tips');
+  });
+
+  it('hides Debug when the dev role switcher flag is off', () => {
+    useAuth.mockReturnValue({ user: { id: 5, roles: ['admin'], accountStatus: 'active' }, logout: jest.fn() });
+    renderLayout();
+
+    expect(screen.queryByText('ux.debug')).toBeNull();
+    expect(screen.queryByText('links.tips')).toBeNull();
   });
 
   it('uses exact active matching for forum links', () => {

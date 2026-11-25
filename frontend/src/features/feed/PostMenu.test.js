@@ -15,10 +15,9 @@ describe('PostMenu', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    window.confirm = jest.fn(() => true);
   });
 
-  it('exposes edit, delete, report and translate actions in a labelled menu', () => {
+  it('exposes edit, delete, report and translate actions in a labelled menu', async () => {
     const onEdit = jest.fn();
     const onDelete = jest.fn();
     const { container } = render(
@@ -42,7 +41,8 @@ describe('PostMenu', () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'posts.delete' }));
-    expect(window.confirm).toHaveBeenCalledWith('posts.confirmDelete');
+    expect(await screen.findByText('posts.confirmDelete')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
     expect(onDelete).toHaveBeenCalledTimes(1);
 
     expect(screen.getByRole('button', { name: 'report:feed_post:5' })).toBeTruthy();

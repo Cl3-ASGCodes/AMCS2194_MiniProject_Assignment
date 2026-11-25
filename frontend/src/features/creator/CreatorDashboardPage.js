@@ -5,7 +5,7 @@ import { creatorDashboard } from '../../api/modules';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import {
-  AuthorLink, ChipFilter, DataTable, InlineAlert, KpiCard, LimitedText, MiniBar, PageHeader,
+  AuthorLink, ChipFilter, DashboardShell, DataTable, InlineAlert, KpiCard, LimitedText, MiniBar, PageHeader,
   SectionPanel, StatusBadge, formatDate, formatNumber, translatedLabel,
 } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
@@ -173,62 +173,62 @@ export default function CreatorDashboardPage() {
   ];
 
   return (
-    <>
-      <PageHeader
-        eyebrow={t('ux.manage')}
-        title={t('social.creatorDashboard')}
-        description={t('social.dashboardDescription')}
-        actions={(
-          <button type="button" className="btn" disabled={refreshing} onClick={refresh}>
-            {refreshing ? t('common.busy') : t('social.refresh')}
-          </button>
-        )}
-      />
-
-      <div className="dashboard-controls">
-        <span className="muted">{t('dashboard.range')}</span>
-        <ChipFilter
-          label={t('dashboard.range')}
-          value={range}
-          onChange={setRange}
-          options={RANGES.map((key) => ({ value: key, label: t(`dashboard.${key}`) }))}
+    <DashboardShell
+      header={(
+        <PageHeader
+          eyebrow={t('ux.manage')}
+          title={t('social.creatorDashboard')}
+          description={t('social.dashboardDescription')}
+          actions={(
+            <button type="button" className="btn" disabled={refreshing} onClick={refresh}>
+              {refreshing ? t('common.busy') : t('social.refresh')}
+            </button>
+          )}
         />
-      </div>
-
-      {failed.length > 0 && (
-        <div className="dashboard-inline-alerts">
-          {failed.map(([name, section]) => (
-            <InlineAlert key={name} tone="error">
-              {t(SECTION_LABELS[name] || 'social.creatorDashboard')}: {section.error}
-              <button type="button" className="link-button" onClick={() => retry(name)}>{t('common.retry')}</button>
-            </InlineAlert>
-          ))}
-        </div>
       )}
-
-      <PageState
-        loading={sections.overview.loading}
-        error={sections.overview.error}
-        onRetry={() => retry('overview')}
-        empty={!overview}
-        emptyText={t('common.empty')}
-      >
-        {() => (
-          <div className="dashboard-kpis">
-            <KpiCard label={t('social.activeSupporters')} value={number(overview.activeSupporters)} />
-            <KpiCard label={t('social.newSupporters')} value={number(overview.newSupporters)} />
-            <KpiCard label={t('social.cancelledSupporters')} value={number(overview.cancelledSupporters)} />
-            <KpiCard label={t('social.totalTips')} value={number(overview.totalTips)} />
-            <KpiCard label={t('social.totalSales')} value={number(overview.totalItemSales)} />
-            <KpiCard label={t('social.subscriptionRevenue')} value={number(overview.totalSubscriptionRevenue)} />
-            <KpiCard label={t('social.followerCount')} value={number(overview.followerCount)} />
-            <KpiCard label={t('social.tierCount')} value={number(overview.tierCount)} />
-            <KpiCard label={t('social.itemCount')} value={number(overview.itemCount)} />
-          </div>
-        )}
-      </PageState>
-
-      <SectionPanel title={t('social.supporters')}>
+      controls={(
+        <>
+          <span className="muted">{t('dashboard.range')}</span>
+          <ChipFilter
+            label={t('dashboard.range')}
+            value={range}
+            onChange={setRange}
+            options={RANGES.map((key) => ({ value: key, label: t(`dashboard.${key}`) }))}
+          />
+        </>
+      )}
+      alerts={failed.length > 0 ? failed.map(([name, section]) => (
+        <InlineAlert key={name} tone="error">
+          {t(SECTION_LABELS[name] || 'social.creatorDashboard')}: {section.error}
+          <button type="button" className="link" onClick={() => retry(name)}>{t('common.retry')}</button>
+        </InlineAlert>
+      )) : null}
+      kpis={(
+        <PageState
+          loading={sections.overview.loading}
+          error={sections.overview.error}
+          onRetry={() => retry('overview')}
+          empty={!overview}
+          emptyText={t('common.empty')}
+        >
+          {() => (
+            <>
+              <KpiCard label={t('social.activeSupporters')} value={number(overview.activeSupporters)} />
+              <KpiCard label={t('social.newSupporters')} value={number(overview.newSupporters)} />
+              <KpiCard label={t('social.cancelledSupporters')} value={number(overview.cancelledSupporters)} />
+              <KpiCard label={t('social.totalTips')} value={number(overview.totalTips)} />
+              <KpiCard label={t('social.totalSales')} value={number(overview.totalItemSales)} />
+              <KpiCard label={t('social.subscriptionRevenue')} value={number(overview.totalSubscriptionRevenue)} />
+              <KpiCard label={t('social.followerCount')} value={number(overview.followerCount)} />
+              <KpiCard label={t('social.tierCount')} value={number(overview.tierCount)} />
+              <KpiCard label={t('social.itemCount')} value={number(overview.itemCount)} />
+            </>
+          )}
+        </PageState>
+      )}
+      sections={(
+        <>
+          <SectionPanel title={t('social.supporters')}>
         <PageState
           loading={sections.supporters.loading}
           error={sections.supporters.error}
@@ -240,6 +240,9 @@ export default function CreatorDashboardPage() {
             <DataTable
               className="dashboard-table-wrap"
               ariaLabel={t('social.supporters')}
+              scrollable
+              maxHeight={320}
+              scrollLabel={t('social.supporters')}
               rowKey={(row, index) => `${row.userId}-${row.tierId}-${index}`}
               columns={supporterColumns}
               rows={supporterRows}
@@ -270,6 +273,9 @@ export default function CreatorDashboardPage() {
                   <DataTable
                     className="dashboard-table-wrap"
                     ariaLabel={t('social.income')}
+                    scrollable
+                    maxHeight={280}
+                    scrollLabel={t('social.income')}
                     rowKey={(row, index) => `${row.date}-${row.currency}-${index}`}
                     columns={timeSeriesColumns}
                     rows={timeSeries}
@@ -282,6 +288,9 @@ export default function CreatorDashboardPage() {
                   <DataTable
                     className="dashboard-table-wrap"
                     ariaLabel={t('social.byCurrency')}
+                    scrollable
+                    maxHeight={280}
+                    scrollLabel={t('social.byCurrency')}
                     rowKey={(row) => row.currency}
                     columns={byCurrencyColumns}
                     rows={currencyRows}
@@ -305,6 +314,9 @@ export default function CreatorDashboardPage() {
             <DataTable
               className="dashboard-table-wrap"
               ariaLabel={t('social.activity')}
+              scrollable
+              maxHeight={360}
+              scrollLabel={t('social.activity')}
               rowKey={(row, index) => `${row.type}-${row.id}-${index}`}
               columns={activityColumns}
               rows={activityRows}
@@ -313,6 +325,8 @@ export default function CreatorDashboardPage() {
         </PageState>
         <Pagination meta={sections.activity.meta} onChange={({ page }) => setActivityPage(page)} />
       </SectionPanel>
-    </>
+        </>
+      )}
+    />
   );
 }

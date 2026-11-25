@@ -5,9 +5,10 @@ import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { forum, moderation } from '../../api/modules';
 import { hasRole, useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
+import Icon from '../../components/Icon';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { ConfirmDialog, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
+import { ConfirmDialog, InlineAlert, LimitedText, Modal, PagedCollection, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const LIMIT = 20;
@@ -183,7 +184,7 @@ export default function ForumCategoriesPage() {
       {moderatorSection.error && (
         <InlineAlert tone="error">
           {moderatorSection.error}{' '}
-          <button type="button" className="link-button" onClick={() => retry('moderators')}>{t('common.retry')}</button>
+          <button type="button" className="link" onClick={() => retry('moderators')}>{t('common.retry')}</button>
         </InlineAlert>
       )}
       <div className="moderator-assign">
@@ -221,7 +222,7 @@ export default function ForumCategoriesPage() {
             : <Link to={`/forum/threads?category_id=${row.id}`}><LimitedText>{row.categoryName}</LimitedText></Link>}
         </h3>
         {row.description && <p className="clamp-two wrap-anywhere" title={typeof row.description === 'string' ? row.description : undefined}>{row.description}</p>}
-        <p>{t('common.view')} →</p>
+        <p>{t('common.view')} <Icon name="arrowRight" size={14} /></p>
         {canManageForum && (
           <div className="forum-manage">
             <div className="actions">
@@ -238,32 +239,40 @@ export default function ForumCategoriesPage() {
 
   return (
     <>
-      {canManageForum && (
-        <div className="actions">
-          <button type="button" onClick={openCreate}>{t('forum.createCategory')}</button>
-        </div>
-      )}
-      <PageHeader eyebrow={t('ux.community')} title={t('forum.categoryTitle')} />
-      <div className="card">
-        <PageState
-          loading={categorySection.loading}
-          error={categorySection.error}
-          empty={!rows.length}
-          emptyText={t('forum.emptyCategories')}
-          onRetry={() => retry('categories')}
-        >
-          {() => (
-            <>
-              <div className="quick-grid forum-hub-grid">
-                {rows.map((row) => (canManageForum
-                  ? <article className="quick-card" key={row.id}>{cardBody(row, false)}</article>
-                  : <Link className="quick-card" key={row.id} to={`/forum/threads?category_id=${row.id}`}>{cardBody(row, true)}</Link>))}
+      <PagedCollection
+        header={(
+          <>
+            {canManageForum && (
+              <div className="actions">
+                <button type="button" onClick={openCreate}>{t('forum.createCategory')}</button>
               </div>
-              <Pagination meta={categorySection.meta} onChange={(next) => setPage(next.page)} />
-            </>
-          )}
-        </PageState>
-      </div>
+            )}
+            <PageHeader eyebrow={t('ux.community')} title={t('forum.categoryTitle')} />
+          </>
+        )}
+        state={(
+          <div className="card">
+            <PageState
+              loading={categorySection.loading}
+              error={categorySection.error}
+              empty={!rows.length}
+              emptyText={t('forum.emptyCategories')}
+              onRetry={() => retry('categories')}
+            >
+              {() => (
+                <>
+                  <div className="quick-grid forum-hub-grid">
+                    {rows.map((row) => (canManageForum
+                      ? <article className="quick-card" key={row.id}>{cardBody(row, false)}</article>
+                      : <Link className="quick-card" key={row.id} to={`/forum/threads?category_id=${row.id}`}>{cardBody(row, true)}</Link>))}
+                  </div>
+                  <Pagination meta={categorySection.meta} onChange={(next) => setPage(next.page)} />
+                </>
+              )}
+            </PageState>
+          </div>
+        )}
+      />
 
       <Modal
         open={dialog?.type === 'create'}

@@ -104,7 +104,7 @@ p {
 
 .icon-button[aria-pressed="true"] {
   border-color: var(--acc);
-  background: var(--acc-soft);
+  background: var(--accent-soft);
   color: var(--acc);
 }
 

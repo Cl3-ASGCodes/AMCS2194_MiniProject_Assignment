@@ -10,6 +10,7 @@ jest.mock('../../api/client', () => ({
 }));
 jest.mock('../../api/modules', () => ({
   feed: { list: jest.fn() },
+  posts: { create: jest.fn() },
   engagement: {
     like: jest.fn(), unlike: jest.fn(), comments: jest.fn(),
     createComment: jest.fn(), removeComment: jest.fn(), share: jest.fn(),
@@ -22,7 +23,7 @@ jest.mock('../moderation/ReportForm', () => ({ targetType, targetId }) => (
   <button type="button">{`report:${targetType}:${targetId}`}</button>
 ));
 
-import { engagement, feed } from '../../api/modules';
+import { engagement, feed, posts } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
@@ -38,6 +39,7 @@ describe('FeedPage', () => {
     engagement.share.mockResolvedValue({ data: { shareCount: 1 } });
     engagement.comments.mockResolvedValue({ data: { data: [], meta: {} } });
     engagement.createComment.mockResolvedValue({ data: { id: 101, body: 'hello', author: { id: 1 } } });
+    posts.create.mockResolvedValue({ data: { id: 9, postContent: 'Created post' } });
   });
 
   afterEach(() => clearAsyncSectionCache());
@@ -47,6 +49,8 @@ describe('FeedPage', () => {
       <FeedPage />
     </MemoryRouter>,
   );
+
+  const openComposer = () => fireEvent.click(screen.getByRole('button', { name: 'posts.composerTitle' }));
 
   const postItem = () => ({
     data: [{
@@ -78,6 +82,24 @@ describe('FeedPage', () => {
       expect.objectContaining({ signal: expect.anything() }),
     ));
     expect(screen.getByRole('tab', { name: 'feed.sortRelevant' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('adds a created post to the top of the feed stack', async () => {
+    feed.list.mockResolvedValue(postItem());
+    posts.create.mockResolvedValueOnce({ data: { id: 9, authorId: 1, postContent: 'Brand new post' } });
+    const { container } = renderPage();
+    expect(await screen.findByText('Feed post')).toBeTruthy();
+
+    openComposer();
+    fireEvent.change(screen.getByLabelText('posts.postContent'), { target: { value: 'Brand new post' } });
+    fireEvent.click(screen.getByRole('button', { name: 'posts.create' }));
+
+    await waitFor(() => expect(screen.queryByLabelText('posts.postContent')).toBeNull());
+    expect(await screen.findByText('Brand new post')).toBeTruthy();
+    const contents = Array.from(container.querySelectorAll('.post-content')).map((node) => node.textContent);
+    expect(contents[0]).toContain('Brand new post');
+    expect(contents[1]).toContain('Feed post');
+    expect(posts.create).toHaveBeenCalledWith(expect.objectContaining({ postContent: 'Brand new post' }));
   });
 
   it('renders mixed post and ad envelopes with pagination and scoped reports', async () => {

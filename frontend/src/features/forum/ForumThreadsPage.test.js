@@ -98,7 +98,7 @@ describe('ForumThreadsPage envelope handling', () => {
 
     forum.listCategories.mockResolvedValueOnce({ data: [{ id: 3, categoryName: 'General' }] });
     fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
-    expect(await screen.findByRole('button', { name: 'General' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'General' })).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('categories failed')).toBeNull());
   });
 
@@ -124,15 +124,44 @@ describe('ForumThreadsPage envelope handling', () => {
     ));
   });
 
-  it('applies a selected sort through the list API', async () => {
+  it('applies a sidebar sort through the list API', async () => {
     renderPage();
     await screen.findByText('Original title');
-    fireEvent.click(screen.getByRole('button', { name: 'forum.sortOptions.hot' }));
-    fireEvent.click(screen.getByRole('button', { name: 'common.apply' }));
+    fireEvent.click(screen.getByRole('link', { name: 'forum.sortOptions.hot' }));
 
     await waitFor(() => expect(forum.listThreads).toHaveBeenLastCalledWith(
       expect.objectContaining({ sort: 'hot' }),
       expect.anything(),
     ));
+  });
+
+  it('applies typed search text while preserving category and sort', async () => {
+    renderPage('/forum/threads?category_id=3&sort=top');
+    await screen.findByText('Original title');
+    expect(screen.getByLabelText('forum.search').getAttribute('placeholder')).toBe('forum.search');
+
+    fireEvent.change(screen.getByLabelText('forum.search'), { target: { value: 'hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'common.apply' }));
+
+    await waitFor(() => expect(forum.listThreads).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: 'hello', category_id: '3', sort: 'top' }),
+      expect.anything(),
+    ));
+  });
+
+  it('clears search with the inline reset while preserving category and sort', async () => {
+    renderPage('/forum/threads?category_id=3&sort=top&q=hello');
+    await screen.findByText('Original title');
+    expect(screen.getByLabelText('forum.search').value).toBe('hello');
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.reset' }));
+
+    await waitFor(() => expect(forum.listThreads).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category_id: '3', sort: 'top' }),
+      expect.anything(),
+    ));
+    const lastParams = forum.listThreads.mock.calls[forum.listThreads.mock.calls.length - 1][0];
+    expect(lastParams).not.toHaveProperty('q');
+    expect(screen.getByLabelText('forum.search').value).toBe('');
   });
 });

@@ -8,7 +8,7 @@ import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { useToast } from '../../components/Toast';
-import { ChipFilter, InlineAlert, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
+import { ChipFilter, DataTable, FilterPagedTable, InlineAlert, Modal, PageHeader, StatusBadge, StatusDialog, StatusLine } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const STATUSES = ['active', 'suspended', 'banned'];
@@ -85,6 +85,32 @@ export default function AdminUsersPage() {
   const statusLabel = (value) => t(STATUS_KEYS[value] || 'common.status');
   const statusTone = (value) => STATUS_TONES[value] || 'neutral';
   const roleLabel = (value) => t(ROLE_LABELS[value] || 'roles.user');
+  const userColumns = [
+    { key: 'username', label: t('admin.lookupUsername'), render: (row) => <strong className="wrap-anywhere">{row.username}</strong> },
+    { key: 'email', label: t('admin.email'), className: 'wrap-anywhere' },
+    { key: 'role', label: t('admin.role'), render: (row) => roleLabel(row.role) },
+    {
+      key: 'accountStatus',
+      label: t('admin.status'),
+      render: (row) => (
+        <StatusBadge tone={statusTone(row.accountStatus)}>{statusLabel(row.accountStatus) || row.accountStatus}</StatusBadge>
+      ),
+    },
+    {
+      key: 'actions',
+      label: t('common.actions'),
+      render: (row) => (
+        <button
+          type="button"
+          className="ghost"
+          disabled={statusBusy || (user && String(row.id) === String(user.id))}
+          onClick={() => openStatusDialog(row)}
+        >
+          {t('admin.changeStatus')}
+        </button>
+      ),
+    },
+  ];
 
   const loadGrants = useCallback(async (userId) => {
     try {
@@ -256,8 +282,7 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <>
-      <PageHeader eyebrow={t('ux.manage')} title={t('admin.usersTitle')} />
+    <FilterPagedTable header={<PageHeader eyebrow={t('ux.manage')} title={t('admin.usersTitle')} />}>
       <section className="card">
         <div className="filter-grid">
           <Field label={t('admin.search')} value={listQuery} maxLength={200} onChange={(event) => { setListQuery(event.target.value); setListPage(1); }} />
@@ -282,39 +307,12 @@ export default function AdminUsersPage() {
         >
           {() => (
             <>
-              <div className="table-wrap">
-                <table className="admin-table ops-table responsive-table">
-                  <thead>
-                    <tr>
-                      <th>{t('admin.lookupUsername')}</th>
-                      <th>{t('admin.email')}</th>
-                      <th>{t('admin.role')}</th>
-                      <th>{t('admin.status')}</th>
-                      <th>{t('common.actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {userRows.map((row) => (
-                      <tr key={row.id}>
-                        <td data-label={t('admin.lookupUsername')}><strong className="wrap-anywhere">{row.username}</strong></td>
-                        <td data-label={t('admin.email')} className="wrap-anywhere">{row.email}</td>
-                        <td data-label={t('admin.role')}>{roleLabel(row.role)}</td>
-                        <td data-label={t('admin.status')}><StatusBadge tone={statusTone(row.accountStatus)}>{statusLabel(row.accountStatus) || row.accountStatus}</StatusBadge></td>
-                        <td data-label={t('common.actions')}>
-                          <button
-                            type="button"
-                            className="ghost"
-                            disabled={statusBusy || (user && String(row.id) === String(user.id))}
-                            onClick={() => openStatusDialog(row)}
-                          >
-                            {t('admin.changeStatus')}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                className="admin-table ops-table"
+                rowKey="id"
+                columns={userColumns}
+                rows={userRows}
+              />
               <Pagination meta={listSections.users.meta} onChange={({ page }) => setListPage(page)} />
             </>
           )}
@@ -337,10 +335,10 @@ export default function AdminUsersPage() {
                     <Field label={t('admin.currentRoles')} value={(resolved.roles || []).map(roleLabel).join(', ')} readOnly />
                   </div>
                   {STATUS_KEYS[resolved.accountStatus] && (
-                    <div className="status-line">
+                    <StatusLine>
                       <span className="muted">{t('admin.currentStatus')}:</span>
                       <StatusBadge tone={statusTone(resolved.accountStatus)}>{statusLabel(resolved.accountStatus)}</StatusBadge>
-                    </div>
+                    </StatusLine>
                   )}
                   <p className="muted">{t('admin.newStatus')}</p>
                   <ChipFilter
@@ -382,7 +380,7 @@ export default function AdminUsersPage() {
                           {categorySections.categories.error && (
                             <InlineAlert tone="error">
                               {categorySections.categories.error}
-                              <button type="button" className="link-button" onClick={() => retryCategories('categories')}>{t('common.retry')}</button>
+                              <button type="button" className="link" onClick={() => retryCategories('categories')}>{t('common.retry')}</button>
                             </InlineAlert>
                           )}
                         </>
@@ -466,6 +464,6 @@ export default function AdminUsersPage() {
         message={notice?.message || ''}
         tone={notice?.tone || 'info'}
       />
-    </>
+    </FilterPagedTable>
   );
 }

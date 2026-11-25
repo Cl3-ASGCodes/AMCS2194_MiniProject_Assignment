@@ -30,4 +30,12 @@ describe('TipPage', () => {
     await waitFor(() => expect(tips.create).toHaveBeenCalledWith(expect.objectContaining({ creatorId: 42, amount: 5 }), { failPayment: false }));
     expect((await screen.findAllByText('tips.success')).length).toBeGreaterThan(0);
   });
+
+  it('clears the amount with the inline reset button', async () => {
+    render(<MemoryRouter initialEntries={['/tips?creatorId=42']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><TipPage /></MemoryRouter>);
+    const amount = screen.getByLabelText('tips.amount');
+    fireEvent.change(amount, { target: { value: '5' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'common.reset' })[0]);
+    expect(amount.value).toBe('');
+  });
 });

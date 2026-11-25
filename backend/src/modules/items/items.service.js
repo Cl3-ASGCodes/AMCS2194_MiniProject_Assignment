@@ -1,9 +1,12 @@
+const { Op } = require('sequelize');
 const { MarketplaceItem, Purchase } = require('../../db/models');
 const { paginate } = require('../../db/helpers');
 const AppError = require('../../utils/AppError');
 const sanitize = require('../../utils/sanitize');
 const users = require('../users/users.serializer');
 const { assertOwnerOrRole } = require('../../utils/ownership');
+
+const escapeLike = (value) => String(value).replace(/[\\%_]/g, '\\$&');
 
 const create = (creatorId, input) => MarketplaceItem.create({
   creatorId,
@@ -15,12 +18,15 @@ const create = (creatorId, input) => MarketplaceItem.create({
 });
 
 const list = async (query, page) => {
-  const result = await paginate(MarketplaceItem, {
-    where: {
-      ...(query.creator_id && { creatorId: query.creator_id }),
-      ...(query.item_type && { itemType: query.item_type }),
-    },
-  }, page);
+  const where = {
+    ...(query.creator_id && { creatorId: query.creator_id }),
+    ...(query.item_type && { itemType: query.item_type }),
+  };
+  if (query.q) {
+    const pattern = `%${escapeLike(query.q)}%`;
+    where[Op.or] = [{ itemName: { [Op.like]: pattern } }, { description: { [Op.like]: pattern } }];
+  }
+  const result = await paginate(MarketplaceItem, { where }, page);
   return { rows: await users.attachCreators(result.rows), meta: result.meta };
 };
 

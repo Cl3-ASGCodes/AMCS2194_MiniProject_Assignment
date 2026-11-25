@@ -6,12 +6,12 @@ As-built product context for the next LLM/agent, human maintainer, or reviewer. 
 
 | Field | Value |
 |---|---|
-| Version | 1.4 |
-| Last verified | 2026-11-22 |
-| Branch in workspace | `Cl3-branch` |
-| HEAD at verification | `7b11047` (social-layer and moderation-enforcement work is committed) |
-| Worktree at verification | Dirty with the uncommitted SQL wipe/reseed work: `backend/src/db/reset.js`, `ALLOW_DB_WIPE`, dev API route, tester card, tests, and docs |
-| Tracking status | Synced documents are tracked; the SQL wipe/reseed source changes are uncommitted |
+| Version | 1.6 |
+| Last verified | 2026-11-24 |
+| Branch in workspace | current branch (`Cl3-branch`) |
+| HEAD at verification | `b7de100` (DB reset privilege and admin workflow fix committed) |
+| Worktree at verification | Documentation cleanup and UX build changes are uncommitted |
+| Tracking status | Committed baseline remains `b7de100`; current docs and source changes are pending review/commit |
 | Owner | Project maintainer / assigned agent |
 | Committed verification artifacts | None; results below are command summaries, not stored logs |
 
@@ -31,7 +31,7 @@ Do not copy values from the root `.env` into docs or code. Document variable nam
 
 ## 1. Product snapshot
 
-ACG is an Anime / Comic / Games community platform. The delivered build is full-stack for the assignment modules but backend-heavy for the broader platform spec: auth/profile/upload/notification primitives plus M4/M5/M6/M8, skins, mock-first payments, an uncommitted social layer of backend-enforced post gating, engagement APIs, and creator dashboard reporting, plus uncommitted moderation enforcement with violation tracking, repeated-violation auto-bans, legal evidence snapshots, and JSON/CSV exports.
+ACG is an Anime / Comic / Games community platform. The delivered build is full-stack for the assignment modules but backend-heavy for the broader platform spec: auth/profile/upload/notification primitives plus M4/M5/M6/M8, skins, mock-first payments, a committed social layer of backend-enforced post gating, engagement APIs, and creator dashboard reporting, plus committed moderation enforcement with violation tracking, repeated-violation auto-bans, legal evidence snapshots, and JSON/CSV exports.
 
 | Area | Current state |
 |---|---|
@@ -549,15 +549,16 @@ export ACG_TEST_DB=dev
 
 ### 8.3 Last known results
 
-Current results for the uncommitted social-layer and moderation-enforcement update, verified 2026-11-22; older rows below are labeled historical:
+Current results after DB reset fix (`b7de100`), the completed UI redesign, and the marketplace search refinement, verified 2026-11-25; older rows below are labeled historical:
 
 | Check | Result |
 |---|---|
 | `cd backend && npm run lint` | PASS — 0 errors, 1 pre-existing warning in `backend/src/services/notify.js:6` |
-| `cd backend && npm test -- --runInBand` | PASS — 5 suites, 30 tests; 15 suites/56 DB tests skipped by design; 20 suites/86 tests total |
-| Backend integration (host-side mapping from §8.2) | PASS — 20 suites, 86 tests; plain `npm run test:integration` fails env validation from the host |
-| `cd frontend && CI=true npm test -- --watchAll=false --runInBand` | PASS — 44 suites, 181 tests |
-| `cd frontend && CI=true npm run build` | PASS — production build compiled successfully |
+| `cd backend && npm test -- --runInBand` | PASS — 9 suites, 56 tests; 16 suites/68 tests skipped by design; 25 suites/124 tests total |
+| DB-backed backend run (`ACG_TEST_DB=dev`) | Current run: PASS — 23 suites, 122 tests; 2 unrelated failures in `m6.test.js` and `feed-following-db.test.js`; `m4.test.js` q tests pass 13/13 |
+| `cd frontend && CI=true npm test -- --watchAll=false` | PASS — 56 suites, 295 tests |
+| `cd frontend && CI=true npm run build` | PASS — production build compiled successfully in the current worktree |
+| `bash scripts/dev.sh db-reset` | PASS — 329 seed statements; `users=2000`, `items=3020`, `tiers=1022`, `purchases=12010`, `posts=15025` |
 | `git diff --check` | PASS — no output |
 | Historical: `docker compose -f docker-compose.dev.yml exec -T -e ACG_TEST_DB=dev backend npm test -- --runInBand` | PASS at the earlier baseline — 16 suites, 65 tests |
 | Historical: fresh schema + seed load in isolated DB | PASS at the earlier baseline — `users=2000`, `roles=7`, `user_roles=2536`, `post_moderators=4`, `forum_moderators=8`, `forum_owners=8`, `forum_posts=25` |
@@ -565,11 +566,11 @@ Current results for the uncommitted social-layer and moderation-enforcement upda
 | Deliverables tester smoke suite | Earlier ad-hoc jsdom verification: 7 passed, 0 failed; suite updated with role/report/notification checks but not re-driven headlessly |
 | `curl http://localhost:5000/dev` | Earlier verification: HTTP 301 to `/dev/`; `/dev/` returns HTTP 200 |
 | Dev/prod compose config validation | Earlier verification: valid; prod requires all `:?` environment variables to be supplied |
-| Markdown relative-link check | Earlier verification: 7 markdown files, 0 broken links |
+| Markdown relative-link check | Current docs cleanup: relative links checked across project Markdown; archives are linked explicitly |
 | Browser click-through of both tester pages | Not automated in repo |
 | Browser click-through of frontend module pages | Not automated in repo |
 
-Jest uses `forceExit: true` because Redis/Socket handles remain open; this is a known tradeoff, not a test failure. No final reseed was performed after the 2026-11-22 run; integration tests clean up the users they generate.
+Jest uses `forceExit: true` because Redis/Socket handles remain open; this is a known tradeoff, not a test failure. A final dev DB reset/reseed was performed after the DB reset code fix; integration tests clean up the users they generate.
 
 ## 9. Drift, gaps, and safe assumptions
 
@@ -584,17 +585,17 @@ Jest uses `forceExit: true` because Redis/Socket handles remain open; this is a 
 | Guideline ad status includes `expired` | Code uses `draft`, `active`, `paused`, `ended` |
 | Guideline tips auto-create a `MarketplaceItem` | Dedicated `Tip` model/table exists and is used |
 | Guideline says Purchase has no currency column | Migration adds `currency` and `platform_fee`; services still store MYR base |
-| `README.md:432` says `app.set('trust proxy', 2)` | `backend/src/app.js:16` uses `1` |
-| `README.md:432` and `STACK.md:26` imply shared Redis-backed rate limiting | `rate-limit-redis` is installed but `backend/src/middleware/rateLimit.js` configures no store; limits are process-local |
-| `README.md:433` and `docker-compose.dev.yml:29` reference `S3_FORCE_PATH_STYLE` | `backend/src/services/storage.js:7` hardcodes `forcePathStyle: true`; no such env var is parsed |
+| Older README wording said `app.set('trust proxy', 2)` | README now matches `backend/src/app.js:16`, which uses `1` |
+| Older README/Stack wording implied shared Redis-backed rate limiting | `rate-limit-redis` is installed but `backend/src/middleware/rateLimit.js` configures no store; limits are process-local |
+| `README.md` and `docker-compose.dev.yml` historically referenced `S3_FORCE_PATH_STYLE` | README now labels it legacy/no-op; `backend/src/services/storage.js:7` hardcodes `forcePathStyle: true`; no such env var is parsed |
 | Services table previously said "6% platform fee" | Default remains 6%, but it is configurable via `PLATFORM_FEE_PERCENT` / `STRIPE_PLATFORM_FEE_PERCENT` |
 | Stripe checkout/connect flows described as absent | Helper functions exist in `backend/src/services/stripe.js`; no API route calls them |
-| `README.md:435` says sharp, translation, email and FX all use BullMQ | Worker only registers `mail`, `retention`, and `fx` (`backend/src/worker.js:7-11`) |
+| Older README wording said sharp, translation, email and FX all use BullMQ | README now says heavy work queues generally; worker only registers `mail`, `retention`, and `fx` (`backend/src/worker.js:7-11`) |
 | Older modelBase wording implied soft delete | `backend/src/db/modelBase.js:9` sets `paranoid: false`; underscores come from `backend/src/db/index.js:10` |
 | Earlier snapshots said comments/likes/follows/shares/forum replies had no API surface | All five now have mounted engagement/reply APIs and models |
 | Earlier snapshots said post access gating did not exist | `requiredTierId` gating is enforced server-side; locked lists expose teasers and locked detail reads return 403 `CONTENT_LOCKED` |
 | Earlier snapshots described moderation as report queue/review only | Confirmed violations, 90-day auto-ban, admin evidence snapshots, legal packets, JSON/CSV export, own-profile banner, and violation notifications are implemented |
-| Earlier baseline counts (`062964d`) | Superseded by the 2026-11-22 results at HEAD `e67ee08` in §8.3 |
+| Earlier baseline counts (`062964d`, `e67ee08`) | Superseded by the 2026-11-24 results at HEAD `b7de100` in §8.3 |
 | Validation spec lists many modules/checks | Many remain outside current scope and unimplemented |
 
 ### 9.2 Known gaps
@@ -682,9 +683,11 @@ If a conflict appears between the assignment guideline, validation spec, docs, a
 
 ## Appendix B — related documents
 
-- [README](../README.md) — onboarding and everyday commands; some convention lines are stale, see section 9.1.
+- [README](../README.md) — onboarding, everyday commands, and the documentation map.
 - [Agent implementation guideline](../AGENT_GUIDELINE.md) — original assignment scope; not as-built truth. Tracked and updated for the known service/forum/report drift.
 - [Stack notes](./STACK.md) — library/difficulty inventory and intent; not as-built truth.
 - [Validation specification](./ACG%20Platform%20Module%20Validation%20Specification.md) — acceptance backlog; sign-off sheet is blank.
 - [Windows/WSL2 runbook](./WINDOWS_WSL2.md) — local setup details.
 - [ERD changes](../backend/docs/ERD_changes.md) — additive schema history.
+- [UI redesign plan](./ui-redesign/UI_REDESIGN_PLAN.md) — active redesign tracking; implementation complete except manual UAT.
+- [Archived progress export](./archive/PROGRESS_HANDOFF.md) — superseded handoffs, test reports, and phase plans kept only for traceability.

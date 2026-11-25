@@ -6,12 +6,12 @@ Hands-off instructions for LLM/agents and maintainers regenerating or improving 
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
-| Last verified | 2026-11-22 |
-| Branch in workspace | `Cl3-branch` |
-| HEAD at verification | `e67ee08` (last commit; **not** `062964d`) |
-| Worktree at verification | Dirty with the uncommitted M4/M5/M6 social-layer and moderation-enforcement updates (backend modules/migrations, frontend social/moderation UI, tests) |
-| Artifact status | Existing standalone guide updated for the social layer; no commit made |
+| Version | 1.3 |
+| Last verified | 2026-11-24 |
+| Branch in workspace | current branch (`Cl3-branch`) |
+| HEAD at verification | `b7de100` (DB reset fix committed); UI redesign completed in `cb22d40` |
+| Worktree at verification | Documentation cleanup changes are uncommitted; source changes are committed |
+| Artifact status | Post-redesign shell/CSS/tracking updated; older line-number tables below are historical |
 | Owner | Project maintainer / assigned agent |
 | Committed verification artifacts | None; results below are command summaries, not stored logs |
 
@@ -27,7 +27,7 @@ Use this guide as a **procedural UX handoff**, not as authority over code. Prece
 
 Do not copy values from `.env` into docs or code. Do not expose dev tooling in production. Do not modify [PRODUCT_AGENT_HANDOFF.md](./PRODUCT_AGENT_HANDOFF.md) unless explicitly asked.
 
-The approved UX scope is **partial + high-traffic pages**. The reader HUD pattern is intentionally skipped because this build has no reader route/backend.
+The redesign scope is **whole app**: editorial shell (`ShellRail`, `ShellBottomNav`, `CommandSheet`), discovery shelves, commerce, community, and operations surfaces. The reader HUD pattern remains intentionally skipped because this build has no reader route/backend. Older component names and line numbers below are historical and must be checked against `frontend/src/**` before editing.
 
 ## 1. Working modes
 
@@ -286,15 +286,15 @@ curl -fsS -o /dev/null -w 'deliverables_http=%{http_code}\n' http://127.0.0.1:50
 
 For the deliverables smoke suite, open `http://127.0.0.1:5000/dev/deliverables.html`, click **Run deliverables checks**, and copy the evidence block. An ad-hoc jsdom runner was used previously but is not committed automation.
 
-Current verified results (2026-11-22, HEAD `e67ee08`, uncommitted social-layer and moderation-enforcement updates):
+Current verified results (2026-11-25, HEAD `b7de100`; UI redesign completed in `cb22d40`; marketplace search refinement added afterward):
 
 | Check | Result |
 |---|---|
 | Backend lint | PASS — 0 errors, 1 pre-existing warning at `backend/src/services/notify.js:6` |
-| Backend unit tests | PASS — 5 suites, 30 tests; 15 suites/56 DB tests skipped by design; 20 suites/86 tests total |
-| Backend integration (host-side mapping) | PASS — 20 suites, 86 tests |
-| Frontend tests | PASS — 44 suites, 181 tests |
-| Production build | PASS — `CI=true npm run build` compiled successfully |
+| Backend unit tests | PASS — 9 suites, 56 tests; 16 suites/68 tests skipped by design; 25 suites/124 tests total |
+| DB-backed backend run (`ACG_TEST_DB=dev`) | Current run: PASS — 23 suites, 122 tests; 2 unrelated failures in `m6.test.js` and `feed-following-db.test.js`; `m4.test.js` q tests pass 13/13 |
+| Frontend tests | PASS — 56 suites, 295 tests |
+| Production build | PASS — `CI=true npm run build` compiled successfully in the current worktree |
 | `git diff --check` | PASS — no output |
 | Historical: deliverables smoke | Earlier ad-hoc verification: `7 passed, 0 failed, 0 skipped`; not re-driven in this run |
 | Historical: `/health` | Earlier verification: `{"ok":true,...}` |

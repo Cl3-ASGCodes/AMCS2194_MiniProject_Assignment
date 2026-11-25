@@ -82,6 +82,123 @@
   background: var(--soft);
 }
 
+.inline-search-form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.inline-search-field,
+.inline-clearable-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.inline-search-control,
+.inline-clearable-control {
+  position: relative;
+}
+
+.inline-search-control input,
+.inline-clearable-control input,
+.inline-clearable-control textarea {
+  width: 100%;
+  padding-right: 42px;
+}
+
+.inline-search-control input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.inline-search-apply,
+.inline-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inline-search-apply svg,
+.inline-search-clear svg {
+  flex: none;
+}
+
+.inline-search-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mut);
+  transform: translateY(-50%);
+}
+
+.inline-clearable-control textarea + .inline-search-clear {
+  top: 12px;
+  transform: none;
+}
+
+.inline-search-apply {
+  min-width: 44px;
+  height: 42px;
+  padding: 0 12px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.inline-search-clear:focus-visible,
+.inline-search-apply:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+.ui-browse-layout,
+.ui-managed-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.browse-rail,
+.browse-main,
+.managed-main,
+.ui-collection-layout {
+  min-width: 0;
+}
+
+.ui-entity-form .form-grid,
+.ui-settings-card .form-grid {
+  margin-top: var(--space-3);
+}
+
+.ui-entity-form .form-actions,
+.ui-settings-card .form-actions {
+  margin-bottom: 0;
+}
+
+.page .filter-rail {
+  position: sticky;
+  top: 92px;
+  align-self: start;
+}
+
+.filter-rail-group + .filter-rail-group {
+  margin-top: 16px;
+}
+
+.filter-rail-group h3 {
+  margin: 0 0 8px;
+}
+
+.filter-rail-group .chip-row {
+  margin: 0;
+}
+
 .ui-tabs.tabs {
   border-bottom-color: var(--line);
 }
@@ -372,5 +489,10 @@
   .ui-empty-state.state-block,
   .ui-state-page.state-page {
     padding: var(--space-5) var(--space-4);
+  }
+
+  .page .filter-rail {
+    position: static;
+    top: auto;
   }
 }

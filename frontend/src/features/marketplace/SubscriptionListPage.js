@@ -1,25 +1,30 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { subscriptions } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import ConfirmButton from '../../components/ConfirmButton';
-import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { formatDate, InlineAlert, PageHeader, StatusBadge } from '../../components/ui';
+import { DataTable, FilterPagedGrid, FilterRail, formatDate, InlineAlert, PageHeader, StatusBadge } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+
+const STATUSES = ['', 'active', 'cancelled', 'expired', 'past_due'];
 
 export default function SubscriptionListPage() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const canAct = user?.accountStatus === 'active';
-  const [status, setStatus] = useState('');
+  const [searchParams] = useSearchParams();
+  const status = searchParams.get('status') || '';
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
+
+  useEffect(() => { setPage(1); }, [status]);
 
   const loaders = useMemo(() => ({
     list: (params, { signal }) => subscriptions.mine(params, { signal }),
@@ -66,65 +71,83 @@ export default function SubscriptionListPage() {
     return 'neutral';
   };
 
-  return (
-    <>
-      <PageHeader
-        eyebrow={t('ux.account')}
-        title={t('subscriptions.myTitle')}
-        description={t('subscriptions.cancelInfo')}
-      />
-      <section className="card">
-        <Field as="select" label={t('subscriptions.status')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-          <option value="">{t('common.all')}</option>
-          <option value="active">{t('subscriptions.active')}</option>
-          <option value="cancelled">{t('subscriptions.cancelled')}</option>
-          <option value="expired">{t('subscriptions.expired')}</option>
-          <option value="past_due">{t('subscriptions.pastDue')}</option>
-        </Field>
-        {error && <InlineAlert tone="error">{error}</InlineAlert>}
-        {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-      </section>
+  const statusHref = (value) => (value ? `/subscriptions/me?status=${encodeURIComponent(value)}` : '/subscriptions/me');
 
-      <section className="card">
-        <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
-          <div className="table-wrap">
-            <table className="data-table responsive-table">
-              <thead>
-                <tr>
-                  <th>{t('subscriptions.tierId')}</th>
-                  <th>{t('subscriptions.status')}</th>
-                  <th>{t('subscriptions.startDate')}</th>
-                  <th>{t('subscriptions.endDate')}</th>
-                  <th>{t('common.actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td data-label={t('subscriptions.tierId')}>{row.tierId}</td>
-                    <td data-label={t('subscriptions.status')}><StatusBadge tone={statusTone(row.status)}>{statusLabel(row.status)}</StatusBadge></td>
-                    <td data-label={t('subscriptions.startDate')}>{formatDate(row.startDate, i18n.language)}</td>
-                    <td data-label={t('subscriptions.endDate')}>{formatDate(row.endDate, i18n.language)}</td>
-                    <td data-label={t('common.actions')}>
-                      {canAct && row.status === 'active' && (
-                        <ConfirmButton
-                          message={`${t('subscriptions.cancelConfirm')} ${t('subscriptions.cancelInfo')}`}
-                          disabled={busyId === row.id}
-                          onClick={() => cancel(row.id)}
-                        >
-                          {busyId === row.id ? t('common.saving') : t('subscriptions.cancel')}
-                        </ConfirmButton>
-                      )}
-                      {errors[row.id] && <InlineAlert tone="error">{errors[row.id]}</InlineAlert>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
-        </PageState>
-      </section>
-    </>
+  const columns = [
+    { key: 'tierId', label: t('subscriptions.tierId'), render: (row) => row.tierId },
+    {
+      key: 'status',
+      label: t('subscriptions.status'),
+      render: (row) => <StatusBadge tone={statusTone(row.status)}>{statusLabel(row.status)}</StatusBadge>,
+    },
+    { key: 'startDate', label: t('subscriptions.startDate'), render: (row) => formatDate(row.startDate, i18n.language) },
+    { key: 'endDate', label: t('subscriptions.endDate'), render: (row) => formatDate(row.endDate, i18n.language) },
+    {
+      key: 'actions',
+      label: t('common.actions'),
+      render: (row) => (
+        <>
+          {canAct && row.status === 'active' && (
+            <ConfirmButton
+              message={`${t('subscriptions.cancelConfirm')} ${t('subscriptions.cancelInfo')}`}
+              disabled={busyId === row.id}
+              onClick={() => cancel(row.id)}
+            >
+              {busyId === row.id ? t('common.saving') : t('subscriptions.cancel')}
+            </ConfirmButton>
+          )}
+          {errors[row.id] && <InlineAlert tone="error">{errors[row.id]}</InlineAlert>}
+        </>
+      ),
+    },
+  ];
+
+  return (
+    <FilterPagedGrid
+      className="marketplace-layout"
+      mainClassName="marketplace-main"
+      header={(
+        <PageHeader
+          eyebrow={t('ux.account')}
+          title={t('subscriptions.myTitle')}
+          description={t('subscriptions.cancelInfo')}
+        />
+      )}
+      rail={(
+        <FilterRail
+          title={t('subscriptions.status')}
+          groups={[
+            {
+              key: 'status',
+              items: STATUSES.map((value) => ({
+                key: value || 'all',
+                label: value ? statusLabel(value) : t('common.all'),
+                to: statusHref(value),
+                active: status === value,
+              })),
+            },
+          ]}
+        />
+      )}
+      filters={(
+        <>
+          {error && <InlineAlert tone="error">{error}</InlineAlert>}
+          {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+        </>
+      )}
+      state={(
+        <section className="card">
+          <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
+            <DataTable
+              ariaLabel={t('subscriptions.myTitle')}
+              columns={columns}
+              rows={rows}
+              rowKey="id"
+            />
+            <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
+          </PageState>
+        </section>
+      )}
+    />
   );
 }

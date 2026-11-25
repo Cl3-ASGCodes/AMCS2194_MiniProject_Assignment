@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { ClearControl } from './InlineSearch';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -69,7 +70,7 @@ export default function Modal({ open, onClose, title, closeLabel = 'Close', chil
       >
         <header className="modal-header">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="modal-close" aria-label={closeLabel} onClick={() => onCloseRef.current?.()}>×</button>
+          <ClearControl className="modal-close" label={closeLabel} onClick={() => onCloseRef.current?.()} />
         </header>
         <div className="modal-body">{children}</div>
         {footer && <footer className="modal-actions">{footer}</footer>}

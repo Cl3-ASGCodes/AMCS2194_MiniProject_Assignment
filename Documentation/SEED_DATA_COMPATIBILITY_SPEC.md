@@ -1,6 +1,6 @@
 # ACG Platform: Seed Data Compatibility Specification
 
-Version 1.0 | 20 Nov 2026 | Branch `Cl3-branch` | Audience: implementation agent
+Version 1.0 | 20 Nov 2026 | Current branch `Cl3-branch` | Audience: implementation agent
 
 ## 1. Purpose
 

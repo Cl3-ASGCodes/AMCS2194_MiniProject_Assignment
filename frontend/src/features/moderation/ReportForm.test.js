@@ -20,7 +20,7 @@ describe('ReportForm', () => {
   });
 
   it('submits a report with the target and category', async () => {
-    render(<ReportForm targetType="feed_post" targetId={5} />);
+    render(<ReportForm targetType="feed_post" targetId={5} variant="inline" />);
     fireEvent.click(screen.getByRole('button', { name: 'moderation.report' }));
     fireEvent.change(screen.getByLabelText('moderation.reportCategory'), { target: { value: 'copyright' } });
     fireEvent.change(screen.getByLabelText('moderation.reportReason'), { target: { value: 'copied content' } });
@@ -33,7 +33,7 @@ describe('ReportForm', () => {
   });
 
   it('submits scam reports with an attributed user', async () => {
-    render(<ReportForm targetType="content" targetId={7} reportedUserId={42} />);
+    render(<ReportForm targetType="content" targetId={7} reportedUserId={42} variant="inline" />);
     fireEvent.click(screen.getByRole('button', { name: 'moderation.report' }));
     fireEvent.change(screen.getByLabelText('moderation.reportCategory'), { target: { value: 'scam' } });
     fireEvent.change(screen.getByLabelText('moderation.reportReason'), { target: { value: 'fake storefront' } });
@@ -45,7 +45,7 @@ describe('ReportForm', () => {
   });
 
   it('rejects short reasons before calling the API', () => {
-    render(<ReportForm targetType="forum_thread" targetId={9} />);
+    render(<ReportForm targetType="forum_thread" targetId={9} variant="inline" />);
     fireEvent.click(screen.getByRole('button', { name: 'moderation.report' }));
     fireEvent.change(screen.getByLabelText('moderation.reportReason'), { target: { value: 'bad' } });
     fireEvent.click(screen.getByRole('button', { name: 'moderation.reportSubmit' }));
@@ -66,5 +66,12 @@ describe('ReportForm', () => {
     }));
     expect(await screen.findByText('moderation.reportCreated')).toBeTruthy();
     expect(screen.queryByLabelText('moderation.reportReason')).toBeNull();
+  });
+
+  it('renders only the invoker in the default mode', () => {
+    render(<ReportForm targetType="forum_thread" targetId={14} />);
+    expect(screen.getByRole('button', { name: 'moderation.report' })).toBeTruthy();
+    expect(screen.queryByLabelText('moderation.reportReason')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

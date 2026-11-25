@@ -41,13 +41,11 @@ Reporting/moderation was originally listed here but is now delivered in this bra
 
 If you do a potential, say so explicitly in your handoff report.
 
-## 3. Git rules (strict)
+## 3. Git rules (current practice)
 
-- **All work happens on `dev`-derived branches. Never commit to or merge into `main`.**
-- Branches:
-  - `feature/mock-deps` (from `dev`): mock auth and stubs. Merged into `dev` first.
-  - `feature/m4-subscription`, `feature/m5-feed`, `feature/m6-forum`, `feature/m8-admin`, `feature/payments`, `feature/skins` (each from `dev`, merged back into `dev`).
-- Rebase or merge `dev` into your branch before opening a merge request.
+- **All current work continues on the current branch (`Cl3-branch`). Never commit to or merge into `main`.**
+- Historical assignment branches were `feature/mock-deps`, `feature/m4-subscription`, `feature/m5-feed`, `feature/m6-forum`, `feature/m8-admin`, `feature/payments`, and `feature/skins`; they are not merge targets now.
+- Keep the current branch up to date before continuing work; do not switch to `dev` as a target branch.
 - Small commits, message format: `m4: add tier CRUD endpoints`.
 - One agent owns one module. Do not edit another module's files. The only shared files you may touch are the router index and `schema.sql` (see 6.2); keep those edits minimal and additive.
 
@@ -199,7 +197,7 @@ Routes call `backend/src/services/payments.js` directly. There is no `PAYMENT_PR
 ### 7.3 Stripe (potential)
 `backend/src/services/stripe.js` already has lazy client and webhook/checkout/connect helpers, and the raw webhook is mounted at `POST /api/v1/payments/webhook`. Wiring checkout/connect routes is still a stretch item. Never commit keys.
 
-## 8. Frontend (start only after the module's backend is merged to `dev`)
+## 8. Frontend (start only after the module's backend exists on the current branch)
 
 React pages, in this order:
 1. **M4 + M5 pages:** creator tier management, tier browse and subscribe, marketplace list and checkout, feed page with post composer.
@@ -231,7 +229,7 @@ Minimum **two test runs per function**: one happy path, one failure path.
 - [ ] No edits to out-of-scope modules; only additive edits to shared files
 - [ ] Works with JWT bearer auth (`/api/v1`) and does not depend on mock headers
 - [ ] Any schema change reflected in `schema.sql` **and** reported (UML/ERD/data dictionary must be updated by the team)
-- [ ] Branch is up to date with `dev`; merge request targets `dev`, never `main`
+- [ ] Branch is up to date with the current branch (`Cl3-branch`); work continues here, not on `main`
 
 ## 11. Handoff report (post this when you finish)
 

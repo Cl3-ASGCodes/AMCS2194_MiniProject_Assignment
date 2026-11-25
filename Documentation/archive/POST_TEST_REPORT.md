@@ -1,6 +1,8 @@
 # Post Test Report — ACG Content Platform
 
-- **Executed at:** 2026-11-22 (latest verification)
+> **Archived / superseded:** historical test snapshot only. Current automated counts are in [PRODUCT_AGENT_HANDOFF.md](../PRODUCT_AGENT_HANDOFF.md) §8.3.
+
+- **Executed at:** 2026-11-22 (latest verification at the time)
 - **Branch:** `Cl3-branch` (`e67ee08` last commit; worktree dirty with the uncommitted M4/M5/M6 social-layer and moderation-enforcement updates)
 - **Main reference:** `main` / `origin/main` (`76aa401`)
 - **Plan:** `TEST_CASES.md`

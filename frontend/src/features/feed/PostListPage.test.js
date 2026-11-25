@@ -56,12 +56,31 @@ describe('PostListPage', () => {
     </MemoryRouter>,
   );
 
+  const openComposer = () => fireEvent.click(screen.getByRole('button', { name: 'posts.composerTitle' }));
+
   it('uses effective moderator role for management and shows report action', async () => {
     renderPage();
     await screen.findByText('foreign post');
 
     expect(screen.getByRole('button', { name: 'posts.edit' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'report:feed_post:5' })).toBeTruthy();
+  });
+
+  it('adds a created post to the top of the list', async () => {
+    posts.create.mockResolvedValueOnce({ data: { id: 6, authorId: 1, postContent: 'New row', moderationStatus: 'visible' } });
+    const { container } = renderPage();
+    await screen.findByText('foreign post');
+
+    openComposer();
+    fireEvent.change(screen.getByLabelText('posts.postContent'), { target: { value: 'New row' } });
+    fireEvent.click(screen.getByRole('button', { name: 'posts.create' }));
+
+    await waitFor(() => expect(screen.queryByLabelText('posts.postContent')).toBeNull());
+    expect(await screen.findByText('New row')).toBeTruthy();
+    const contents = Array.from(container.querySelectorAll('.post-content')).map((node) => node.textContent);
+    expect(contents[0]).toContain('New row');
+    expect(contents[1]).toContain('foreign post');
+    expect(posts.create).toHaveBeenCalledWith(expect.objectContaining({ postContent: 'New row' }));
   });
 
   it('uses the envelope returned by an inline edit', async () => {
@@ -108,6 +127,7 @@ describe('PostListPage', () => {
     renderPage();
     await screen.findByText('foreign post');
 
+    openComposer();
     fireEvent.change(screen.getByLabelText('posts.postContent'), { target: { value: 'new post' } });
     fireEvent.change(screen.getByLabelText('Required tier ID'), { target: { value: '7' } });
     fireEvent.click(screen.getByRole('button', { name: 'posts.create' }));

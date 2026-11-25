@@ -35,7 +35,6 @@ describe('ModerationPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearAsyncSectionCache();
-    window.confirm = jest.fn(() => true);
     useAuth.mockReturnValue({ user: { id: 9, role: 'user' } });
     isAdmin.mockReturnValue(false);
     moderation.listReports.mockResolvedValue({

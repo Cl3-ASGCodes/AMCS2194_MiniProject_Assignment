@@ -1,19 +1,23 @@
 import { useTranslation } from 'react-i18next';
-import Modal from '../../components/Modal';
+import { FormPartial } from '../../components/ui';
 import TipForm from './TipForm';
 
 export default function TipModal({ open, onClose, creatorId, creatorName }) {
   const { t } = useTranslation();
   return (
-    <Modal
+    <FormPartial
+      mode="popup"
       open={open}
-      onClose={onClose}
+      onOpenChange={(next) => {
+        if (!next) onClose?.();
+      }}
       title={t('social.tipTitle')}
       closeLabel={t('common.close')}
       size="narrow"
+      hideInvoker
     >
       {creatorName && <p className="muted wrap-anywhere">{creatorName}</p>}
       <TipForm compact creatorId={creatorId} creatorName={creatorName} />
-    </Modal>
+    </FormPartial>
   );
 }

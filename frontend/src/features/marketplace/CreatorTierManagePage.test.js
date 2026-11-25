@@ -50,4 +50,13 @@ describe('CreatorTierManagePage', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'tiers.delete' })[1]);
     await waitFor(() => expect(tiers.remove).toHaveBeenCalledWith(1));
   });
+
+  it('clears text inputs with the inline reset button', async () => {
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><CreatorTierManagePage /></MemoryRouter>);
+    await screen.findByText('Basic');
+    const name = screen.getByLabelText('tiers.tierName');
+    fireEvent.change(name, { target: { value: 'Pro' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'common.reset' })[0]);
+    expect(name.value).toBe('');
+  });
 });

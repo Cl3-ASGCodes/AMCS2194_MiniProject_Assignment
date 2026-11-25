@@ -1,5 +1,7 @@
 # Agent Handoff: Cross-Check Findings and Work Items
 
+> **Archived / superseded:** historical cross-check only. Do not use as current branch, status, or implementation guidance.
+
 Generated: 2026-11-21
 Project: ACG Platform (AMCS2194 mini project)
 Source: cross-check of `PROGRESS_HANDOFF.md` (2026-11-21) against the API contract, the Module Validation Specification, and the earlier backend work.

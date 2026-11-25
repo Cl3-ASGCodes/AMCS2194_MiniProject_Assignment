@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import CurrencySelect from '../../components/CurrencySelect';
 import LocalizedMoney from '../../components/LocalizedMoney';
-import Modal from '../../components/Modal';
-import { InlineAlert, LimitedText, StatusBadge } from '../../components/ui';
+import { FormPartial, InlineAlert, LimitedText, StatusBadge } from '../../components/ui';
 
 export default function SubscribeDialog({
   open,
@@ -17,12 +16,17 @@ export default function SubscribeDialog({
   const { t } = useTranslation();
   if (!tier) return null;
   return (
-    <Modal
+    <FormPartial
+      mode="popup"
       open={open}
-      onClose={busy ? () => {} : onClose}
+      onOpenChange={(next) => {
+        if (!next) onClose?.();
+      }}
       title={t('subscriptions.confirmTitle')}
       closeLabel={t('common.close')}
       size="narrow"
+      hideInvoker
+      busy={busy}
       footer={(
         <>
           <button type="button" className="ghost" onClick={onClose} disabled={busy}>{t('common.cancel')}</button>
@@ -44,6 +48,6 @@ export default function SubscribeDialog({
         {failPayment && <InlineAlert tone="warning">{t('checkout.forceFail')}</InlineAlert>}
         <StatusBadge tone="info">{currency}</StatusBadge>
       </div>
-    </Modal>
+    </FormPartial>
   );
 }

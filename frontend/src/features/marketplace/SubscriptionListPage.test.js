@@ -28,9 +28,18 @@ describe('SubscriptionListPage', () => {
     await screen.findByText('3');
 
     subscriptions.cancel.mockRejectedValueOnce({ message: 'bad', response: { data: { error: { fields: { id: 'Cannot cancel' } } } } });
-    window.confirm = jest.fn(() => true);
     fireEvent.click(screen.getByRole('button', { name: 'subscriptions.cancel' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
     await waitFor(() => expect(subscriptions.cancel).toHaveBeenCalledWith(9));
     expect(await screen.findByText('Cannot cancel')).toBeTruthy();
+  });
+
+  it('filters by status through sidebar links', async () => {
+    render(<MemoryRouter initialEntries={['/subscriptions/me?status=active']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><SubscriptionListPage /></MemoryRouter>);
+    expect(await screen.findByText('3')).toBeTruthy();
+    await waitFor(() => expect(subscriptions.mine).toHaveBeenCalledWith(expect.objectContaining({ status: 'active' }), expect.anything()));
+    fireEvent.click(screen.getByRole('link', { name: 'subscriptions.expired' }));
+    await waitFor(() => expect(subscriptions.mine).toHaveBeenCalledWith(expect.objectContaining({ status: 'expired' }), expect.anything()));
   });
 });

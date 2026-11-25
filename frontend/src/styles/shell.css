@@ -368,7 +368,7 @@
   align-items: flex-start;
   justify-content: center;
   padding: 12vh 16px 16px;
-  background: rgba(5, 7, 12, .62);
+  background: var(--dialog-backdrop);
   backdrop-filter: blur(6px);
 }
 
@@ -530,7 +530,6 @@
 
   .shell-command-button span,
   .shell-command-button kbd,
-  .shell-actions > .dev-switcher,
   .shell-user-name {
     display: none;
   }
@@ -581,11 +580,6 @@
   .shell-bottom-link.active {
     background: var(--info-soft);
     color: var(--info);
-  }
-
-  .page {
-    margin: 16px 0 24px;
-    padding: 0 12px;
   }
 
   .command-backdrop {

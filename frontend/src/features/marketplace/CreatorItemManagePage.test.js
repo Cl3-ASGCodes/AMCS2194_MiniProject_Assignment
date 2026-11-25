@@ -31,4 +31,13 @@ describe('CreatorItemManagePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'items.create' }));
     await waitFor(() => expect(items.create).toHaveBeenCalled());
   });
+
+  it('clears text inputs with the inline reset button', async () => {
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><CreatorItemManagePage /></MemoryRouter>);
+    await screen.findByText('Comm');
+    const name = screen.getByLabelText('items.itemName');
+    fireEvent.change(name, { target: { value: 'New' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'common.reset' })[0]);
+    expect(name.value).toBe('');
+  });
 });

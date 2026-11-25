@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { users } from '../api/modules';
 import { useAuth } from '../auth/AuthContext';
-import { InlineAlert } from './ui';
+import QuickTourOverlay from './QuickTourOverlay';
 
 export default function TutorialBanner() {
   const { user, setUser } = useAuth();
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (!user || user.tutorialDismissed) return null;
@@ -15,6 +16,7 @@ export default function TutorialBanner() {
     setError('');
     try {
       setUser((await users.updateSettings({ tutorialDismissed: true })).data);
+      setOpen(false);
     } catch {
       setError(t('common.error'));
     } finally {
@@ -27,25 +29,30 @@ export default function TutorialBanner() {
     [t('links.tips'), t('ux.tourThree')],
   ];
   return (
-    <section className="card">
-      <div className="shelf-head">
-        <div>
-          <p className="eyebrow">{t('appName')}</p>
-          <h2>{t('ux.tourTitle')}</h2>
-          <p className="muted">{t('tutorial.text')}</p>
-        </div>
-        <button className="ghost" disabled={busy} onClick={skip}>{t('skip')}</button>
-      </div>
-      {error && <InlineAlert tone="error">{error}</InlineAlert>}
-      <ol className="tour-list">
-        {steps.map(([title, text], index) => (
-          <li key={title}>
-            <span>{index + 1}</span>
-            <div><strong>{title}</strong><p className="muted">{text}</p></div>
-          </li>
-        ))}
-      </ol>
-      <p className="muted">{t('ux.tourHint')}</p>
-    </section>
+    <>
+      <button
+        type="button"
+        className="ghost quick-tour-invoker"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      >
+        {t('ux.tourTitle')}
+      </button>
+      <QuickTourOverlay
+        open={open}
+        onClose={() => setOpen(false)}
+        eyebrow={t('appName')}
+        title={t('ux.tourTitle')}
+        text={t('tutorial.text')}
+        hint={t('ux.tourHint')}
+        steps={steps}
+        skipLabel={t('skip')}
+        closeLabel={t('common.close')}
+        busy={busy}
+        error={error}
+        onSkip={skip}
+      />
+    </>
   );
 }

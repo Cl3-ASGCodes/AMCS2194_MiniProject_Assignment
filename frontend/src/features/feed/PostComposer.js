@@ -20,13 +20,39 @@ export default function PostComposer({ onCreated, compact = false, disabled = fa
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const fileInput = useRef(null);
+  const formRef = useRef(null);
 
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL?.(preview);
   }, [preview]);
 
+  useEffect(() => {
+    if (open) formRef.current?.querySelector('textarea')?.focus();
+  }, [open]);
+
   const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
+
+  const expand = () => {
+    if (disabled) return;
+    setErrors({});
+    setFormError('');
+    setOpen(true);
+  };
+
+  const handleBlur = (event) => {
+    if (busy || disabled || !open) return;
+    if (event.target === fileInput.current) return;
+    const next = event.relatedTarget;
+    if (next) {
+      if (!formRef.current?.contains(next)) setOpen(false);
+      return;
+    }
+    window.setTimeout(() => {
+      if (!formRef.current?.contains(document.activeElement)) setOpen(false);
+    }, 0);
+  };
 
   const clearFile = () => {
     if (preview) URL.revokeObjectURL?.(preview);
@@ -75,6 +101,7 @@ export default function PostComposer({ onCreated, compact = false, disabled = fa
       clearFile();
       notify(t('posts.created'), 'success');
       if (onCreated) onCreated(created);
+      setOpen(false);
     } catch (err) {
       setErrors(fieldErrors(err));
       setFormError(errorMessage(err));
@@ -84,8 +111,16 @@ export default function PostComposer({ onCreated, compact = false, disabled = fa
     }
   };
 
+  if (!open) {
+    return (
+      <button type="button" className="card composer-launch" onClick={expand} disabled={disabled} aria-expanded="false">
+        {t('posts.composerTitle')}
+      </button>
+    );
+  }
+
   return (
-    <form className="card composer-card" onSubmit={submit}>
+    <form ref={formRef} id="post-composer-form" className="card composer-card" onSubmit={submit} onBlur={handleBlur} aria-label={t('posts.composerTitle')}>
       <Field
         as="textarea"
         rows={4}

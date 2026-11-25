@@ -79,6 +79,19 @@
   margin: 0;
 }
 
+.page .marketplace-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.page .marketplace-main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
 .page .marketplace-filters {
   display: grid;
   gap: var(--space-4);
@@ -374,11 +387,6 @@
   margin-top: var(--space-3);
 }
 
-.page .dashboard-controls {
-  border-color: color-mix(in srgb, var(--community-accent) 20%, var(--line));
-  background: linear-gradient(135deg, color-mix(in srgb, var(--community-accent) 7%, var(--surface)), var(--surface));
-}
-
 .page .dashboard-kpis .kpi-card {
   border-color: color-mix(in srgb, var(--accent) 16%, var(--line));
   background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 6%, var(--surface)), var(--surface) 60%);
@@ -416,6 +424,10 @@
 }
 
 @media (max-width: 900px) {
+  .page .marketplace-layout {
+    grid-template-columns: 1fr;
+  }
+
   .page .checkout-order {
     grid-template-columns: 1fr;
   }

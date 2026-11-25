@@ -4,6 +4,7 @@ import { errorMessage, fieldErrors } from '../../api/client';
 import { users } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import ConfirmButton from '../../components/ConfirmButton';
+import CountryField from '../../components/CountryField';
 import Field from '../../components/Field';
 import { InlineAlert } from '../../components/ui';
 import { LANGUAGES } from '../../i18n';
@@ -63,15 +64,17 @@ export default function SettingsPage() {
     <div className="settings-layout">
       <form className="card" onSubmit={save}>
         <h1>{t('profile.settingsTitle')}</h1>
-        <Field as="select" label={t('language')} value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
-          {LANGUAGES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
-        </Field>
-        <Field label={t('profile.country')} value={form.country} maxLength={2} onChange={(e) => setForm({ ...form, country: e.target.value.toUpperCase() })} error={errors.country} />
-        <Field label={t('profile.birthDate')} type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} error={errors.birthDate} />
+        <div className="form-grid">
+          <Field as="select" label={t('language')} value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
+            {LANGUAGES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+          </Field>
+          <CountryField value={form.country} onChange={(country) => setForm({ ...form, country })} error={errors.country} />
+          <Field label={t('profile.birthDate')} type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} error={errors.birthDate} />
+        </div>
         <label className="check"><input type="checkbox" checked={Boolean(form.tutorialDismissed)} onChange={(e) => setForm({ ...form, tutorialDismissed: e.target.checked })} /> {t('profile.tutorial')}</label>
         {errors._ && <InlineAlert tone="error">{errors._}</InlineAlert>}
         {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
-        <button disabled={saving || changingPassword || deleting}>{saving ? t('common.saving') : t('save')}</button>
+        <div className="form-actions"><button disabled={saving || changingPassword || deleting}>{saving ? t('common.saving') : t('save')}</button></div>
       </form>
 
       <form className="card" onSubmit={changePassword}>

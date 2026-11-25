@@ -4,7 +4,7 @@ import { errorMessage } from '../../api/client';
 import { purchases } from '../../api/modules';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { formatDate, Money, PageHeader, ReceiptCard, StatusBadge } from '../../components/ui';
+import { formatDate, Money, PageHeader, PagedCollection, ReceiptCard, StatusBadge } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 export default function PurchaseHistoryPage() {
@@ -33,33 +33,37 @@ export default function PurchaseHistoryPage() {
   };
 
   return (
-    <>
-      <PageHeader
-        eyebrow={t('ux.account')}
-        title={t('purchases.title')}
-        description={t('checkout.ownershipNote')}
-      />
-      <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} emptyText={t('purchases.empty')} onRetry={() => retry('list')}>
-        <>
-          <div className="card-grid receipt-grid-page">
-            {rows.map((row) => (
-              <ReceiptCard
-                key={row.id}
-                title={`${t('purchases.itemId')}: ${row.itemId}`}
-                tone={statusTone(row.paymentStatus)}
-                rows={[
-                  { label: t('common.status'), value: <StatusBadge tone={statusTone(row.paymentStatus)}>{statusLabel(row.paymentStatus)}</StatusBadge> },
-                  { label: t('purchases.amount'), value: <Money value={row.amount} currency={row.currency || 'MYR'} /> },
-                  ...(row.platformFee != null ? [{ label: t('ux.platformFee'), value: <Money value={row.platformFee} currency="MYR" /> }] : []),
-                  { label: t('purchases.purchasedAt'), value: formatDate(row.purchasedAt, i18n.language) },
-                  { label: t('purchases.ref'), value: row.externalGatewayRef || t('common.empty') },
-                ]}
-              />
-            ))}
-          </div>
-          <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
-        </>
-      </PageState>
-    </>
+    <PagedCollection
+      header={(
+        <PageHeader
+          eyebrow={t('ux.account')}
+          title={t('purchases.title')}
+          description={t('checkout.ownershipNote')}
+        />
+      )}
+      state={(
+        <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} emptyText={t('purchases.empty')} onRetry={() => retry('list')}>
+          <>
+            <div className="card-grid receipt-grid-page">
+              {rows.map((row) => (
+                <ReceiptCard
+                  key={row.id}
+                  title={`${t('purchases.itemId')}: ${row.itemId}`}
+                  tone={statusTone(row.paymentStatus)}
+                  rows={[
+                    { label: t('common.status'), value: <StatusBadge tone={statusTone(row.paymentStatus)}>{statusLabel(row.paymentStatus)}</StatusBadge> },
+                    { label: t('purchases.amount'), value: <Money value={row.amount} currency={row.currency || 'MYR'} /> },
+                    ...(row.platformFee != null ? [{ label: t('ux.platformFee'), value: <Money value={row.platformFee} currency="MYR" /> }] : []),
+                    { label: t('purchases.purchasedAt'), value: formatDate(row.purchasedAt, i18n.language) },
+                    { label: t('purchases.ref'), value: row.externalGatewayRef || t('common.empty') },
+                  ]}
+                />
+              ))}
+            </div>
+            <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
+          </>
+        </PageState>
+      )}
+    />
   );
 }
