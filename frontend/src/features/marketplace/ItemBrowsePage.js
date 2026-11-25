@@ -8,9 +8,8 @@ import { useCurrency } from '../../context/CurrencyContext';
 import CurrencySelect from '../../components/CurrencySelect';
 import { InlineSearchBox } from '../../components/InlineSearch';
 import LocalizedMoney from '../../components/LocalizedMoney';
-import PageState from '../../components/PageState';
-import Pagination from '../../components/Pagination';
-import { FilterPagedGrid, FilterRail, ItemCard, PageHeader, itemTypeLabel } from '../../components/ui';
+import PagedState from '../../components/PagedState';
+import { FilterPagedGrid, FilterRail, ItemCard, PageHeader, itemTypeLabel, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const ITEM_TYPES = ['', 'commission', 'skin', 'tip', 'other'];
@@ -51,8 +50,8 @@ export default function ItemBrowsePage() {
   }), [creatorId, itemType, q, sort, dir, page]);
   const { sections, retry } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
-  const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
-  const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
+  const rows = pagedRows(sections.list.data);
+  const meta = pagedMeta(sections.list);
   const canBuy = Boolean(user) && user.accountStatus === 'active';
   const activeSort = SORTS.find((entry) => entry.value === sort && entry.dir === dir)?.value || 'createdAt';
 
@@ -152,7 +151,7 @@ export default function ItemBrowsePage() {
         </>
       )}
       state={(
-        <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
+        <PagedState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')} meta={meta} onPageChange={setPage}>
           <>
             <div className="item-grid item-browse-grid">
               {rows.map((item) => {
@@ -175,9 +174,8 @@ export default function ItemBrowsePage() {
                 );
               })}
             </div>
-            <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
           </>
-        </PageState>
+        </PagedState>
       )}
     />
   );

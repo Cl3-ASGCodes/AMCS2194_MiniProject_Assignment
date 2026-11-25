@@ -8,10 +8,9 @@ import { useCurrency } from '../../context/CurrencyContext';
 import CurrencySelect from '../../components/CurrencySelect';
 import { InlineSearchBox } from '../../components/InlineSearch';
 import LocalizedMoney from '../../components/LocalizedMoney';
-import PageState from '../../components/PageState';
-import Pagination from '../../components/Pagination';
+import PagedState from '../../components/PagedState';
 import { useToast } from '../../components/Toast';
-import { FilterPagedGrid, FilterRail, InlineAlert, PageHeader, ReceiptCard, TierCard } from '../../components/ui';
+import { FilterPagedGrid, FilterRail, FormNotice, InlineAlert, PageHeader, ReceiptCard, TierCard, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import SubscribeDialog from './SubscribeDialog';
 import TipModal from './TipModal';
@@ -64,8 +63,8 @@ export default function TierBrowsePage() {
   }), [creatorId, q, sort, dir, page]);
   const { sections: listSections, retry: retryList, loadAll: loadListAll } = useAsyncSections(listLoaders, listParams, { formatError: errorMessage });
 
-  const rows = Array.isArray(listSections.list.data) ? listSections.list.data : (listSections.list.data?.data || []);
-  const meta = listSections.list.meta ?? listSections.list.data?.meta ?? null;
+  const rows = pagedRows(listSections.list.data);
+  const meta = pagedMeta(listSections.list);
   const activeSort = SORTS.find((entry) => entry.value === sort && entry.dir === dir)?.value || 'createdAt';
 
   const accessLoaders = useMemo(() => ({
@@ -209,8 +208,7 @@ export default function TierBrowsePage() {
               )}
             </div>
             {!isAuthed && <InlineAlert tone="info">{t('ux.signInToSubscribe')}</InlineAlert>}
-            {error && <InlineAlert tone="error">{error}</InlineAlert>}
-            {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+            <FormNotice error={error} message={msg} />
             {(errors.currency || errors.tierId) && <InlineAlert tone="error">{errors.currency || errors.tierId}</InlineAlert>}
             {accessSections.access.error && (
               <InlineAlert tone="error">
@@ -228,7 +226,7 @@ export default function TierBrowsePage() {
           </>
         )}
         state={(
-          <PageState loading={listSections.list.loading} error={listSections.list.error} empty={!rows.length} onRetry={() => retryList('list')}>
+          <PagedState loading={listSections.list.loading} error={listSections.list.error} empty={!rows.length} onRetry={() => retryList('list')} meta={meta} onPageChange={setPage}>
             <>
               <div className="tier-grid tier-browse-grid">
                 {rows.map((tier) => {
@@ -258,9 +256,8 @@ export default function TierBrowsePage() {
                   );
                 })}
               </div>
-              <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
             </>
-          </PageState>
+          </PagedState>
         )}
       />
       {receipt && (

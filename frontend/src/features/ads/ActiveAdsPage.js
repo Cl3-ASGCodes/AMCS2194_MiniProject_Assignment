@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ads } from '../../api/modules';
 import { errorMessage } from '../../api/client';
-import PageState from '../../components/PageState';
-import Pagination from '../../components/Pagination';
+import PagedState from '../../components/PagedState';
 import { formatDate, InlineAlert, LimitedText, PageHeader, PagedCollection, StatusBadge, StatusLine } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
@@ -52,12 +51,14 @@ export default function ActiveAdsPage() {
         </>
       )}
       state={(
-        <PageState
+        <PagedState
           loading={section.loading}
           error={section.error}
           onRetry={() => retry('ads')}
           empty={!rows.length}
           emptyText={t('ads.empty')}
+          meta={section.meta}
+          onPageChange={setPage}
         >
           {() => (
             <>
@@ -86,10 +87,9 @@ export default function ActiveAdsPage() {
                   );
                 })}
               </div>
-              <Pagination meta={section.meta} onChange={({ page: next }) => setPage(next)} />
             </>
           )}
-        </PageState>
+        </PagedState>
       )}
     />
   );

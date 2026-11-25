@@ -4,7 +4,7 @@ import { errorMessage, fieldErrors } from '../../api/client';
 import { moderation, skins, uploads, users } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
-import { Avatar, FormPartial, InlineAlert } from '../../components/ui';
+import { Avatar, FormNotice, FormPartial, InlineAlert } from '../../components/ui';
 import SkinSelectionPanel from '../marketplace/SkinSelectionPanel';
 import useSkinCatalog from '../marketplace/useSkinCatalog';
 import { isOwnedSkin } from '../marketplace/skinUtils';
@@ -196,8 +196,7 @@ export default function ProfileEditPanel({ onSaved }) {
               <Field label={t('profile.displayName')} value={form.displayName} maxLength={100} onChange={(event) => setForm({ ...form, displayName: event.target.value })} error={errors.displayName} />
               <Field as="textarea" rows={4} label={t('profile.bio')} value={form.bio} maxLength={1000} onChange={(event) => setForm({ ...form, bio: event.target.value })} error={errors.bio} />
             </div>
-            {error && <InlineAlert tone="error">{error}</InlineAlert>}
-            {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+            <FormNotice error={error} message={msg} />
           </form>
           <h3>{t('skins.title')}</h3>
           {skinError && <InlineAlert tone="error">{skinError}</InlineAlert>}

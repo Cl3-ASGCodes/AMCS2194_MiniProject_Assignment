@@ -5,12 +5,13 @@ import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { items, purchases } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
+import { statusLabel } from '../../config/status';
 import CurrencySelect from '../../components/CurrencySelect';
 import { ArrowSubmit, ClearableInput } from '../../components/InlineSearch';
 import MediaFrame from '../../components/MediaFrame';
 import PageState from '../../components/PageState';
 import { useToast } from '../../components/Toast';
-import { ConfirmDialog, InlineAlert, LimitedText, Money, PageHeader, ReceiptCard, StatusBadge, itemTypeLabel } from '../../components/ui';
+import { ConfirmDialog, FormNotice, InlineAlert, LimitedText, Money, PageHeader, ReceiptCard, StatusBadge, itemTypeLabel } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
 
@@ -131,12 +132,6 @@ export default function CheckoutPage() {
     }
   };
 
-  const statusLabel = (value) => {
-    if (value === 'paid') return t('ux.statusPaid');
-    if (value === 'failed') return t('ux.statusFailed');
-    return t('ux.statusPending');
-  };
-
   const itemError = sections.item.error;
   const showItemState = sections.item.loading || (!item && (itemError || !sections.item.loading));
 
@@ -216,8 +211,7 @@ export default function CheckoutPage() {
                   </>
                 )}
                 {!canAct && <InlineAlert tone="warning">{t('unauthorized.text')}</InlineAlert>}
-                {error && <InlineAlert tone="error">{error}</InlineAlert>}
-                {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+                <FormNotice error={error} message={msg} />
                 {errors.itemId && <InlineAlert tone="error">{errors.itemId}</InlineAlert>}
                 {canAct && <ArrowSubmit className="block" label={busy ? t('common.saving') : t('checkout.pay')} disabled={busy} />}
               </form>
@@ -226,7 +220,7 @@ export default function CheckoutPage() {
               <ReceiptCard
                 title={result.status === 'paid' ? t('checkout.success') : t('checkout.failed')}
                 tone={result.status === 'paid' ? 'success' : 'error'}
-                status={statusLabel(result.status)}
+                status={statusLabel(t, 'checkoutPayment', result.status)}
                 charge={result.charge}
                 rows={[
                   { label: t('checkout.ref'), value: <span className="wrap-anywhere">{result.ref || t('common.empty')}</span> },

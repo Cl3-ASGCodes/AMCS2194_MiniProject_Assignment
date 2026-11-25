@@ -113,6 +113,15 @@ export function InlineAlert({ tone = 'info', children }) {
   );
 }
 
+export function FormNotice({ error, message, tone = 'error' }) {
+  return (
+    <>
+      {error && <InlineAlert tone={tone}>{error}</InlineAlert>}
+      {message && <InlineAlert tone="success">{message}</InlineAlert>}
+    </>
+  );
+}
+
 export function MiniBar({ value, max = 100, label, ariaLabel, className = '' }) {
   const numeric = Number(value ?? 0);
   const bounded = Number.isFinite(numeric) ? Math.max(0, Math.min(max, numeric)) : 0;

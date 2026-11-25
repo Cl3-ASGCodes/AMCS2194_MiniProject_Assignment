@@ -6,7 +6,7 @@ import { useAuth } from '../../auth/AuthContext';
 import ConfirmButton from '../../components/ConfirmButton';
 import CountryField from '../../components/CountryField';
 import Field from '../../components/Field';
-import { InlineAlert } from '../../components/ui';
+import { FormNotice, InlineAlert } from '../../components/ui';
 import { LANGUAGES } from '../../i18n';
 
 export default function SettingsPage() {
@@ -73,7 +73,7 @@ export default function SettingsPage() {
         </div>
         <label className="check"><input type="checkbox" checked={Boolean(form.tutorialDismissed)} onChange={(e) => setForm({ ...form, tutorialDismissed: e.target.checked })} /> {t('profile.tutorial')}</label>
         {errors._ && <InlineAlert tone="error">{errors._}</InlineAlert>}
-        {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+        <FormNotice message={msg} />
         <div className="form-actions"><button disabled={saving || changingPassword || deleting}>{saving ? t('common.saving') : t('save')}</button></div>
       </form>
 

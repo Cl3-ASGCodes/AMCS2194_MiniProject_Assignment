@@ -6,9 +6,8 @@ import { hasRole, useAuth } from '../../auth/AuthContext';
 import ConfirmButton from '../../components/ConfirmButton';
 import { ArrowSubmit, ClearableInput } from '../../components/InlineSearch';
 import Field from '../../components/Field';
-import PageState from '../../components/PageState';
-import Pagination from '../../components/Pagination';
-import { DataTable, EntityForm, FilterPagedTable, InlineAlert, Money, PageHeader, StatusBadge, itemTypeLabel } from '../../components/ui';
+import PagedState from '../../components/PagedState';
+import { DataTable, EntityForm, FilterPagedTable, FormNotice, Money, PageHeader, StatusBadge, itemTypeLabel, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const emptyForm = { itemName: '', description: '', price: '', itemType: 'other', mediaUrl: '' };
@@ -39,8 +38,8 @@ export default function CreatorItemManagePage() {
   }), [userId, isAdmin, page]);
   const { sections, retry, loadAll } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
-  const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
-  const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
+  const rows = pagedRows(sections.list.data);
+  const meta = pagedMeta(sections.list);
 
   const clearMessages = () => { setMsg(''); setError(''); setErrors({}); };
   const setField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
@@ -166,20 +165,19 @@ export default function CreatorItemManagePage() {
             <option value="other">{t('items.other')}</option>
           </Field>
           <ClearableInput label={t('items.mediaUrl')} value={form.mediaUrl} maxLength={500} onChange={(e) => setField('mediaUrl', e.target.value)} onClear={() => setField('mediaUrl', '')} error={errors.mediaUrl} />
-          {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+          <FormNotice message={msg} />
         </EntityForm>
       ) : null}
       state={(
         <section className="card">
-          <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
+          <PagedState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')} meta={meta} onPageChange={setPage}>
             <DataTable
               ariaLabel={t('items.manageTitle')}
               columns={columns}
               rows={rows}
               rowKey="id"
             />
-            <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
-          </PageState>
+          </PagedState>
         </section>
       )}
     />

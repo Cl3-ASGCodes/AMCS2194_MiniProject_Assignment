@@ -2,9 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ArrowSubmit, ClearControl } from './InlineSearch';
 import {
-  ChipFilter, DashboardShell, DataTable, EmptyState, EntityForm, FilterLink, FilterPagedGrid, FilterPagedTable, FilterRail, KpiCard, LockedContent, MiniBar,
+  ChipFilter, DashboardShell, DataTable, EmptyState, EntityForm, FilterLink, FilterPagedGrid, FilterPagedTable, FilterRail, FormNotice, KpiCard, LockedContent, MiniBar,
   PagedCollection, SectionPanel, SettingsCard, Skeleton, StatusLine, TierCard, formatDate, formatMoney, formatNumber,
-  formatPercent, ItemCard, LimitedText, PostCard, ReceiptCard, StatusBadge, itemTypeLabel, translatedLabel,
+  formatPercent, ItemCard, LimitedText, PostCard, ReceiptCard, StatusBadge, itemTypeLabel, pagedMeta, pagedRows, translatedLabel,
 } from './ui';
 
 jest.mock('react-i18next', () => ({
@@ -430,5 +430,16 @@ describe('shared UX primitives', () => {
     expect(screen.getByRole('heading', { name: 'Account' })).toBeTruthy();
     expect(screen.getByText('Body')).toBeTruthy();
     expect(container.querySelector('.status-line').textContent).toContain('Active');
+  });
+
+  it('renders form notices and normalizes paged results', () => {
+    const { container } = render(<FormNotice error="Invalid" message="Saved" />);
+    expect(container.querySelectorAll('.alert.error')).toHaveLength(1);
+    expect(container.querySelectorAll('.alert.success')).toHaveLength(1);
+    expect(pagedRows([{ id: 1 }])).toEqual([{ id: 1 }]);
+    expect(pagedRows({ data: [{ id: 2 }] })).toEqual([{ id: 2 }]);
+    expect(pagedRows(null)).toEqual([]);
+    expect(pagedMeta({ meta: { page: 2 }, data: { meta: { page: 3 } } })).toEqual({ page: 2 });
+    expect(pagedMeta({ data: { meta: { page: 3 } } })).toEqual({ page: 3 });
   });
 });

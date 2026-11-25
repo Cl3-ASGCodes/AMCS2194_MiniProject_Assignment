@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { creatorDashboard } from '../../api/modules';
+import { RANGES, rangeParams } from '../../config/dashboard';
+import { statusLabel, statusTone } from '../../config/status';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import {
@@ -11,29 +13,11 @@ import {
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
 
-const DAY = 86_400_000;
-const RANGES = ['7d', '30d', '90d'];
-const PAGE_LIMIT = 10;
-
 const SECTION_LABELS = {
   overview: 'social.creatorDashboard',
   supporters: 'social.supporters',
   income: 'social.income',
   activity: 'social.activity',
-};
-
-const STATUS_KEYS = {
-  active: 'subscriptions.active',
-  cancelled: 'subscriptions.cancelled',
-  expired: 'subscriptions.expired',
-  past_due: 'subscriptions.pastDue',
-};
-
-const STATUS_TONES = {
-  active: 'success',
-  cancelled: 'neutral',
-  expired: 'warning',
-  past_due: 'error',
 };
 
 const ACTIVITY_KEYS = {
@@ -42,13 +26,6 @@ const ACTIVITY_KEYS = {
   subscription: 'social.subscribe',
   follow: 'social.followers',
   post: 'social.postsByCreator',
-};
-
-const rangeParams = (range, page = 1) => {
-  const days = range === '90d' ? 90 : range === '30d' ? 30 : 7;
-  const to = new Date();
-  const from = new Date(to.getTime() - days * DAY);
-  return { from: from.toISOString(), to: to.toISOString(), page, limit: PAGE_LIMIT };
 };
 
 export default function CreatorDashboardPage() {
@@ -97,9 +74,6 @@ export default function CreatorDashboardPage() {
   const activityRows = Array.isArray(activityData) ? activityData : activityData?.data || [];
   const maxNet = Math.max(...timeSeries.map((row) => Number(row.netBaseCurrency) || 0), 1);
 
-  const statusLabel = (value) => (
-    STATUS_KEYS[value] ? translatedLabel(t, STATUS_KEYS[value], value) : value
-  );
   const activityLabel = (value) => (
     ACTIVITY_KEYS[value] ? translatedLabel(t, ACTIVITY_KEYS[value], value) : value
   );
@@ -116,7 +90,7 @@ export default function CreatorDashboardPage() {
     {
       key: 'status',
       label: t('common.status'),
-      render: (row) => <StatusBadge tone={STATUS_TONES[row.status] || 'neutral'}>{statusLabel(row.status)}</StatusBadge>,
+      render: (row) => <StatusBadge tone={statusTone('creatorSubscription', row.status)}>{statusLabel(t, 'creatorSubscription', row.status)}</StatusBadge>,
     },
     { key: 'startDate', label: t('subscriptions.startDate'), render: (row) => formatDate(row.startDate, i18n.language) },
     { key: 'endDate', label: t('subscriptions.endDate'), render: (row) => formatDate(row.endDate, i18n.language) },

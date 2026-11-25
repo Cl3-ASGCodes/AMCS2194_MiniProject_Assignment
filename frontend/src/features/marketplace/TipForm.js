@@ -4,13 +4,14 @@ import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { tips } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
+import { statusLabel } from '../../config/status';
 import CurrencySelect from '../../components/CurrencySelect';
 import Field from '../../components/Field';
 import { ArrowSubmit, ClearableInput } from '../../components/InlineSearch';
 import Icon from '../../components/Icon';
 import LocalizedMoney from '../../components/LocalizedMoney';
 import { useToast } from '../../components/Toast';
-import { Avatar, InlineAlert, Money, ReceiptCard } from '../../components/ui';
+import { Avatar, FormNotice, InlineAlert, Money, ReceiptCard } from '../../components/ui';
 
 const PRESETS = [5, 10, 25, 50];
 const emptyForm = { creatorId: '', amount: '', country: '', message: '', failPayment: false };
@@ -84,12 +85,6 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
     }
   };
 
-  const statusLabel = (value) => {
-    if (value === 'paid') return t('ux.statusPaid');
-    if (value === 'failed') return t('ux.statusFailed');
-    return t('ux.statusPending');
-  };
-
   return (
     <>
       {!compact && (
@@ -129,15 +124,14 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
           </label>
         )}
         {!canAct && <InlineAlert tone="warning">{t('ux.signInToSupport')}</InlineAlert>}
-        {error && <InlineAlert tone="error">{error}</InlineAlert>}
-        {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+        <FormNotice error={error} message={msg} />
         {canAct && <ArrowSubmit className="block" label={busy ? t('common.sending') : t('tips.send')} disabled={busy} />}
       </form>
       {result && (
         <ReceiptCard
           title={result.status === 'paid' ? t('tips.success') : t('tips.failed')}
           tone={result.status === 'paid' ? 'success' : 'error'}
-          status={statusLabel(result.status)}
+          status={statusLabel(t, 'checkoutPayment', result.status)}
           charge={result.charge}
           rows={[
             { label: t('tips.ref'), value: result.ref || t('common.empty') },

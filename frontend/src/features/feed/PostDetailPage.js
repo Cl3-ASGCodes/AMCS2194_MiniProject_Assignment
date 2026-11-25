@@ -8,7 +8,7 @@ import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import { useToast } from '../../components/Toast';
 import {
-  AuthorLink, InlineAlert, LockedPostCard, PageHeader, PostCard, Shelf, StatusBadge, StatusLine,
+  AuthorLink, FormNotice, InlineAlert, LockedPostCard, PageHeader, PostCard, Shelf, StatusBadge, StatusLine,
 } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import CommentModal from './CommentModal';
@@ -171,7 +171,7 @@ export default function PostDetailPage() {
           </StatusLine>
         )}
       />
-      {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+      <FormNotice message={msg} />
       <EngagementNotice gate={engagement.gate} notice={engagement.notice} />
       {locked ? (
         <div className="detail-layout">

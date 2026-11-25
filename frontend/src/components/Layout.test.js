@@ -105,25 +105,16 @@ describe('Layout navigation', () => {
     expect(threads.className).toContain('active');
   });
 
-  it('submits the top search form to the posts query route', () => {
-    const Location = () => {
-      const location = useLocation();
-      return <div data-testid="location">{`${location.pathname}${location.search}`}</div>;
-    };
-    render(
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <Layout />
-        <Routes>
-          <Route path="/" element={<div />} />
-          <Route path="/posts" element={<Location />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    const input = screen.getByLabelText('ux.searchPosts');
-    expect(input.getAttribute('placeholder')).toBe('ux.searchPlaceholder');
-    fireEvent.change(input, { target: { value: 'art & design' } });
-    fireEvent.submit(screen.getByRole('search'));
-    expect(screen.getByTestId('location').textContent).toBe('/posts?q=art%20%26%20design');
+  it('uses a single command trigger instead of a duplicate header search form', () => {
+    const { container } = renderLayout();
+    expect(container.querySelectorAll('.shell-topbar form')).toHaveLength(0);
+
+    const trigger = screen.getByRole('button', { name: 'ux.searchPosts' });
+    expect(trigger.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K');
+    expect(trigger.textContent).toContain('ux.searchPlaceholder');
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('renders primary destinations in the mobile bottom nav', () => {

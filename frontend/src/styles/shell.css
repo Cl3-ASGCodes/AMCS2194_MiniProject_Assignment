@@ -146,6 +146,7 @@
   display: flex;
   width: 100%;
   max-width: 560px;
+  min-height: 44px;
   align-items: center;
   gap: 8px;
   padding: 4px 4px 4px 12px;
@@ -153,35 +154,45 @@
   border-radius: 99px;
   background: var(--bg);
   color: var(--mut);
+  font: inherit;
+  text-align: left;
 }
 
-.shell-search input {
+.shell-search-trigger {
+  width: min(360px, 32vw);
+  max-width: 360px;
+  cursor: pointer;
+}
+
+.shell-search-trigger:hover {
+  border-color: var(--acc);
+  color: var(--fg);
+}
+
+.shell-search-text {
   flex: 1;
   min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fg);
+  overflow: hidden;
   font-size: 13px;
-  outline: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.shell-search button {
+.shell-search-action {
   display: inline-flex;
   min-height: 34px;
   align-items: center;
   gap: 6px;
   padding: 0 12px;
-  border: 0;
   border-radius: 99px;
   background: var(--acc);
   color: #fff;
-  cursor: pointer;
   font-size: 12px;
   font-weight: 750;
   white-space: nowrap;
 }
 
-.shell-search button:hover {
+.shell-search-trigger:hover .shell-search-action {
   filter: brightness(1.06);
 }
 
@@ -194,35 +205,6 @@
 
 .shell-actions select {
   max-width: 108px;
-}
-
-.shell-command-button {
-  display: flex;
-  min-height: 40px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: var(--bg);
-  color: var(--mut);
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.shell-command-button:hover {
-  border-color: var(--acc);
-  color: var(--fg);
-}
-
-.shell-command-button kbd {
-  padding: 2px 5px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--card);
-  color: var(--mut);
-  font-family: inherit;
-  font-size: 10px;
 }
 
 .shell-auth {
@@ -514,22 +496,19 @@
     color: var(--fg);
   }
 
-  .shell-search {
-    display: none;
-  }
-
   .shell-actions {
     gap: 6px;
   }
 
-  .shell-command-button {
+  .shell-search-trigger {
     width: 40px;
+    min-width: 40px;
     justify-content: center;
     padding: 0;
   }
 
-  .shell-command-button span,
-  .shell-command-button kbd,
+  .shell-search-text,
+  .shell-search-action,
   .shell-user-name {
     display: none;
   }

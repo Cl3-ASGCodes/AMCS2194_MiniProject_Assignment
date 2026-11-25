@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { forum } from '../../api/modules';
 import { hasRole, useAuth } from '../../auth/AuthContext';
+import { statusTone } from '../../config/status';
 import Field from '../../components/Field';
 import { InlineSearchBox } from '../../components/InlineSearch';
 import PageState from '../../components/PageState';
@@ -194,7 +195,6 @@ export default function ForumThreadsPage() {
     }
   };
 
-  const statusTone = { hidden: 'warning', removed: 'error' };
   const categoriesReady = !categorySection.loading && !categorySection.error;
   const categoryOptions = categoriesReady ? categories.map((category) => (
     <option key={category.id} value={category.id}>{category.categoryName}</option>
@@ -291,7 +291,7 @@ export default function ForumThreadsPage() {
                               {row.isPinned && <StatusBadge tone="warning">{t('forum.pinned')}</StatusBadge>}
                               {row.isLocked && <StatusBadge tone="neutral">{t('forum.locked')}</StatusBadge>}
                               {row.moderationStatus && row.moderationStatus !== 'visible' && (
-                                <StatusBadge tone={statusTone[row.moderationStatus] || 'neutral'}>{t(`forum.postStatus.${row.moderationStatus}`)}</StatusBadge>
+                                <StatusBadge tone={statusTone('post', row.moderationStatus)}>{t(`forum.postStatus.${row.moderationStatus}`)}</StatusBadge>
                               )}
                               <Link to={`/forum/threads/${row.id}`}><StatusBadge tone="info">{t('ux.openThread')}</StatusBadge></Link>
                               {canWrite && String(row.creatorId) !== String(user.id) && (

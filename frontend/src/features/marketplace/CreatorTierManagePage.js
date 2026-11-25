@@ -6,10 +6,9 @@ import { useAuth } from '../../auth/AuthContext';
 import CurrencySelect from '../../components/CurrencySelect';
 import { ArrowSubmit, ClearableInput } from '../../components/InlineSearch';
 import Field from '../../components/Field';
-import PageState from '../../components/PageState';
-import Pagination from '../../components/Pagination';
+import PagedState from '../../components/PagedState';
 import { useToast } from '../../components/Toast';
-import { ConfirmDialog, DataTable, EntityForm, FilterPagedTable, InlineAlert, Money, PageHeader, StatusBadge, TierCard } from '../../components/ui';
+import { ConfirmDialog, DataTable, EntityForm, FilterPagedTable, FormNotice, Money, PageHeader, StatusBadge, TierCard, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const emptyForm = { tierName: '', price: '', benefits: '', billingCycle: 'monthly', currency: 'MYR' };
@@ -41,8 +40,8 @@ export default function CreatorTierManagePage() {
   }), [userId, page]);
   const { sections, retry, loadAll } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
-  const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
-  const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
+  const rows = pagedRows(sections.list.data);
+  const meta = pagedMeta(sections.list);
   const previewTier = useMemo(() => ({
     tierName: form.tierName || t('tiers.tierName'),
     price: form.price || 0,
@@ -190,7 +189,7 @@ export default function CreatorTierManagePage() {
                 <option value="yearly">{t('tiers.yearly')}</option>
               </Field>
               <CurrencySelect label={t('common.currency')} value={form.currency} onChange={(currency) => setForm((prev) => ({ ...prev, currency }))} error={errors.currency} />
-              {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+              <FormNotice message={msg} />
             </EntityForm>
           )}
           <section className="card">
@@ -206,15 +205,14 @@ export default function CreatorTierManagePage() {
       )}
       state={(
         <section className="card">
-          <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
+          <PagedState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')} meta={meta} onPageChange={setPage}>
             <DataTable
               ariaLabel={t('tiers.manageTitle')}
               columns={columns}
               rows={rows}
               rowKey="id"
             />
-            <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
-          </PageState>
+          </PagedState>
         </section>
       )}
     >

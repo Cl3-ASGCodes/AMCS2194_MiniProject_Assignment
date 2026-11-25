@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { errorMessage } from '../../api/client';
 import { purchases, skins } from '../../api/modules';
+import { pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 export default function useSkinCatalog(userId, page = 1, enabled = true) {
@@ -22,8 +23,8 @@ export default function useSkinCatalog(userId, page = 1, enabled = true) {
   }), [page, userId, enabled]);
 
   const { sections, retry, refresh } = useAsyncSections(loaders, params, { formatError: errorMessage });
-  const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
-  const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
+  const rows = pagedRows(sections.list.data);
+  const meta = pagedMeta(sections.list);
   const ownedIds = Array.isArray(sections.owned.data) ? sections.owned.data : [];
 
   return { sections, rows, meta, ownedIds, retry, refresh };

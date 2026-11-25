@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '../../context/CurrencyContext';
 import LocalizedMoney from '../../components/LocalizedMoney';
-import Pagination from '../../components/Pagination';
-import PageState from '../../components/PageState';
+import PagedState from '../../components/PagedState';
 import { Avatar, InlineAlert, LimitedText, StatusBadge, StatusLine } from '../../components/ui';
 import { isActiveSkin, isOwnedSkin, resolveSelectedSkin, skinGradient } from './skinUtils';
 
@@ -103,7 +102,7 @@ export default function SkinSelectionPanel({
       ) : null}
 
       <section className="card">
-        <PageState loading={loading} error={error} empty={!rows.length} emptyText={t('skins.empty')} onRetry={() => onRetryList?.()}>
+        <PagedState loading={loading} error={error} empty={!rows.length} emptyText={t('skins.empty')} onRetry={() => onRetryList?.()} meta={meta} onPageChange={(page) => onPageChange?.(page)}>
           <>
             <div className="skin-grid">
               {rows.map((skin) => {
@@ -147,9 +146,8 @@ export default function SkinSelectionPanel({
                 );
               })}
             </div>
-            <Pagination meta={meta} onChange={(next) => onPageChange?.(next.page)} />
           </>
-        </PageState>
+        </PagedState>
       </section>
     </div>
   );

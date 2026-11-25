@@ -3,19 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { feed, moderation } from '../../api/modules';
 import { isAdmin, useAuth } from '../../auth/AuthContext';
+import { STATUS_VALUES, statusLabel, statusTone } from '../../config/status';
 import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
-import { ChipFilter, formatDate, InlineAlert, LimitedText, PageHeader, StatusBadge } from '../../components/ui';
+import { ChipFilter, formatDate, FormNotice, InlineAlert, LimitedText, PageHeader, StatusBadge } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const LIMIT = 20;
-const STATUSES = ['', 'open', 'reviewing', 'resolved', 'dismissed'];
 const ACTIONS = ['none', 'warning', 'remove_content', 'suspend', 'ban'];
 const SEVERITIES = ['low', 'medium', 'high'];
-const REPORT_TONES = { open: 'warning', reviewing: 'info', resolved: 'success', dismissed: 'neutral' };
-const POST_TONES = { visible: 'success', hidden: 'warning', removed: 'error' };
 
 export default function ModerationPage() {
   const { t, i18n } = useTranslation();
@@ -192,20 +190,18 @@ export default function ModerationPage() {
   const toggleSelected = (id) => setSelected((current) => (
     current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
   ));
-  const statusTone = (value) => REPORT_TONES[value] || 'neutral';
-  const statusLabel = (value) => t(`moderation.status.${value}`);
 
   return (
     <>
       <PageHeader eyebrow={t('ux.manage')} title={t('moderation.title')} />
-      {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+      <FormNotice message={msg} />
       <section className="card moderation-reports">
         <h2>{t('moderation.reports')}</h2>
         <ChipFilter
           label={t('moderation.statusFilter')}
           value={status}
           onChange={(next) => { setStatus(next); setPage(1); }}
-          options={STATUSES.map((value) => ({ value, label: value ? statusLabel(value) : t('moderation.allStatuses') }))}
+          options={STATUS_VALUES.reportFilter.map((value) => ({ value, label: value ? statusLabel(t, 'report', value) : t('moderation.allStatuses') }))}
         />
         {admin && (
           <div className="legal-tools">
@@ -241,7 +237,7 @@ export default function ModerationPage() {
                   return (
                     <article className="moderation-row" key={report.id}>
                       <div className="moderation-row-head">
-                        <StatusBadge tone={statusTone(report.status)}>{statusLabel(report.status)}</StatusBadge>
+                        <StatusBadge tone={statusTone('report', report.status)}>{statusLabel(t, 'report', report.status)}</StatusBadge>
                         <strong><LimitedText>{t(`moderation.target.${report.targetType}`)} #{report.targetId}</LimitedText></strong>
                       </div>
                       <p className="wrap-anywhere">{report.reason}</p>
@@ -363,7 +359,7 @@ export default function ModerationPage() {
                 return (
                   <article className="moderation-row" key={post.id}>
                     <div className="moderation-row-head">
-                      <StatusBadge tone={POST_TONES[post.moderationStatus] || 'neutral'}>
+                      <StatusBadge tone={statusTone('post', post.moderationStatus)}>
                         {t(`moderation.postStatus.${post.moderationStatus || 'visible'}`)}
                       </StatusBadge>
                       <strong><LimitedText>{post.postContent || `#${post.id}`}</LimitedText></strong>

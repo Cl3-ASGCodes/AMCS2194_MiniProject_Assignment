@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { admin } from '../../api/modules';
+import { RANGES, rangeParams } from '../../config/dashboard';
 import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import {
@@ -11,17 +12,8 @@ import {
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
 
-const DAY = 86_400_000;
-const RANGES = ['7d', '30d', '90d'];
 const GROUPINGS = ['day', 'category', 'status', 'targetType'];
 const ERROR_LEVELS = ['400', '500'];
-
-const rangeParams = (range, page) => {
-  const days = range === '90d' ? 90 : range === '30d' ? 30 : 7;
-  const to = new Date();
-  const from = new Date(to.getTime() - days * DAY);
-  return { from: from.toISOString(), to: to.toISOString(), page, limit: 10 };
-};
 
 export default function AdminDashboardPage() {
   const { t, i18n } = useTranslation();

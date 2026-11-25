@@ -3,34 +3,19 @@ import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { admin, forum, users } from '../../api/modules';
 import { ROLE_LABELS, useAuth } from '../../auth/AuthContext';
+import { STATUS_META, STATUS_VALUES, statusLabel, statusTone } from '../../config/status';
 import ConfirmButton from '../../components/ConfirmButton';
 import Field from '../../components/Field';
 import PageState from '../../components/PageState';
-import Pagination from '../../components/Pagination';
+import PagedState from '../../components/PagedState';
 import { useToast } from '../../components/Toast';
-import { ChipFilter, DataTable, FilterPagedTable, InlineAlert, Modal, PageHeader, StatusBadge, StatusDialog, StatusLine } from '../../components/ui';
+import { ChipFilter, DataTable, FilterPagedTable, FormNotice, InlineAlert, Modal, PageHeader, StatusBadge, StatusDialog, StatusLine, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
-const STATUSES = ['active', 'suspended', 'banned'];
-const STATUS_KEYS = {
-  pending: 'admin.statusPending',
-  active: 'admin.statusActive',
-  suspended: 'admin.statusSuspended',
-  banned: 'admin.statusBanned',
-  deleted: 'admin.statusDeleted',
-};
-const STATUS_TONES = {
-  pending: 'neutral',
-  active: 'success',
-  suspended: 'warning',
-  banned: 'error',
-  deleted: 'neutral',
-};
 const GRANTABLE_ROLES = ['creator', 'moderator', 'post_moderator', 'forum_moderator', 'forum_owner', 'admin'];
 const FORUM_ROLES = ['forum_moderator', 'forum_owner'];
 const DEFAULT_ELIGIBILITY = { minAgeDays: 30, minApprovedPosts: 50 };
 const EMPTY_ROLE_FORM = { roleName: 'creator', scopeId: '', ...DEFAULT_ELIGIBILITY };
-const rowsOf = (value) => (Array.isArray(value) ? value : Array.isArray(value?.data) ? value.data : []);
 
 export default function AdminUsersPage() {
   const { t } = useTranslation();
@@ -79,11 +64,9 @@ export default function AdminUsersPage() {
     },
     { formatError: (err) => errorMessage(err) },
   );
-  const userRows = rowsOf(listSections.users.data);
+  const userRows = pagedRows(listSections.users.data);
 
   const self = Boolean(resolved && user && String(resolved.id) === String(user.id));
-  const statusLabel = (value) => t(STATUS_KEYS[value] || 'common.status');
-  const statusTone = (value) => STATUS_TONES[value] || 'neutral';
   const roleLabel = (value) => t(ROLE_LABELS[value] || 'roles.user');
   const userColumns = [
     { key: 'username', label: t('admin.lookupUsername'), render: (row) => <strong className="wrap-anywhere">{row.username}</strong> },
@@ -93,7 +76,7 @@ export default function AdminUsersPage() {
       key: 'accountStatus',
       label: t('admin.status'),
       render: (row) => (
-        <StatusBadge tone={statusTone(row.accountStatus)}>{statusLabel(row.accountStatus) || row.accountStatus}</StatusBadge>
+        <StatusBadge tone={statusTone('user', row.accountStatus)}>{statusLabel(t, 'user', row.accountStatus) || row.accountStatus}</StatusBadge>
       ),
     },
     {
@@ -171,7 +154,7 @@ export default function AdminUsersPage() {
     setMsg('');
     setFields({});
     if (!resolved || self) return;
-    if (!STATUSES.includes(status)) {
+    if (!STATUS_VALUES.user.includes(status)) {
       setFields({ accountStatus: t('common.required') });
       return;
     }
@@ -190,7 +173,7 @@ export default function AdminUsersPage() {
 
   const openStatusDialog = (row) => {
     setStatusTarget(row);
-    setStatusValue(STATUSES.includes(row.accountStatus) ? row.accountStatus : 'active');
+    setStatusValue(STATUS_VALUES.user.includes(row.accountStatus) ? row.accountStatus : 'active');
   };
 
   const confirmStatus = async () => {
@@ -288,8 +271,8 @@ export default function AdminUsersPage() {
           <Field label={t('admin.search')} value={listQuery} maxLength={200} onChange={(event) => { setListQuery(event.target.value); setListPage(1); }} />
           <Field as="select" label={t('admin.status')} value={listStatus} onChange={(event) => { setListStatus(event.target.value); setListPage(1); }}>
             <option value="">{t('admin.allStatuses')}</option>
-            {[...STATUSES, 'pending', 'deleted'].map((value) => (
-              <option key={value} value={value}>{statusLabel(value) || value}</option>
+            {STATUS_VALUES.userFilter.map((value) => (
+              <option key={value} value={value}>{statusLabel(t, 'user', value) || value}</option>
             ))}
           </Field>
           <Field as="select" label={t('admin.role')} value={listRole} onChange={(event) => { setListRole(event.target.value); setListPage(1); }}>
@@ -298,12 +281,14 @@ export default function AdminUsersPage() {
             <option value="admin">{t('roles.admin')}</option>
           </Field>
         </div>
-        <PageState
+        <PagedState
           loading={listSections.users.loading}
           error={listSections.users.error}
           onRetry={() => retryUsers('users')}
           empty={!userRows.length}
           emptyText={t('common.empty')}
+          meta={listSections.users.meta}
+          onPageChange={setListPage}
         >
           {() => (
             <>
@@ -312,11 +297,10 @@ export default function AdminUsersPage() {
                 rowKey="id"
                 columns={userColumns}
                 rows={userRows}
-              />
-              <Pagination meta={listSections.users.meta} onChange={({ page }) => setListPage(page)} />
-            </>
-          )}
-        </PageState>
+                />
+              </>
+            )}
+          </PagedState>
       </section>
       <form className="card" onSubmit={lookup}>
         <Field label={t('admin.lookupUsername')} value={username} onChange={(event) => setUsername(event.target.value)} error={fields.username} required />
@@ -334,10 +318,10 @@ export default function AdminUsersPage() {
                     <Field label={t('admin.role')} value={resolved.role ? roleLabel(resolved.role) : ''} readOnly />
                     <Field label={t('admin.currentRoles')} value={(resolved.roles || []).map(roleLabel).join(', ')} readOnly />
                   </div>
-                  {STATUS_KEYS[resolved.accountStatus] && (
+                  {STATUS_META.user.keys[resolved.accountStatus] && (
                     <StatusLine>
                       <span className="muted">{t('admin.currentStatus')}:</span>
-                      <StatusBadge tone={statusTone(resolved.accountStatus)}>{statusLabel(resolved.accountStatus)}</StatusBadge>
+                      <StatusBadge tone={statusTone('user', resolved.accountStatus)}>{statusLabel(t, 'user', resolved.accountStatus)}</StatusBadge>
                     </StatusLine>
                   )}
                   <p className="muted">{t('admin.newStatus')}</p>
@@ -345,12 +329,11 @@ export default function AdminUsersPage() {
                     label={t('admin.newStatus')}
                     value={status}
                     onChange={setStatus}
-                    options={STATUSES.map((value) => ({ value, label: statusLabel(value) }))}
+                    options={STATUS_VALUES.user.map((value) => ({ value, label: statusLabel(t, 'user', value) }))}
                   />
                   {fields.accountStatus && <InlineAlert tone="error">{fields.accountStatus}</InlineAlert>}
                   {self && <InlineAlert tone="warning">{t('admin.selfChangeBlocked')}</InlineAlert>}
-                  {error && <InlineAlert tone="error">{error}</InlineAlert>}
-                  {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+                  <FormNotice error={error} message={msg} />
                   <button disabled={busy || looking || self}>{busy ? t('common.saving') : t('admin.changeStatus')}</button>
                 </form>
                 <section className="role-manager">
@@ -454,7 +437,7 @@ export default function AdminUsersPage() {
       >
         <p className="muted">{t('admin.changeStatusConfirm')}</p>
         <Field as="select" label={t('admin.newStatus')} value={statusValue} onChange={(event) => setStatusValue(event.target.value)}>
-          {STATUSES.map((value) => <option key={value} value={value}>{statusLabel(value)}</option>)}
+          {STATUS_VALUES.user.map((value) => <option key={value} value={value}>{statusLabel(t, 'user', value)}</option>)}
         </Field>
       </Modal>
       <StatusDialog

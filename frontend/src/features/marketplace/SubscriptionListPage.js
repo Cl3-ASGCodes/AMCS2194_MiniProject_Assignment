@@ -4,13 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { subscriptions } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
+import { STATUS_VALUES, statusLabel, statusTone } from '../../config/status';
 import ConfirmButton from '../../components/ConfirmButton';
-import PageState from '../../components/PageState';
-import Pagination from '../../components/Pagination';
-import { DataTable, FilterPagedGrid, FilterRail, formatDate, InlineAlert, PageHeader, StatusBadge } from '../../components/ui';
+import PagedState from '../../components/PagedState';
+import { DataTable, FilterPagedGrid, FilterRail, FormNotice, formatDate, InlineAlert, PageHeader, StatusBadge, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
-
-const STATUSES = ['', 'active', 'cancelled', 'expired', 'past_due'];
 
 export default function SubscriptionListPage() {
   const { t, i18n } = useTranslation();
@@ -34,8 +32,8 @@ export default function SubscriptionListPage() {
   }), [status, page]);
   const { sections, loadAll, retry } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
-  const rows = Array.isArray(sections.list.data) ? sections.list.data : (sections.list.data?.data || []);
-  const meta = sections.list.meta ?? sections.list.data?.meta ?? null;
+  const rows = pagedRows(sections.list.data);
+  const meta = pagedMeta(sections.list);
 
   const cancel = async (id) => {
     setMsg(''); setError(''); setErrors({});
@@ -53,24 +51,6 @@ export default function SubscriptionListPage() {
     }
   };
 
-  const statusLabel = (value) => {
-    if (value === 'active') return t('subscriptions.active');
-    if (value === 'cancelled') return t('subscriptions.cancelled');
-    if (value === 'expired') return t('subscriptions.expired');
-    if (value === 'past_due') return t('subscriptions.pastDue');
-    if (value === 'inactive') return t('ux.statusInactive');
-    if (value === 'pending') return t('ux.statusPending');
-    return value;
-  };
-
-  const statusTone = (value) => {
-    if (value === 'active') return 'success';
-    if (value === 'cancelled') return 'neutral';
-    if (value === 'expired') return 'warning';
-    if (value === 'past_due') return 'error';
-    return 'neutral';
-  };
-
   const statusHref = (value) => (value ? `/subscriptions/me?status=${encodeURIComponent(value)}` : '/subscriptions/me');
 
   const columns = [
@@ -78,7 +58,7 @@ export default function SubscriptionListPage() {
     {
       key: 'status',
       label: t('subscriptions.status'),
-      render: (row) => <StatusBadge tone={statusTone(row.status)}>{statusLabel(row.status)}</StatusBadge>,
+      render: (row) => <StatusBadge tone={statusTone('subscription', row.status)}>{statusLabel(t, 'subscription', row.status)}</StatusBadge>,
     },
     { key: 'startDate', label: t('subscriptions.startDate'), render: (row) => formatDate(row.startDate, i18n.language) },
     { key: 'endDate', label: t('subscriptions.endDate'), render: (row) => formatDate(row.endDate, i18n.language) },
@@ -119,9 +99,9 @@ export default function SubscriptionListPage() {
           groups={[
             {
               key: 'status',
-              items: STATUSES.map((value) => ({
+              items: STATUS_VALUES.subscriptionFilter.map((value) => ({
                 key: value || 'all',
-                label: value ? statusLabel(value) : t('common.all'),
+                label: value ? statusLabel(t, 'subscription', value) : t('common.all'),
                 to: statusHref(value),
                 active: status === value,
               })),
@@ -131,21 +111,19 @@ export default function SubscriptionListPage() {
       )}
       filters={(
         <>
-          {error && <InlineAlert tone="error">{error}</InlineAlert>}
-          {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+          <FormNotice error={error} message={msg} />
         </>
       )}
       state={(
         <section className="card">
-          <PageState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')}>
+          <PagedState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')} meta={meta} onPageChange={setPage}>
             <DataTable
               ariaLabel={t('subscriptions.myTitle')}
               columns={columns}
               rows={rows}
               rowKey="id"
             />
-            <Pagination meta={meta} onChange={(next) => setPage(next.page)} />
-          </PageState>
+          </PagedState>
         </section>
       )}
     />

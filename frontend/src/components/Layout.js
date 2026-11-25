@@ -43,12 +43,6 @@ export default function Layout() {
     navigate(`/posts?q=${encodeURIComponent(term)}`);
   };
 
-  const submitSearch = (event) => {
-    event.preventDefault();
-    runSearch(query);
-    closeCommand();
-  };
-
   useEffect(() => {
     function handleKeyDown(event) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -72,26 +66,21 @@ export default function Layout() {
               <Icon name="sparkles" size={20} />
               {t('appName')}
             </Link>
-            <form className="shell-search" role="search" onSubmit={submitSearch}>
-              <Icon name="search" size={18} />
-              <input
-                type="search"
-                name="q"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                aria-label={t('ux.searchPosts')}
-                placeholder={t('ux.searchPlaceholder')}
-              />
-              <button type="submit">
-                <Icon name="arrowRight" size={16} />
-                <span>{t('ux.searchPosts')}</span>
-              </button>
-            </form>
             <div className="shell-actions">
-              <button type="button" className="shell-command-button" title={t('ux.searchPosts')} aria-keyshortcuts="Control+K Meta+K" onClick={() => setCommandOpen(true)}>
+              <button
+                type="button"
+                className="shell-search shell-search-trigger"
+                title={t('ux.searchPosts')}
+                aria-label={t('ux.searchPosts')}
+                aria-keyshortcuts="Control+K Meta+K"
+                onClick={() => setCommandOpen(true)}
+              >
                 <Icon name="search" size={18} />
-                <span>{t('ux.searchPlaceholder')}</span>
-                <kbd>⌘K</kbd>
+                <span className="shell-search-text">{query || t('ux.searchPlaceholder')}</span>
+                <span className="shell-search-action">
+                  <Icon name="arrowRight" size={16} />
+                  <span>{t('ux.searchPosts')}</span>
+                </span>
               </button>
               <DevRoleSwitcher />
               <LanguageSwitcher />

@@ -2,26 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { admin } from '../../api/modules';
 import { errorMessage, fieldErrors } from '../../api/client';
+import { STATUS_VALUES, statusLabel, statusTone } from '../../config/status';
 import Field from '../../components/Field';
-import PageState from '../../components/PageState';
-import Pagination from '../../components/Pagination';
+import PagedState from '../../components/PagedState';
 import { useToast } from '../../components/Toast';
-import { ChipFilter, ConfirmDialog, DataTable, FilterPagedTable, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusLine, formatDate } from '../../components/ui';
+import { ChipFilter, ConfirmDialog, DataTable, FilterPagedTable, FormNotice, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusLine, formatDate, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
-const STATUSES = ['draft', 'active', 'paused', 'ended'];
-const STATUS_KEYS = {
-  draft: 'admin.draft',
-  active: 'admin.statusActive',
-  paused: 'admin.paused',
-  ended: 'admin.ended',
-};
-const STATUS_TONES = {
-  draft: 'neutral',
-  active: 'success',
-  paused: 'warning',
-  ended: 'info',
-};
 const BLANK = {
   adTitle: '',
   adContent: '',
@@ -39,8 +26,6 @@ const toInputDate = (value) => {
   if (Number.isNaN(date.getTime())) return '';
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
-
-const rowsOf = (value) => (Array.isArray(value) ? value : Array.isArray(value?.data) ? value.data : []);
 
 export default function AdminAdsPage() {
   const { t, i18n } = useTranslation();
@@ -84,7 +69,7 @@ export default function AdminAdsPage() {
     { formatError: (err) => errorMessage(err) },
   );
 
-  const ads = rowsOf(listSections.list.data);
+  const ads = pagedRows(listSections.list.data);
   const detailLoading = detailSections.detail.loading;
 
   useEffect(() => {
@@ -103,15 +88,13 @@ export default function AdminAdsPage() {
     });
   }, [editingId, detailLoading, detailSections.detail.data]);
 
-  const statusLabel = (value) => t(STATUS_KEYS[value] || 'common.status');
-  const statusTone = (value) => STATUS_TONES[value] || 'neutral';
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
 
   const renderPreview = (ad) => (
     <div className="ad-preview sponsor-card">
       <StatusLine>
         <strong className="wrap-anywhere">{ad.adTitle || t('admin.adTitle')}</strong>
-        <StatusBadge tone={statusTone(ad.status)}>{statusLabel(ad.status)}</StatusBadge>
+        <StatusBadge tone={statusTone('ad', ad.status)}>{statusLabel(t, 'ad', ad.status)}</StatusBadge>
       </StatusLine>
       <p className="clamp-three wrap-anywhere">{ad.adContent || t('common.empty')}</p>
       {ad.mediaUrl && <a href={ad.mediaUrl} target="_blank" rel="noreferrer"><LimitedText title={ad.mediaUrl}>{ad.mediaUrl}</LimitedText></a>}
@@ -220,7 +203,7 @@ export default function AdminAdsPage() {
     {
       key: 'status',
       label: t('admin.status'),
-      render: (ad) => <StatusBadge tone={statusTone(ad.status)}>{statusLabel(ad.status)}</StatusBadge>,
+      render: (ad) => <StatusBadge tone={statusTone('ad', ad.status)}>{statusLabel(t, 'ad', ad.status)}</StatusBadge>,
     },
     {
       key: 'adContent',
@@ -294,7 +277,7 @@ export default function AdminAdsPage() {
                 onChange={(next) => { if (listSections.list.loading || submitting) return; setFilter(next); setPage(1); }}
                 options={[
                   { value: '', label: t('admin.allStatuses') },
-                  ...STATUSES.map((value) => ({ value, label: statusLabel(value) })),
+                  ...STATUS_VALUES.ad.map((value) => ({ value, label: statusLabel(t, 'ad', value) })),
                 ]}
               />
             </div>
@@ -306,12 +289,14 @@ export default function AdminAdsPage() {
       )}
       state={(
         <section className="card">
-          <PageState
+          <PagedState
             loading={listSections.list.loading}
             error={listSections.list.error}
             onRetry={() => retryList('list')}
             empty={!ads.length}
             emptyText={t('common.empty')}
+            meta={listSections.list.meta}
+            onPageChange={setPage}
           >
             {() => (
               <>
@@ -321,10 +306,9 @@ export default function AdminAdsPage() {
                   columns={adColumns}
                   rows={ads}
                 />
-                <Pagination meta={listSections.list.meta} onChange={({ page: next }) => setPage(next)} />
               </>
             )}
-          </PageState>
+          </PagedState>
         </section>
       )}
     >
@@ -338,7 +322,7 @@ export default function AdminAdsPage() {
             <Field label={t('admin.targetAudience')} value={form.targetAudience} onChange={set('targetAudience')} error={fields.targetAudience} maxLength={255} />
             <Field label={t('admin.frequency')} type="number" min={1} max={100} value={form.frequency} onChange={set('frequency')} error={fields.frequency} required />
             <Field as="select" label={t('admin.status')} value={form.status} onChange={set('status')} error={fields.status}>
-              {STATUSES.map((value) => <option key={value} value={value}>{statusLabel(value)}</option>)}
+              {STATUS_VALUES.ad.map((value) => <option key={value} value={value}>{statusLabel(t, 'ad', value)}</option>)}
             </Field>
             <Field label={t('admin.startDate')} type="datetime-local" value={form.startDate} onChange={set('startDate')} error={fields.startDate} />
             <Field label={t('admin.endDate')} type="datetime-local" value={form.endDate} onChange={set('endDate')} error={fields.endDate} />
@@ -349,8 +333,7 @@ export default function AdminAdsPage() {
           </aside>
         </div>
         {detailSections.detail.error && <InlineAlert tone="error">{detailSections.detail.error}</InlineAlert>}
-        {error && <InlineAlert tone="error">{error}</InlineAlert>}
-        {msg && <InlineAlert tone="success">{msg}</InlineAlert>}
+        <FormNotice error={error} message={msg} />
         <button disabled={submitting || detailLoading}>{submitting ? t('common.saving') : t('common.save')}</button>
         {editingId != null && (
           <button type="button" className="ghost" disabled={submitting} onClick={() => { clearForm(); setError(''); setMsg(''); }}>

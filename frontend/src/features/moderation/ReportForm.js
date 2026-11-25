@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { moderation } from '../../api/modules';
 import Field from '../../components/Field';
-import { FormPartial, InlineAlert, StatusDialog } from '../../components/ui';
+import { FormPartial, FormNotice, InlineAlert, StatusDialog } from '../../components/ui';
 
 const CATEGORIES = ['inappropriate', 'cyberbullying', 'copyright', 'scam', 'other'];
 
@@ -59,7 +59,7 @@ export default function ReportForm({ targetType, targetId, reportedUserId, onDon
         ))}
       </Field>
       <Field as="textarea" rows={3} label={t('moderation.reportReason')} value={reason} maxLength={2000} onChange={(event) => setReason(event.target.value)} required />
-      {error && <InlineAlert tone="error">{error}</InlineAlert>}
+      <FormNotice error={error} />
       <div className="actions">
         <button type="submit" disabled={busy}>{busy ? t('common.saving') : t('moderation.reportSubmit')}</button>
         <button type="button" className="ghost" disabled={busy} onClick={reset}>{t('common.cancel')}</button>
