@@ -101,7 +101,7 @@ Supporting primitives:
 - Skip link at line 73.
 - Four role-filtered nav groups defined in [navigation.js](../frontend/src/config/navigation.js): Explore, Community, My space, Operations. `/` and `/forum` use exact active matching; verified-only links stay hidden until `accountStatus === 'active'`.
 - `<details>` mobile menu at lines 86–102.
-- `DevRoleSwitcher` one-click role-login panel, `LanguageSwitcher`, `NotificationBell` at lines 103–117.
+- `LanguageSwitcher` and `NotificationBell` in the header; `DevRoleSwitcher` one-click role-login panel inside the `/login` card.
 - `VerifyBanner` and `TutorialBanner` at lines 119–120.
 - `<main className="page" id="main-content">` at line 121.
 

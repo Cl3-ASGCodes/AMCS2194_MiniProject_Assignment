@@ -130,6 +130,8 @@ th { color:var(--mut); font-size:12px; font-weight:700; }
 .dev-login-buttons { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:10px; }
 .dev-login-buttons button { padding:6px 8px; font-size:12px; white-space:nowrap; }
 .dev-login-panel .alert { margin-top:8px; font-size:12px; }
+.auth-dev-tools { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+.auth-dev-tools .dev-login-panel { position:static; right:auto; top:auto; z-index:auto; width:100%; margin-top:8px; box-shadow:none; }
 .state-page { text-align:center; padding:34px 28px; }
 .state-mark { width:72px; height:72px; margin:0 auto 18px; border-radius:22px; display:grid; place-items:center; background:var(--info-soft); color:var(--info); font-weight:900; letter-spacing:-.06em; }
 .state-page p { margin-left:auto; margin-right:auto; max-width:46ch; }
@@ -428,6 +430,14 @@ th { color:var(--mut); font-size:12px; font-weight:700; }
   .modal .skin-selection-compact .skin-preview-panel { grid-template-columns:1fr; }
   .skin-profile-preview { max-width:360px; }
   .module-table { font-size:12px; }
+}
+@media (max-width:767px) {
+  .shell-notifications .menu {
+    position: fixed;
+    top: calc(56px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    width: min(360px, calc(100vw - 24px));
+  }
 }
 @media (max-width:360px) {
   .card { padding:14px; }

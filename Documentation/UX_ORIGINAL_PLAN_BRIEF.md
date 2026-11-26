@@ -116,7 +116,8 @@ Original planned nav groups:
 | Me | Profile, Settings, My subscriptions, My purchases, Skins, Tips | authenticated (verified-only actions gated) |
 | Create | My tiers, My items | creator (items also admin) |
 | Admin | Ads, Users | admin |
-| Utility | Language switcher, notifications bell, dev role switcher (non-prod only) | per rules |
+| Utility | Language switcher, notifications bell | per rules |
+| Dev tools | Dev role switcher (non-prod only) | `/login` card, flag-gated |
 
 Rules:
 

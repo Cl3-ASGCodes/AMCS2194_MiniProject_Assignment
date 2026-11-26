@@ -11,12 +11,15 @@ jest.mock('react-i18next', () => ({
 jest.mock('../../api/client', () => ({
   errorMessage: jest.fn((err) => err.message),
   fieldErrors: jest.fn(() => ({})),
+  setDevBypass: jest.fn(),
 }));
 jest.mock('../../api/modules', () => ({
   auth: { forgotPassword: jest.fn(), resetPassword: jest.fn() },
+  dev: { token: jest.fn() },
   users: { updateSettings: jest.fn() },
 }));
 jest.mock('../../auth/AuthContext', () => ({
+  ROLE_LABELS: { user: 'roles.user', creator: 'roles.creator', moderator: 'roles.moderator', admin: 'roles.admin' },
   useAuth: jest.fn(),
 }));
 
@@ -31,11 +34,19 @@ const router = (children, entry = '/') => (
 );
 
 describe('authentication form feedback', () => {
+  const originalFlag = process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER;
+
   beforeEach(() => {
     jest.clearAllMocks();
+    delete process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER;
     errorMessage.mockImplementation((err) => err.message);
     fieldErrors.mockImplementation(() => ({}));
     useAuth.mockReturnValue({ login: jest.fn(), register: jest.fn() });
+  });
+
+  afterEach(() => {
+    if (originalFlag === undefined) delete process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER;
+    else process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = originalFlag;
   });
 
   it('shows login field errors and a busy submit', async () => {
@@ -81,5 +92,33 @@ describe('authentication form feedback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'auth.resetBtn' }));
     await waitFor(() => expect(screen.getByText('expired token')).toBeTruthy());
     expect(auth.resetPassword).toHaveBeenCalledWith({ token: 'expired', password: '' });
+  });
+
+  it('hides dev login when the flag is disabled', () => {
+    render(router(<LoginPage />));
+    expect(screen.queryByTestId('dev-login')).toBeNull();
+  });
+
+  it('renders dev login inside the login card when enabled', () => {
+    process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = '1';
+    render(router(<LoginPage />));
+
+    const devLogin = screen.getByTestId('dev-login');
+    expect(devLogin.closest('form.card.narrow')).toBeTruthy();
+  });
+
+  it('keeps dev login available to signed-in users', () => {
+    process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = '1';
+    useAuth.mockReturnValue({
+      login: jest.fn(),
+      register: jest.fn(),
+      user: { roles: ['user'] },
+      applySession: jest.fn(),
+      reloadUser: jest.fn(),
+    });
+    render(router(<LoginPage />));
+
+    expect(screen.getByTestId('dev-login')).toBeTruthy();
+    expect(screen.getByText(/dev\.currentRoles/)).toBeTruthy();
   });
 });

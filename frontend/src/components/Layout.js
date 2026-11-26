@@ -5,7 +5,6 @@ import { hasRole, MODERATION_ROLES, useAuth } from '../auth/AuthContext';
 import { debugToolsEnabled } from '../config/features';
 import { buildMobileNav, buildNavGroups } from '../config/navigation';
 import CommandSheet from './CommandSheet';
-import DevRoleSwitcher from './DevRoleSwitcher';
 import LanguageSwitcher from './LanguageSwitcher';
 import NotificationBell from '../features/notifications/NotificationBell';
 import ShellBottomNav from './ShellBottomNav';
@@ -62,27 +61,26 @@ export default function Layout() {
         <ShellRail groups={groups} />
         <div className="shell-main">
           <header className="shell-topbar">
-            <Link to="/" className="shell-mobile-brand">
+            <Link to="/" className="shell-mobile-brand" aria-label={t('appName')}>
               <Icon name="sparkles" size={20} />
-              {t('appName')}
+              <span className="shell-mobile-brand-text">{t('appName')}</span>
             </Link>
+            <button
+              type="button"
+              className="shell-search shell-search-trigger"
+              title={t('ux.searchPosts')}
+              aria-label={t('ux.searchPosts')}
+              aria-keyshortcuts="Control+K Meta+K"
+              onClick={() => setCommandOpen(true)}
+            >
+              <Icon name="search" size={18} />
+              <span className="shell-search-text">{query || t('ux.searchPlaceholder')}</span>
+              <span className="shell-search-action">
+                <Icon name="arrowRight" size={16} />
+                <span>{t('ux.searchPosts')}</span>
+              </span>
+            </button>
             <div className="shell-actions">
-              <button
-                type="button"
-                className="shell-search shell-search-trigger"
-                title={t('ux.searchPosts')}
-                aria-label={t('ux.searchPosts')}
-                aria-keyshortcuts="Control+K Meta+K"
-                onClick={() => setCommandOpen(true)}
-              >
-                <Icon name="search" size={18} />
-                <span className="shell-search-text">{query || t('ux.searchPlaceholder')}</span>
-                <span className="shell-search-action">
-                  <Icon name="arrowRight" size={16} />
-                  <span>{t('ux.searchPosts')}</span>
-                </span>
-              </button>
-              <DevRoleSwitcher />
               <LanguageSwitcher />
               <div className="shell-notifications"><NotificationBell /></div>
               {user ? (

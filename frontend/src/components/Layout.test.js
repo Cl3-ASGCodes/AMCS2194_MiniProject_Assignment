@@ -11,7 +11,6 @@ jest.mock('../auth/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
 jest.mock('./LanguageSwitcher', () => () => <div />);
-jest.mock('./DevRoleSwitcher', () => () => <div />);
 jest.mock('./TutorialBanner', () => () => <div />);
 jest.mock('./VerifyBanner', () => () => <div />);
 jest.mock('../features/notifications/NotificationBell', () => () => <div />);
@@ -105,11 +104,13 @@ describe('Layout navigation', () => {
     expect(threads.className).toContain('active');
   });
 
-  it('uses a single command trigger instead of a duplicate header search form', () => {
+  it('aligns a single command trigger in its own header slot', () => {
     const { container } = renderLayout();
     expect(container.querySelectorAll('.shell-topbar form')).toHaveLength(0);
+    expect(container.querySelector('.shell-actions .shell-search')).toBeNull();
 
     const trigger = screen.getByRole('button', { name: 'ux.searchPosts' });
+    expect(trigger.parentElement.className).toContain('shell-topbar');
     expect(trigger.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K');
     expect(trigger.textContent).toContain('ux.searchPlaceholder');
 
