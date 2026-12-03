@@ -14,6 +14,7 @@ import { Avatar, InlineAlert, ItemCard, LimitedText, PageHeader, PostCard, Recei
 import SubscribeDialog from '../marketplace/SubscribeDialog';
 import TipModal from '../marketplace/TipModal';
 import ProfileEditPanel from './ProfileEditPanel';
+import ReportForm from '../moderation/ReportForm';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const isNotFound = (err) => errorCode(err) === 'NOT_FOUND' || err?.response?.status === 404;
@@ -220,6 +221,9 @@ export default function PublicProfilePage({ self = false }) {
                 )}
                 {canTip && (
                   <button type="button" className="btn ghost" onClick={() => setTipOpen(true)}>{t('social.sendTip')}</button>
+                )}
+                {!isSelf && profile?.id && user && (
+                  <ReportForm targetType="user" targetId={profile.id} reportedUserId={profile.id} variant="modal" />
                 )}
               </div>
               {subError && <InlineAlert tone="error">{subError}</InlineAlert>}

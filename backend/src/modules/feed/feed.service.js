@@ -52,7 +52,13 @@ const build = async (userId, page, sort, actor = null, following = false) => {
   if (followingFeed && !userId) throw AppError.unauthorized('Sign in to view posts from people you follow');
   const now = new Date();
   const ads = await AdPost.findAll({
-    where: { status: 'active', startDate: { [Op.lte]: now }, endDate: { [Op.gte]: now } },
+    where: {
+      status: 'active',
+      [Op.and]: [
+        { [Op.or]: [{ startDate: null }, { startDate: { [Op.lte]: now } }] },
+        { [Op.or]: [{ endDate: null }, { endDate: { [Op.gte]: now } }] },
+      ],
+    },
     order: [['id', 'ASC']], limit: 3,
   });
   const adSlots = Math.min(ads.length, Math.max(0, page.limit - 1));

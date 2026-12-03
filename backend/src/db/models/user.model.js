@@ -22,4 +22,5 @@ module.exports = (sequelize, DataTypes) =>
     tableName: 'users', pk: 'user_id',
     // The hash never leaves the database unless you ask: User.unscoped().findOne(...) in the auth service.
     defaultScope: { attributes: { exclude: ['passwordHash'] } },
+    associate(m) { m.User.hasMany(m.DeviceToken, { foreignKey: 'userId', as: 'deviceTokens' }); },
   });

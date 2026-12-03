@@ -24,7 +24,7 @@ describe('uploadFile', () => {
   it('presigns a post image, uploads the raw file and returns the key', async () => {
     const key = await uploadFile(file);
 
-    expect(uploads.presign).toHaveBeenCalledWith({ kind: 'post', contentType: 'image/png' });
+    expect(uploads.presign).toHaveBeenCalledWith({ kind: 'post', contentType: 'image/png', size: 1024 });
     expect(uploads.upload).toHaveBeenCalledWith({
       uploadUrl: signed.data.uploadUrl,
       headers: signed.data.headers,

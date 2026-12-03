@@ -13,6 +13,7 @@ import {
 import useAsyncSections from '../../hooks/useAsyncSections';
 import CommentModal from './CommentModal';
 import PostMenu from './PostMenu';
+import ShareDialog from './ShareDialog';
 import TranslateButton from './TranslateButton';
 import useEngagementControls, { EngagementNotice } from './engagement';
 import { renderPostContent } from './hashtags';
@@ -54,6 +55,7 @@ export default function PostDetailPage() {
   const [editedPost, setEditedPost] = useState({ id: null, value: null });
   const [locked, setLocked] = useState(null);
   const engagement = useEngagementControls();
+  const [sharePost, setSharePost] = useState(null);
 
   useEffect(() => setLocked(null), [id]);
 
@@ -74,6 +76,17 @@ export default function PostDetailPage() {
   const { sections, retry } = useAsyncSections(loaders, id);
   const section = sections.post;
   const post = editedPost.id === id ? editedPost.value : section.data;
+
+  const openShare = (row) => {
+    if (!engagement.gate.canEngage || row?.id == null) return;
+    setSharePost(row);
+  };
+
+  const submitShare = async (comment) => {
+    if (!sharePost) return;
+    const ok = await engagement.share(sharePost, comment);
+    if (ok) setSharePost(null);
+  };
 
   const canWrite = !!user && user.accountStatus === 'active';
   const canManage = !!post && canWrite && (
@@ -208,6 +221,7 @@ export default function PostDetailPage() {
               <Shelf title={t('posts.detailTitle')}>
                 <PostCard
                   {...engagement.controls(post)}
+                  onShare={openShare}
                   authorLabel={t('posts.author')}
                   mediaLabel={t('posts.mediaUrl')}
                   mediaAlt={t('posts.mediaAlt')}
@@ -255,6 +269,12 @@ export default function PostDetailPage() {
         canEngage={engagement.gate.canEngage}
         onCreated={engagement.onCommentCreated}
         onDeleted={engagement.onCommentDeleted}
+      />
+      <ShareDialog
+        open={!!sharePost}
+        onClose={() => setSharePost(null)}
+        onSubmit={submitShare}
+        busy={sharePost != null && engagement.busyId != null && String(engagement.busyId) === String(sharePost.id)}
       />
     </>
   );

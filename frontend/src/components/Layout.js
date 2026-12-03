@@ -15,7 +15,7 @@ import VerifyBanner from './VerifyBanner';
 import Icon from './Icon';
 
 export default function Layout() {
-  const { user, logout, hasRole: canRole } = useAuth();
+  const { user, logout, logoutAll, hasRole: canRole } = useAuth();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -84,7 +84,7 @@ export default function Layout() {
               <LanguageSwitcher />
               <div className="shell-notifications"><NotificationBell /></div>
               {user ? (
-                <UserMenu user={user} logout={logout} />
+                <UserMenu user={user} logout={logout} logoutAll={logoutAll} />
               ) : (
                 <div className="shell-auth">
                   <Link className="nav-link" to="/login">{t('nav.login')}</Link>

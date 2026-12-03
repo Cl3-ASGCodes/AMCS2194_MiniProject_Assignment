@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { hasRole, MODERATION_ROLES, useAuth } from '../../auth/AuthContext';
+import { debugToolsEnabled } from '../../config/features';
 import DiscoveryShelves from '../../components/DiscoveryShelves';
 import Icon from '../../components/Icon';
 import { DataTable, Hero, Shelf, StatusBadge } from '../../components/ui';
@@ -15,7 +16,7 @@ const MODULES = [
   ['modules.forum', '/forum', true, null],
   ['modules.admin', '/admin/ads', true, 'admin'],
   ['modules.skins', '/skins', true, 'user'],
-  ['modules.ads', '/ads/active', true, null],
+  ['modules.ads', '/ads/active', true, null, true],
   ['modules.artwork', null, false, null],
   ['modules.reader', null, false, null],
   ['modules.reports', '/moderation', true, MODERATION_ROLES],
@@ -27,6 +28,7 @@ export default function HomePage() {
   const { user } = useAuth();
   const isCreator = hasRole(user, 'creator');
   const isAdmin = hasRole(user, 'admin');
+  const devAds = isAdmin && debugToolsEnabled();
   const canManageItems = isCreator || isAdmin;
   const moduleAllowed = (role) => {
     if (!role) return true;
@@ -34,7 +36,7 @@ export default function HomePage() {
     if (roles.includes('user')) return Boolean(user);
     return roles.some((name) => hasRole(user, name));
   };
-  const visibleModules = MODULES.filter(([, , , role]) => moduleAllowed(role));
+  const visibleModules = MODULES.filter(([, , , role, devOnly]) => (!devOnly || devAds) && moduleAllowed(role));
   const quickLinks = [
     ['/tiers', t('links.tiers'), t('ux.explore')],
     ['/items', t('links.items'), t('ux.explore')],
@@ -90,7 +92,7 @@ export default function HomePage() {
           ))}
         </div>
       </Shelf>
-      <DiscoveryShelves />
+      <DiscoveryShelves showActiveAds={devAds} />
       <Shelf title={t('moduleHome.intro')} description={t('home.intro')}>
         <DataTable
           className="module-table"

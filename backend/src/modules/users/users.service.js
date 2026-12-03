@@ -9,6 +9,7 @@ const AppError = require('../../utils/AppError');
 const logger = require('../../utils/logger');
 const { invalidateAccount } = require('../../middleware/guards');
 const uploads = require('../uploads/uploads.service');
+const ageGate = require('../../services/ageGate');
 
 const VISIBLE = ['active', 'pending'];
 
@@ -36,6 +37,9 @@ exports.updateProfile = async (userId, input) => {
 
 exports.updateSettings = async (userId, input) => {
   const u = await exports.getMe(userId);
+  if ('birthDate' in input || 'country' in input) {
+    ageGate.assertOldEnough({ birthDate: 'birthDate' in input ? input.birthDate : u.birthDate, country: 'country' in input ? input.country : u.country });
+  }
   await u.update(input);
   await invalidateAccount(userId); // guards cache birth date and country
   return u;

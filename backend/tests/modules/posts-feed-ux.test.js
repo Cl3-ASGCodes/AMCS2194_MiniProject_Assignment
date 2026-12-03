@@ -88,6 +88,21 @@ test('following feed with no follows has no posts but keeps ads and meta', async
   expect(result.meta).toMatchObject({ page: 1, limit: 20, total: 1, hasMore: false });
 });
 
+test('feed ads include active ads with open-ended date windows', async () => {
+  const findAll = jest.spyOn(AdPost, 'findAll').mockResolvedValue([]);
+  jest.spyOn(Follow, 'findAll').mockResolvedValue([]);
+  jest.spyOn(FeedPost, 'count').mockResolvedValue(0);
+  jest.spyOn(FeedPost, 'findAll').mockResolvedValue([]);
+  jest.spyOn(serializer, 'serializePosts').mockResolvedValue([]);
+
+  await feedService.build(5, page, undefined, null, true);
+
+  const where = findAll.mock.calls[0][0].where;
+  expect(where.status).toBe('active');
+  expect(where[Op.and][0][Op.or]).toEqual(expect.arrayContaining([{ startDate: null }]));
+  expect(where[Op.and][1][Op.or]).toEqual(expect.arrayContaining([{ endDate: null }]));
+});
+
 test('post list q filter uses an escaped LIKE and keeps visibility filters', async () => {
   const findAndCount = jest.spyOn(FeedPost, 'findAndCountAll').mockResolvedValue({ rows: [], count: 0 });
   jest.spyOn(serializer, 'serializePosts').mockResolvedValue([]);

@@ -14,9 +14,9 @@ jest.mock('../api/modules', () => ({
   ads: { listActive: jest.fn() },
 }));
 
-const renderShelves = () => render(
+const renderShelves = (props = {}) => render(
   <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-    <DiscoveryShelves />
+    <DiscoveryShelves {...props} />
   </MemoryRouter>,
 );
 
@@ -55,5 +55,15 @@ describe('DiscoveryShelves', () => {
     expect(await screen.findByText('Art print')).toBeTruthy();
     expect(await screen.findByText('feed unavailable')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'common.retry' }).length).toBeGreaterThan(0);
+  });
+
+  it('only loads and renders the Active Ads shelf when explicitly enabled', async () => {
+    renderShelves();
+    expect(ads.listActive).not.toHaveBeenCalled();
+    expect(screen.queryByText('links.activeAds')).toBeNull();
+
+    renderShelves({ showActiveAds: true });
+    await waitFor(() => expect(ads.listActive).toHaveBeenCalled());
+    expect(screen.getAllByText('links.activeAds').length).toBeGreaterThan(0);
   });
 });

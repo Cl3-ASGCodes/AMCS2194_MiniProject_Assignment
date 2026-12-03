@@ -13,7 +13,6 @@ export function buildNavGroups({ t, permissions }) {
         { to: '/', label: t('nav.home'), icon: 'home' },
         { to: '/tiers', label: t('links.tiers'), icon: 'sparkles' },
         { to: '/items', label: t('links.items'), icon: 'market' },
-        { to: '/ads/active', label: t('links.activeAds'), icon: 'chart' },
       ],
     },
     {
@@ -58,6 +57,7 @@ export function buildNavGroups({ t, permissions }) {
       label: t('ux.debug'),
       icon: 'settings',
       links: [
+        ...(debug && admin ? [{ to: '/ads/active', label: t('links.activeAds'), icon: 'chart' }] : []),
         ...(debug && admin ? [{ to: '/tips', label: t('links.tips'), icon: 'gift' }] : []),
       ],
     },

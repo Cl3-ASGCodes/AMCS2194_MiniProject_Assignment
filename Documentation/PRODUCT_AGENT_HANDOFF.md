@@ -31,7 +31,7 @@ Do not copy values from the root `.env` into docs or code. Document variable nam
 
 ## 1. Product snapshot
 
-ACG is an Anime / Comic / Games community platform. The delivered build is full-stack for the assignment modules but backend-heavy for the broader platform spec: auth/profile/upload/notification primitives plus M4/M5/M6/M8, skins, mock-first payments, a committed social layer of backend-enforced post gating, engagement APIs, and creator dashboard reporting, plus committed moderation enforcement with violation tracking, repeated-violation auto-bans, legal evidence snapshots, and JSON/CSV exports.
+ACG is an Anime / Comic / Games community platform. The delivered build is full-stack for the assignment modules but backend-heavy for the broader platform spec: auth/profile/upload/notification primitives plus M4/M5/M6/M8, skins, mock-first payments with opt-in Stripe test-mode routes/config foundation, a committed social layer of backend-enforced post gating, engagement APIs, and creator dashboard reporting, plus committed moderation enforcement with violation tracking, repeated-violation auto-bans, legal evidence snapshots, and JSON/CSV exports.
 
 | Area | Current state |
 |---|---|
@@ -56,7 +56,7 @@ Module status summary:
 | M8 admin/ads | Delivered | Admin ad CRUD, user status, user role grants, dashboard metrics, and public active-ads listing |
 | Roles/moderation/notifications | Delivered, uncommitted enforcement additions | Global/scoped roles, report queue, post/thread moderation, confirmed-violation records, 90-day auto-ban at three violations, admin-only evidence/legal packets, reporter and violator notifications, and own-profile violation banner |
 | Skins | Delivered | Skin item browse/apply/reset; ownership enforced via paid purchases |
-| Payments | Delivered mock-first; Stripe partial | Mock charge helpers and webhook verification exist; no mounted checkout/connect API routes |
+| Payments | Delivered mock-first; Stripe opt-in partial | Mock charge/quote remains default; Stripe config/connect/tip-checkout routes and gated webhook exist, no full Stripe subscription/purchase lifecycle wiring yet |
 | Reader/content/artwork/chat | Planned or schema-only | Tables may exist; no mounted API module |
 | Socket events | Partial | Server and user rooms exist; no module event handlers registered |
 
@@ -203,11 +203,16 @@ Legend: **Public** = no auth; **Auth** = any logged-in user; **Verified** = auth
 |---|---|---|---|---|
 | GET | `/health` | Public | API liveness; path is outside `/api/v1` | `backend/src/app.js:33` |
 | GET | `/docs.json` | Public | Generated OpenAPI 3 document | `backend/src/routes.js:25` |
-| POST | `/payments/webhook` | Stripe signature | Raw-body webhook; dedupes and emits `stripe.<type>` | `backend/src/modules/payments/webhook.js:12` |
+| POST | `/payments/webhook` | Stripe signature, Stripe enabled | Raw-body webhook; dedupes and emits `stripe.<type>` | `backend/src/modules/payments/webhook.js:12` |
+| GET | `/payments/stripe/config` | Public | Stripe opt-in availability/config summary | `backend/src/modules/payments/payments.routes.js` |
+| POST | `/payments/stripe/connect/onboard` | Verified, strict, Stripe enabled | Create Stripe Connect account and onboarding link | `backend/src/modules/payments/payments.routes.js` |
+| POST | `/payments/stripe/checkout/tip` | Verified, strict, Stripe enabled | Create Stripe tip checkout session | `backend/src/modules/payments/payments.routes.js` |
 | POST | `/uploads/presign` | Auth, strict rate | Presigned direct-to-S3 PUT | `backend/src/modules/uploads/uploads.routes.js:10` |
 | GET | `/notifications` | Auth | Paginated notifications, `?unread=1` | `backend/src/modules/notifications/notifications.routes.js:12` |
 | GET | `/notifications/unread-count` | Auth | Unread count | `backend/src/modules/notifications/notifications.routes.js:16` |
 | POST | `/notifications/read` | Auth | Mark selected or all notifications read | `backend/src/modules/notifications/notifications.routes.js:19` |
+| POST | `/notifications/device-tokens` | Auth | Register web/device push token | `backend/src/modules/notifications/notifications.routes.js` |
+| DELETE | `/notifications/device-tokens` | Auth | Remove web/device push token | `backend/src/modules/notifications/notifications.routes.js` |
 
 ### 4.2 Auth and users
 
@@ -452,9 +457,9 @@ Do not rename tables or columns. Additive migrations belong in `backend/src/db/m
 | `backend/src/services/moderation.js` | Local blocklist text check; image check is effectively a stub |
 | `backend/src/services/tags.js` | Polymorphic tag set/get/search |
 | `backend/src/services/geoip.js` | Optional GeoIP lookup |
-| `backend/src/services/stripe.js` | Lazy Stripe client plus connect/checkout/webhook helper functions; webhook verification is mounted, but no API route calls the checkout/connect helpers yet |
+| `backend/src/services/stripe.js` | Lazy Stripe client plus connect/checkout/webhook helpers; webhook verification is mounted and payments module exposes opt-in config/connect/tip-checkout routes when Stripe is enabled |
 
-Payment accounting rule: marketplace prices are treated as MYR base amounts. `Purchase.amount`, `Purchase.currency`, and `Tip.amount` record MYR base plus fee metadata; regional currency conversion affects `amountCharged` in the charge result, not stored base amounts.
+Payment accounting rule: marketplace prices are treated as MYR base amounts. `Purchase.amount`, `Purchase.currency`, and `Tip.amount` record MYR base plus fee metadata; regional currency conversion affects `amountCharged` in the charge result, not stored base amounts. Mock charge responses include stable fields: `ref,status,amountBaseMYR,platformFeeMYR,amountCharged,currency,route`.
 
 ## 7. Dev tester surfaces
 
@@ -589,7 +594,7 @@ Jest uses `forceExit: true` because Redis/Socket handles remain open; this is a 
 | Older README/Stack wording implied shared Redis-backed rate limiting | `rate-limit-redis` is installed but `backend/src/middleware/rateLimit.js` configures no store; limits are process-local |
 | `README.md` and `docker-compose.dev.yml` historically referenced `S3_FORCE_PATH_STYLE` | README now labels it legacy/no-op; `backend/src/services/storage.js:7` hardcodes `forcePathStyle: true`; no such env var is parsed |
 | Services table previously said "6% platform fee" | Default remains 6%, but it is configurable via `PLATFORM_FEE_PERCENT` / `STRIPE_PLATFORM_FEE_PERCENT` |
-| Stripe checkout/connect flows described as absent | Helper functions exist in `backend/src/services/stripe.js`; no API route calls them |
+| Stripe checkout/connect flows described as absent | Opt-in Stripe config/connect/tip-checkout routes now exist; full checkout/subscription/purchase lifecycle wiring and frontend UX remain partial |
 | Older README wording said sharp, translation, email and FX all use BullMQ | README now says heavy work queues generally; worker only registers `mail`, `retention`, and `fx` (`backend/src/worker.js:7-11`) |
 | Older modelBase wording implied soft delete | `backend/src/db/modelBase.js:9` sets `paranoid: false`; underscores come from `backend/src/db/index.js:10` |
 | Earlier snapshots said comments/likes/follows/shares/forum replies had no API surface | All five now have mounted engagement/reply APIs and models |
@@ -602,11 +607,11 @@ Jest uses `forceExit: true` because Redis/Socket handles remain open; this is a 
 
 - Frontend module pages are functional but partial: they use existing components/local state, not React Query/RHF/Tailwind; i18n strings are machine-written and need native review; no browser automation covers them yet.
 - Moderation enforcement has integration and component coverage but no browser click-through for admin action controls, legal packet downloads, profile banner, or violation notification rendering.
-- Stripe webhook verifies, dedupes, and emits events, but no `stripe.*` consumers are registered.
+- Stripe webhook verifies, dedupes, and emits events when Stripe is enabled, but no `stripe.*` business consumers are registered yet.
 - Socket server exists, but no module handlers are registered.
 - Push delivery is present as a helper but not integrated end-to-end.
 - Several broader-platform schema tables (content, chapters, artwork, messaging, commissions) still have no API surface; social engagement tables now do.
-- Optional integrations (DeepL, Stripe, Firebase, GeoIP, image moderation) return 503/no-op until configured.
+- Optional integrations (DeepL, Stripe, Firebase, GeoIP, image moderation) return 503/no-op until configured. Image moderation supports `none/mock/external` adapter wiring; external provider requires endpoint/key.
 - No CI, no frontend lint script, no end-to-end browser automation.
 - Validation spec sign-off sheet is blank; use the module status summary in section 1 for a coarse delivered/partial/planned view, not formal acceptance.
 - Dev/OAuth-style token minting is intentionally powerful; keep it non-production only.

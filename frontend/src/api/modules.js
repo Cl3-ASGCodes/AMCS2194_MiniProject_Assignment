@@ -28,6 +28,7 @@ export const auth = {
   verifyEmail: (body) => unwrap(api.post('/auth/verify-email', body)),
   resendVerification: () => unwrap(api.post('/auth/resend-verification', {})),
   changePassword: (body) => unwrap(api.post('/auth/change-password', body)),
+  logoutAll: () => unwrap(api.post('/auth/logout-all')),
 };
 
 export const users = {
@@ -48,6 +49,8 @@ export const notifications = {
   unreadCount: (options = {}) => getOptional('/notifications/unread-count', options),
   list: (params = {}, options = {}) => get('/notifications', params, options),
   markRead: (body = {}) => unwrap(api.post('/notifications/read', body)),
+  registerDeviceToken: (body) => unwrap(api.post('/notifications/device-tokens', body)),
+  unregisterDeviceToken: (body) => unwrap(api.delete('/notifications/device-tokens', { data: body })),
 };
 
 export const tiers = {
@@ -76,6 +79,12 @@ export const purchases = {
   create: (body, options = {}) => unwrap(api.post('/purchases', body, withPaymentHeaders(options))),
   quote: (params = {}, options = {}) => get('/purchases/quote', params, options),
   mine: (params = {}, options = {}) => get('/purchases/me', params, options),
+};
+
+export const payments = {
+  stripeConfig: (options = {}) => getOptional('/payments/stripe/config', options),
+  createStripeConnectOnboard: (body) => unwrap(api.post('/payments/stripe/connect/onboard', body)),
+  createStripeTipCheckout: (body) => unwrap(api.post('/payments/stripe/checkout/tip', body)),
 };
 
 export const tips = {

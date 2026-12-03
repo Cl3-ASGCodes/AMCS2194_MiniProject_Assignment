@@ -29,5 +29,15 @@ const exists = async (key) => {
   try { await internal.send(new HeadObjectCommand({ Bucket, Key: key })); return true; } catch (_) { return false; }
 };
 const remove = (key) => internal.send(new DeleteObjectCommand({ Bucket, Key: key }));
+const getObjectBuffer = async (key) => {
+  try {
+    const res = await internal.send(new GetObjectCommand({ Bucket, Key: key }));
+    const chunks = [];
+    for await (const chunk of res.Body) chunks.push(Buffer.from(chunk));
+    return { buffer: Buffer.concat(chunks), contentType: res.ContentType || 'application/octet-stream' };
+  } catch (_) {
+    return null;
+  }
+};
 
-module.exports = { presignPut, presignGet, urlFor, exists, remove };
+module.exports = { presignPut, presignGet, urlFor, exists, remove, getObjectBuffer };

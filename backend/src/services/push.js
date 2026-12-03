@@ -11,7 +11,6 @@ const init = () => {
 };
 
 // send(['deviceToken', ...], { title, body, data }). Returns tokens FCM says are dead so the caller can delete them.
-// Mapping userId -> device tokens needs a table that belongs to the mobile/users work, so it is not here yet.
 const send = async (tokens, { title, body, data = {} }) => {
   const m = init();
   if (!m) { logger.debug('push skipped: Firebase not configured'); return { sent: 0, failed: 0, invalidTokens: [], skipped: true }; }

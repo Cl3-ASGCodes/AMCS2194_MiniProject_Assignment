@@ -103,6 +103,7 @@ export function AuthProvider({ children }) {
     register: async (body) => apply((await api.post('/auth/register', body)).data.data),
     login: async (body) => apply((await api.post('/auth/login', body)).data.data),
     logout: async () => { try { await api.post('/auth/logout'); } finally { clear(); } },
+    logoutAll: async () => { try { await api.post('/auth/logout-all'); } finally { clear(); } },
     reloadUser,
     applySession: apply,
   }), [user, status, setUser, canRole, apply, clear, reloadUser]);

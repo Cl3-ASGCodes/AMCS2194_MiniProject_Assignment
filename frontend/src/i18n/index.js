@@ -7,7 +7,7 @@ const resources = {
   en: { translation: {
     appName: 'ACG Platform', loading: 'Loading…', save: 'Save', saved: 'Saved', skip: 'Skip', delete: 'Delete', language: 'Language',
     email: 'Email', password: 'Password', username: 'Username',
-    nav: { home: 'Home', profile: 'Profile', settings: 'Settings', login: 'Sign in', register: 'Sign up', logout: 'Sign out' },
+    nav: { home: 'Home', profile: 'Profile', settings: 'Settings', login: 'Sign in', register: 'Sign up', logout: 'Sign out', logoutAll: 'Sign out all devices' },
     auth: {
       loginTitle: 'Sign in', identifier: 'Email or username', loginBtn: 'Sign in', registerTitle: 'Create an account', registerBtn: 'Sign up',
       forgot: 'Forgot password?', forgotTitle: 'Reset your password', sendLink: 'Send reset link', linkSent: 'If that email exists, a link is on its way.',

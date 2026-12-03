@@ -10,6 +10,7 @@ const logger = require('../../utils/logger');
 const events = require('../../services/events');
 const mail = require('../../services/mail');
 const audit = require('../../services/audit');
+const ageGate = require('../../services/ageGate');
 const { signAccessToken } = require('../../middleware/auth');
 const { invalidateAccount } = require('../../middleware/guards');
 
@@ -30,6 +31,7 @@ const queueMail = async (template, user, path, token) => {
 const sendVerification = async (user) => queueMail('verifyEmail', user, '/verify-email', await oneTime.create(EmailVerification, user.id, 24));
 
 exports.register = async (input, meta) => {
+  ageGate.assertOldEnough({ birthDate: input.birthDate, country: input.country });
   const taken = await User.findOne({ where: { [Op.or]: [{ username: input.username }, { email: input.email }] }, attributes: ['id', 'email'] });
   if (taken) throw AppError.conflict(taken.email === input.email ? 'Email already registered' : 'Username already taken');
   const passwordHash = await password.hash(input.password);
@@ -39,6 +41,8 @@ exports.register = async (input, meta) => {
       username: input.username, email: input.email, passwordHash,
       displayName: input.displayName ? sanitize.plain(input.displayName, 100) : input.username,
       language: input.language || 'en',
+      ...(input.birthDate ? { birthDate: input.birthDate } : {}),
+      ...(input.country ? { country: input.country } : {}),
     });
   } catch (e) {
     if (e.name === 'SequelizeUniqueConstraintError') throw AppError.conflict('Username or email already in use');

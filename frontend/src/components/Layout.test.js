@@ -45,6 +45,7 @@ describe('Layout navigation', () => {
     expect(screen.queryByText('ux.operations')).toBeNull();
     expect(screen.getAllByText('nav.home').length).toBeGreaterThan(0);
     expect(screen.getByText('nav.login')).toBeTruthy();
+    expect(screen.queryByText('links.activeAds')).toBeNull();
   });
 
   it('moves personal and creator links into My space for verified users', () => {
@@ -78,14 +79,24 @@ describe('Layout navigation', () => {
     expect(screen.queryByText('links.forumManage')).toBeNull();
   });
 
-  it('shows Debug with tips only for admins when the dev role switcher is enabled', () => {
+  it('shows Debug with dev-only pages only for admins when the dev role switcher is enabled', () => {
     process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = '1';
     useAuth.mockReturnValue({ user: { id: 4, roles: ['admin'], accountStatus: 'active' }, logout: jest.fn() });
     renderLayout();
 
     expect(screen.getAllByText('ux.debug').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('links.tips').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('links.activeAds')[0].closest('a').getAttribute('href')).toBe('/ads/active');
     expect(screen.getAllByText('links.tips')[0].closest('a').getAttribute('href')).toBe('/tips');
+  });
+
+  it('hides Debug dev-only pages from non-admins even when the flag is enabled', () => {
+    process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = '1';
+    useAuth.mockReturnValue({ user: { id: 6, roles: ['user'], accountStatus: 'active' }, logout: jest.fn() });
+    renderLayout();
+
+    expect(screen.queryByText('ux.debug')).toBeNull();
+    expect(screen.queryByText('links.activeAds')).toBeNull();
+    expect(screen.queryByText('links.tips')).toBeNull();
   });
 
   it('hides Debug when the dev role switcher flag is off', () => {
@@ -93,6 +104,7 @@ describe('Layout navigation', () => {
     renderLayout();
 
     expect(screen.queryByText('ux.debug')).toBeNull();
+    expect(screen.queryByText('links.activeAds')).toBeNull();
     expect(screen.queryByText('links.tips')).toBeNull();
   });
 

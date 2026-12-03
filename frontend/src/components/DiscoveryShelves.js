@@ -41,20 +41,20 @@ function DiscoveryCard({ to, image, imageAlt, label, title, meta, badge, icon = 
     : <article className="discovery-card">{body}</article>;
 }
 
-export default function DiscoveryShelves() {
+export default function DiscoveryShelves({ showActiveAds = false }) {
   const { t } = useTranslation();
   const loaders = useMemo(() => ({
     posts: (params, options) => posts.list(params, options),
     items: (params, options) => items.list(params, options),
     tiers: (params, options) => tiers.list(params, options),
-    ads: (params, options) => ads.listActive(params, options),
-  }), []);
+    ...(showActiveAds ? { ads: (params, options) => ads.listActive(params, options) } : {}),
+  }), [showActiveAds]);
   const params = useMemo(() => ({
     posts: { limit: CAP, sort: 'relevance' },
     items: { limit: CAP },
     tiers: { limit: CAP },
-    ads: { limit: 4 },
-  }), []);
+    ...(showActiveAds ? { ads: { limit: 4 } } : {}),
+  }), [showActiveAds]);
   const { sections, retry } = useAsyncSections(loaders, params);
 
   const renderSection = (name, title, renderCard, emptyText) => {
@@ -124,7 +124,7 @@ export default function DiscoveryShelves() {
           icon="sparkles"
         />
       ), t('common.empty'))}
-      {renderSection('ads', t('links.activeAds'), (ad, index) => (
+      {showActiveAds && renderSection('ads', t('links.activeAds'), (ad, index) => (
         <DiscoveryCard
           key={ad?.id || `ad-${index}`}
           image={firstValue(ad, ['imageUrl', 'mediaUrl', 'coverUrl'])}

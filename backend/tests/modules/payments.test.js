@@ -34,6 +34,21 @@ test('a .13 base amount deterministically fails', async () => {
   expect(failed.ref).toMatch(/^mock_\d+_[a-f0-9]+$/);
 });
 
+test('charge returns stable mock contract fields', async () => {
+  const charge = await payments.charge({ amount: 10, currency: 'USD', sourceCurrency: 'USD', country: 'US', userId: 7, description: 'Test' });
+  expect(charge).toEqual(expect.objectContaining({
+    ref: expect.stringMatching(/^mock_\d+_[a-f0-9]+$/),
+    status: 'paid',
+    amountBaseMYR: 45,
+    platformFeeMYR: 2.7,
+    amountCharged: 10,
+    currency: 'USD',
+    route: 'global',
+    userId: '7',
+    description: 'Test',
+  }));
+});
+
 test('the explicit fail flag also fails a charge', async () => {
   const charge = await payments.charge({ amount: 5, currency: 'MYR', fail: true });
   expect(charge.status).toBe('failed');

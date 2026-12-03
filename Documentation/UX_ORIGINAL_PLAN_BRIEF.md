@@ -68,7 +68,7 @@ Status comes from the handoff; "UX action" says what an agent should do.
 | M4 Subscription & Marketplace | Delivered (tiers, subscriptions, items, purchases, tips) | `/tiers`, `/items`, `/checkout/:id`, `/tips`, `/subscriptions/me`, `/purchases/me`, `/creator/tiers`, `/creator/items` | Core UX target. Fee transparency, receipts, access badges. |
 | M5 Social Microblogging & Feed | Delivered (posts CRUD, feed, relevance sort) | `/feed`, `/posts`, `/posts/:id` | Core UX target. Comments/re-shares/hashtags/trending are **not** delivered; do not fake. Translation is backend-capable (DeepL, 503 if unconfigured) but has no mounted post-translate route in the handoff; report before adding a button. |
 | M6 Game & Anime Forum | Delivered (categories list/create, thread CRUD, search) | `/forum`, `/forum/threads`, `/forum/threads/:id` | Core UX target. Wiki/official updates/replies are not delivered. |
-| M7 Reporting System | Schema only, no mounted API | No route | **Gap vs the plan's safety promise.** Do not add a fake Report button. Either stop and report, or add a clearly disabled "Reporting coming soon" affordance only if the user approves. |
+| M7 Reporting System | Delivered moderation/reporting backend + partial UI | Report flows exist in feed/forum/profile surfaces | Keep report actions clear, accessible, and role-safe; do not fake unavailable moderation operations. |
 | M8 Admin System | Delivered (ads CRUD, user status, public active ads) | `/admin/ads`, `/admin/users`, `/ads/active` | Core UX target. Ad labelling and admin clarity. |
 
 ### 2.2 Extras → UX status

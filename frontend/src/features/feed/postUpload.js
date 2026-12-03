@@ -10,7 +10,7 @@ export async function uploadFile(file) {
   if (file.size > MAX_SIZE) {
     throw new Error('File too large. Maximum image size is 10MB.');
   }
-  const signed = await uploads.presign({ kind: 'post', contentType: file.type });
+  const signed = await uploads.presign({ kind: 'post', contentType: file.type, size: file.size });
   const details = signed?.data ?? signed;
   if (!details?.uploadUrl || !details?.key) throw new Error('Upload details are missing from the presigned response');
   await uploads.upload({

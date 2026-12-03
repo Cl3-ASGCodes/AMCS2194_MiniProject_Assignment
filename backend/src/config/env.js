@@ -58,6 +58,13 @@ const schema = z.object({
   FX_API_URL: z.string().default('https://open.er-api.com/v6/latest/USD'),
   FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
   MODERATION_BLOCKLIST: z.string().optional(), // comma-separated terms for the local text filter
+  IMAGE_MODERATION_PROVIDER: z.enum(['none', 'mock', 'external']).default('none'),
+  IMAGE_MODERATION_ENDPOINT: z.string().optional(),
+  IMAGE_MODERATION_API_KEY: z.string().optional(),
+  AGE_GATE_DEFAULT_MIN_AGE: z.coerce.number().int().min(0).default(13),
+  RETENTION_DEFAULT_DAYS: z.coerce.number().int().min(1).optional(),
+  RATE_LIMIT_REDIS: z.string().default('true'),
+  STRIPE_ENABLED: z.string().default('false'),
 });
 
 const parsed = schema.safeParse(process.env);

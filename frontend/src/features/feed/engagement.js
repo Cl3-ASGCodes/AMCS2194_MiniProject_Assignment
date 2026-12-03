@@ -86,8 +86,8 @@ export default function useEngagementControls() {
     }
   }, [adjustCount, canAct, notify, patch, t]);
 
-  const share = useCallback(async (post) => {
-    if (!canAct(post)) return;
+  const share = useCallback(async (post, comment = '') => {
+    if (!canAct(post)) return false;
     const previous = post.shareCount != null ? { shareCount: post.shareCount } : {};
     setBusyId(post.id);
     setNotice(null);
@@ -95,14 +95,17 @@ export default function useEngagementControls() {
       patch(post.id, { shareCount: Number(post.shareCount || 0) + 1 });
     }
     try {
-      await engagement.share(post.id, {});
+      const body = comment ? { comment } : {};
+      await engagement.share(post.id, body);
       if (post.shareCount == null) adjustCount(post, 'shareCount', 1);
       setNotice({ tone: 'success', text: t('social.shareCreated') });
+      return true;
     } catch (err) {
       if (Object.keys(previous).length) patch(post.id, previous);
       const text = errorMessage(err);
       setNotice({ tone: 'error', text });
       notify(text, 'error');
+      return false;
     } finally {
       setBusyId(null);
     }
@@ -138,6 +141,8 @@ export default function useEngagementControls() {
     gate,
     notice,
     controls,
+    busyId,
+    share,
     commentPost,
     closeComment,
     onCommentCreated,

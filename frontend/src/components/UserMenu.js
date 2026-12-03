@@ -10,7 +10,7 @@ const initialsFor = (value) => value
   .map((part) => part[0].toUpperCase())
   .join('');
 
-export default function UserMenu({ user, logout }) {
+export default function UserMenu({ user, logout, logoutAll }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
@@ -64,6 +64,12 @@ export default function UserMenu({ user, logout }) {
             <Icon name="logout" size={17} />
             {t('nav.logout')}
           </button>
+          {logoutAll && (
+            <button type="button" onClick={() => { setOpen(false); logoutAll(); }}>
+              <Icon name="logout" size={17} />
+              {t('nav.logoutAll')}
+            </button>
+          )}
         </div>
       )}
     </div>

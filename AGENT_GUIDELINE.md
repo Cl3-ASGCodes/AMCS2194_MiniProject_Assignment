@@ -37,7 +37,7 @@ Reporting/moderation was originally listed here but is now delivered in this bra
 
 1. Comments and re-shares on FeedPost (needs new `Comment` and `Share` tables; update UML + ERD in the same change).
 2. A dedicated `Skin` table instead of using MarketplaceItem.
-3. Real Stripe test-mode checkout/connect routes wired to the existing helpers in `backend/src/services/stripe.js` (no `PaymentProvider` switch exists).
+3. Complete Stripe test-mode lifecycle wiring (subscriptions/purchases/tips end-to-end, webhook consumers, frontend opt-in UX). Opt-in Stripe config/connect/tip-checkout foundations now exist; do not claim full Stripe parity.
 
 If you do a potential, say so explicitly in your handoff report.
 

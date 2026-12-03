@@ -58,7 +58,7 @@ export default {
     },
     social: {
       viewProfile: 'View profile', engagement: 'Engagement', like: 'Like', liked: 'Liked', comment: 'Comment', comments: 'Comments',
-      repost: 'Repost', share: 'Share', shareNote: 'Share this post', addComment: 'Write a comment', noComments: 'No comments yet',
+      repost: 'Repost', share: 'Share', shareNote: 'Share this post', shareComment: 'Add a comment (optional)', addComment: 'Write a comment', noComments: 'No comments yet',
       reply: 'Reply', replies: 'Replies', follow: 'Follow', following: 'Following', followers: 'Followers', locked: 'Locked',
       lockedPost: 'Subscriber-only post', lockedTeaser: 'Locked preview', lockedExcerpt: 'Subscribe to reveal this post.',
       lockedText: 'This post is for supporters.', subscriptionRequired: 'Subscription required', unlock: 'Unlock post',
@@ -300,7 +300,7 @@ export default {
     },
     social: {
       viewProfile: 'Lihat profil', engagement: 'Interaksi', like: 'Suka', liked: 'Disukai', comment: 'Komen', comments: 'Komen',
-      repost: 'Kongsi semula', share: 'Kongsi', shareNote: 'Kongsi siaran ini', addComment: 'Tulis komen', noComments: 'Belum ada komen',
+      repost: 'Kongsi semula', share: 'Kongsi', shareNote: 'Kongsi siaran ini', shareComment: 'Tambah komen (pilihan)', addComment: 'Tulis komen', noComments: 'Belum ada komen',
       reply: 'Balas', replies: 'Balasan', follow: 'Ikuti', following: 'Mengikuti', followers: 'Pengikut', locked: 'Dikunci',
       lockedPost: 'Siaran untuk pelanggan', lockedTeaser: 'Pratonton terkunci', lockedExcerpt: 'Langgan untuk melihat siaran ini.',
       lockedText: 'Siaran ini untuk penyokong.', subscriptionRequired: 'Langganan diperlukan', unlock: 'Buka siaran',
@@ -542,7 +542,7 @@ export default {
     },
     social: {
       viewProfile: '查看资料', engagement: '互动', like: '喜欢', liked: '已喜欢', comment: '评论', comments: '评论',
-      repost: '转发', share: '分享', shareNote: '分享这条动态', addComment: '写下评论', noComments: '还没有评论',
+      repost: '转发', share: '分享', shareNote: '分享这条动态', shareComment: '添加评论（可选）', addComment: '写下评论', noComments: '还没有评论',
       reply: '回复', replies: '回复', follow: '关注', following: '已关注', followers: '粉丝', locked: '已锁定',
       lockedPost: '订阅者专属动态', lockedTeaser: '锁定预览', lockedExcerpt: '订阅后查看此动态。',
       lockedText: '此动态仅供支持者查看。', subscriptionRequired: '需要订阅', unlock: '解锁动态',
@@ -784,7 +784,7 @@ export default {
     },
     social: {
       viewProfile: 'プロフィールを見る', engagement: 'エンゲージメント', like: 'いいね', liked: 'いいね済み', comment: 'コメント', comments: 'コメント',
-      repost: 'リポスト', share: 'シェア', shareNote: 'この投稿をシェア', addComment: 'コメントを書く', noComments: 'コメントはまだありません',
+      repost: 'リポスト', share: 'シェア', shareNote: 'この投稿をシェア', shareComment: 'コメントを追加（任意）', addComment: 'コメントを書く', noComments: 'コメントはまだありません',
       reply: '返信', replies: '返信', follow: 'フォロー', following: 'フォロー中', followers: 'フォロワー', locked: 'ロック済み',
       lockedPost: '購読者限定投稿', lockedTeaser: 'ロックされたプレビュー', lockedExcerpt: '購読するとこの投稿を表示できます。',
       lockedText: 'この投稿はサポーター限定です。', subscriptionRequired: '購読が必要です', unlock: '投稿を解除',

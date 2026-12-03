@@ -13,6 +13,7 @@ import useAsyncSections from '../../hooks/useAsyncSections';
 import CommentModal from './CommentModal';
 import PostComposer from './PostComposer';
 import PostMenu from './PostMenu';
+import ShareDialog from './ShareDialog';
 import TranslateButton from './TranslateButton';
 import useEngagementControls, { EngagementNotice } from './engagement';
 import { renderPostContent } from './hashtags';
@@ -57,6 +58,7 @@ export default function FeedPage() {
   const [editError, setEditError] = useState('');
   const [busyKey, setBusyKey] = useState('');
   const engagement = useEngagementControls();
+  const [sharePost, setSharePost] = useState(null);
 
   const loaders = useMemo(() => ({
     items: (params, { signal }) => feed.list(params, { signal }),
@@ -107,6 +109,17 @@ export default function FeedPage() {
     setEditingId(null);
     setPage(1);
     if (page === 1) retry('items');
+  };
+
+  const openShare = (post) => {
+    if (!engagement.gate.canEngage || post?.id == null) return;
+    setSharePost(post);
+  };
+
+  const submitShare = async (comment) => {
+    if (!sharePost) return;
+    const ok = await engagement.share(sharePost, comment);
+    if (ok) setSharePost(null);
   };
 
   const prependCreated = (created) => {
@@ -188,6 +201,7 @@ export default function FeedPage() {
         <PostCard
           key={`post-${post?.id || index}`}
           {...engagement.controls(post)}
+          onShare={openShare}
           badge={t('feed.postLabel')}
           authorLabel={t('posts.author')}
           mediaLabel={t('posts.mediaUrl')}
@@ -337,6 +351,12 @@ export default function FeedPage() {
         canEngage={engagement.gate.canEngage}
         onCreated={engagement.onCommentCreated}
         onDeleted={engagement.onCommentDeleted}
+      />
+      <ShareDialog
+        open={!!sharePost}
+        onClose={() => setSharePost(null)}
+        onSubmit={submitShare}
+        busy={sharePost != null && engagement.busyId != null && String(engagement.busyId) === String(sharePost.id)}
       />
     </>
   );

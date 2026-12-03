@@ -23,6 +23,7 @@ router.use('/forum', require('./modules/forum/forum.routes'));
 router.use('/moderation', require('./modules/moderation/moderation.routes'));
 router.use('/admin', require('./modules/admin/admin.routes'));
 router.use('/ads', require('./modules/ads/ads.routes'));
+router.use('/payments', require('./modules/payments/payments.routes'));
 
 if (env.NODE_ENV !== 'production') router.use('/dev', require('./modules/devtools/devtools.routes')); // tester API
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import FeedPage from './FeedPage';
 
@@ -190,6 +190,9 @@ describe('FeedPage', () => {
     expect(await screen.findByRole('button', { name: /social.liked/ })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /social.repost/ }));
+    const shareDialog = await screen.findByRole('dialog');
+    const shareButtons = within(shareDialog).getAllByRole('button', { name: 'social.repost' });
+    fireEvent.click(shareButtons[shareButtons.length - 1]);
     await waitFor(() => expect(engagement.share).toHaveBeenCalledWith(1, {}));
 
     fireEvent.click(screen.getByRole('button', { name: /social.comment/ }));
