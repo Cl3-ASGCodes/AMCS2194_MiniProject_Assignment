@@ -1,0 +1,264 @@
+.page .auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(320px, .95fr);
+  align-items: stretch;
+  gap: var(--space-6);
+  min-height: calc(100vh - 220px);
+  padding: var(--space-4) 0;
+}
+
+.page .auth-art {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--creator-accent) 25%, var(--line));
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--creator-accent) 38%, transparent), transparent 32%),
+    radial-gradient(circle at 74% 72%, color-mix(in srgb, var(--community-accent) 34%, transparent), transparent 36%),
+    linear-gradient(145deg, var(--surface-2), var(--surface));
+  box-shadow: var(--shadow-lg);
+}
+
+.page .auth-art-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--txt) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--txt) 6%, transparent) 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 70%, transparent);
+}
+
+.page .auth-art-mark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border: 1px solid color-mix(in srgb, var(--creator-accent) 38%, var(--line));
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--creator-accent) 14%, var(--surface));
+  color: var(--creator-accent);
+  box-shadow: var(--shadow-md);
+}
+
+.page .auth-art-stack {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 54px);
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.page .auth-art-pill {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1px solid color-mix(in srgb, var(--community-accent) 26%, var(--line));
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--community-accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.page .auth-art-orbit {
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border: 1px solid color-mix(in srgb, var(--txt) 12%, transparent);
+  border-radius: 50%;
+  transform: rotate(-18deg) scaleY(.65);
+}
+
+.page .auth-panel {
+  display: grid;
+  align-content: center;
+  justify-items: stretch;
+}
+
+.page .auth-panel .card.narrow {
+  width: min(100%, 460px);
+  justify-self: center;
+  border-color: color-mix(in srgb, var(--creator-accent) 18%, var(--line));
+  box-shadow: var(--shadow-lg);
+}
+
+.page .settings-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.page .settings-layout > .card:first-child {
+  grid-column: 1 / -1;
+}
+
+.page .settings-layout .settings-danger {
+  border-color: color-mix(in srgb, var(--danger, #dc2626) 35%, var(--line));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--danger, #dc2626) 6%, var(--surface)), var(--surface) 55%);
+}
+
+.page .dashboard-controls {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--creator-accent) 16%, var(--line));
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--creator-accent) 6%, var(--surface)), var(--surface) 60%);
+}
+
+.page .dashboard-grid > .card,
+.page .dashboard-grid > section {
+  min-width: 0;
+}
+
+.page .ops-panel-head {
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.page .admin-table,
+.page .ops-table,
+.page .data-table {
+  font-size: var(--font-sm);
+}
+
+.page .admin-table th,
+.page .ops-table th,
+.page .data-table th {
+  color: var(--muted);
+  font-size: var(--font-2xs);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.page .role-manager {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--community-accent) 20%, var(--line));
+  border-radius: var(--radius);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--community-accent) 6%, var(--surface)), var(--surface) 60%);
+}
+
+.page .role-manager form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.page .legal-tools {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--creator-accent) 22%, var(--line));
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--creator-accent) 6%, var(--surface)), var(--surface) 65%);
+}
+
+.page .moderation-report-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.page .moderation-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  align-items: end;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.page .moderation-row .actions {
+  flex-wrap: wrap;
+}
+
+.page .ad-preview-panel {
+  position: sticky;
+  top: 92px;
+  align-self: start;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.page .ui-state-page {
+  position: relative;
+  overflow: hidden;
+  margin: var(--space-6) auto;
+  text-align: center;
+}
+
+.page .ui-state-page::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: linear-gradient(90deg, var(--creator-accent), var(--community-accent), var(--discovery-accent));
+}
+
+.page .ui-state-page .state-mark {
+  margin: 0 auto var(--space-3);
+  border-radius: 22px;
+}
+
+.page .ui-state-page .btn {
+  justify-self: center;
+  width: min(100%, 240px);
+}
+
+@media (max-width: 900px) {
+  .page .auth-layout {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .page .auth-art {
+    min-height: 180px;
+  }
+
+  .page .auth-art-stack,
+  .page .auth-art-orbit {
+    display: none;
+  }
+
+  .page .ad-preview-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 767px) {
+  .page .auth-layout {
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+  }
+
+  .page .auth-art {
+    min-height: 120px;
+    border-radius: var(--radius);
+  }
+
+  .page .settings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .page .moderation-controls {
+    grid-template-columns: 1fr;
+  }
+}

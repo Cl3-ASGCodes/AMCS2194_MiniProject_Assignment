@@ -16,7 +16,7 @@
 
   // ---------- http ----------
   async function api(method, path, body, opts = {}) {
-    const headers = {};
+    const headers = { 'X-Dev-Bypass': '1' };
     const token = opts.token !== undefined ? opts.token : state.token;
     if (opts.auth !== false && token) headers.Authorization = `Bearer ${token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -40,8 +40,9 @@
     const box = $('#auth'); box.replaceChildren();
     const role = el('select', { title: 'role' }, ['user', 'creator', 'moderator', 'admin'].map((r) => el('option', { value: r, ...(r === (localStorage.getItem('acg_dev_role') || 'user') && { selected: 'selected' }) }, r)));
     const who = el('span', { id: 'who' });
-    const showWho = () => { const p = decode(state.token); who.textContent = p ? `signed in: user #${p.sub} (${p.role})` : 'not signed in'; };
+    const showWho = () => { const p = decode(state.token); who.textContent = p ? `signed in: user #${p.sub || p.uid || p.id} (${p.role})` : 'not signed in'; };
     box.append(
+      el('a', { href: '/dev/deliverables.html' }, 'Endpoint deliverables tester'),
       'dev account', role,
       el('button', { onclick: async () => { await mint(role.value); showWho(); } }, 'Mint token'),
       el('button', { class: 'ghost', onclick: () => { setToken(''); showWho(); } }, 'Sign out'), who,
@@ -79,7 +80,6 @@
   const txt = (n, l, v = '') => ({ n, l, t: 'text', v });
   const area = (n, l, v = '') => ({ n, l, t: 'textarea', v });
   const num = (n, l, v) => ({ n, l, t: 'number', v });
-  const ROLES = ['user', 'creator', 'moderator', 'admin'];
 
   const groups = [
     { name: 'System', cards: [
@@ -207,6 +207,15 @@
   const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
   const skip = (reason) => ({ skip: reason });
   const optional = (r, ok) => (r.status === 503 ? skip(`not configured (${r.body?.error?.code})`) : (expect(r.ok, `status ${r.status} ${JSON.stringify(r.body).slice(0, 120)}`), ok && ok(r.body.data)));
+  const mintAs = async (role) => {
+    const r = await api('POST', A('/dev/token'), { role }, { auth: false });
+    expect(r.ok, `mint ${role}: ${r.status}`);
+    return r.body.data;
+  };
+  const inWindow = () => ({
+    startDate: new Date(Date.now() - 86400000).toISOString(),
+    endDate: new Date(Date.now() + 86400000).toISOString(),
+  });
 
   const suite = [
     ['Health + Server-Timing', async () => { const r = await api('GET', '/health', undefined, { auth: false }); expect(r.ok && r.body.ok, `status ${r.status}`); expect(/app;dur=/.test(r.headers.timing || ''), 'Server-Timing header missing'); }],
@@ -253,6 +262,162 @@
     ['Translate (DeepL)', async () => optional(await api('POST', A('/dev/translate'), { text: 'Hello', target: 'ja' }), (d) => expect(d.text, 'empty'))],
     ['Translate: Malay reported unsupported', async () => { const r = await api('POST', A('/dev/translate'), { text: 'Hello', target: 'ms' }); if (r.status === 503) return skip('DeepL not configured'); expect(r.status === 422, `status ${r.status}`); }],
     ['Queue email', async () => optional(await api('POST', A('/dev/mail'), { to: 'tester@example.com', template: 'verifyEmail', lang: 'ms' }), (d) => expect(d.queued, 'not queued'))],
+
+    ['M4: tier CRUD, access, duplicate subscribe, delete conflict', async () => {
+      const creator = await mintAs('creator');
+      const viewer = await mintAs('user');
+      const t = await api('POST', A('/tiers'), {
+        tierName: `smoke-tier-${Date.now()}`, price: 10, billingCycle: 'monthly', currency: 'MYR',
+      }, { token: creator.token });
+      expect(t.ok, `create tier ${t.status}`);
+      const id = t.body.data.id;
+      const listed = await api('GET', A(`/tiers?creator_id=${creator.user.id}`), undefined, { auth: false });
+      expect(listed.ok && listed.body.data.some((x) => String(x.id) === String(id)), 'tier not listed');
+      const before = await api('GET', A(`/tiers/${id}/access`), undefined, { token: viewer.token });
+      expect(before.ok && before.body.data.hasAccess === false, 'viewer should not have pre-subscription access');
+      const owner = await api('GET', A(`/tiers/${id}/access`), undefined, { token: creator.token });
+      expect(owner.ok && owner.body.data.hasAccess === true, 'creator should have access');
+      const sub = await api('POST', A('/subscriptions'), { tierId: id }, { token: viewer.token });
+      expect(sub.ok, `subscribe ${sub.status}`);
+      const dup = await api('POST', A('/subscriptions'), { tierId: id }, { token: viewer.token });
+      expect(dup.status === 409, `duplicate subscribe should be 409, got ${dup.status}`);
+      const after = await api('GET', A(`/tiers/${id}/access`), undefined, { token: viewer.token });
+      expect(after.ok && after.body.data.hasAccess === true, 'subscriber should have access');
+      const conflict = await api('DELETE', A(`/tiers/${id}`), undefined, { token: creator.token });
+      expect(conflict.status === 409, `tier delete should be 409, got ${conflict.status}`);
+      const bad = await api('POST', A('/tiers'), { tierName: 'x', price: -1 }, { token: creator.token });
+      expect(bad.status === 400, `invalid tier should be 400, got ${bad.status}`);
+    }],
+
+    ['M4: purchase paid/failed, tip, failed subscription has no access', async () => {
+      const creator = await mintAs('creator');
+      const buyer = await mintAs('user');
+      const item = await api('POST', A('/items'), {
+        itemName: `smoke-item-${Date.now()}`, price: 5, itemType: 'other',
+      }, { token: creator.token });
+      expect(item.ok, `create item ${item.status}`);
+      const paid = await api('POST', A('/purchases'), {
+        itemId: item.body.data.id, currency: 'MYR', country: 'MY',
+      }, { token: buyer.token });
+      expect(paid.ok && paid.body.data.purchase.paymentStatus === 'paid', `paid purchase ${paid.status}`);
+      const failItem = await api('POST', A('/items'), {
+        itemName: `smoke-fail-${Date.now()}`, price: 1.13, itemType: 'other',
+      }, { token: creator.token });
+      expect(failItem.ok, `create fail item ${failItem.status}`);
+      const failed = await api('POST', A('/purchases'), {
+        itemId: failItem.body.data.id, currency: 'MYR', country: 'MY',
+      }, { token: buyer.token });
+      expect(failed.ok && failed.body.data.purchase.paymentStatus === 'failed', `failed purchase ${failed.status}`);
+      const badTier = await api('POST', A('/tiers'), {
+        tierName: `smoke-fail-tier-${Date.now()}`, price: 1.13, billingCycle: 'monthly', currency: 'MYR',
+      }, { token: creator.token });
+      expect(badTier.ok, `create fail tier ${badTier.status}`);
+      const badSub = await api('POST', A('/subscriptions'), { tierId: badTier.body.data.id }, { token: buyer.token });
+      expect(badSub.status === 422, `failed subscribe should be 422, got ${badSub.status}`);
+      const mine = await api('GET', A('/subscriptions/me'), undefined, { token: buyer.token });
+      expect(mine.ok && !mine.body.data.some((s) => String(s.tierId) === String(badTier.body.data.id)), 'failed subscription persisted');
+      const tip = await api('POST', A('/tips'), {
+        creatorId: creator.user.id, amount: 2, currency: 'MYR',
+      }, { token: buyer.token });
+      expect(tip.ok && tip.body.data.tip.paymentStatus === 'paid', `tip ${tip.status}`);
+      const selfTip = await api('POST', A('/tips'), {
+        creatorId: buyer.user.id, amount: 2, currency: 'MYR',
+      }, { token: buyer.token });
+      expect(selfTip.status === 422 && selfTip.body.error.code === 'SELF_TIP', `self tip should be 422 SELF_TIP, got ${selfTip.status}`);
+    }],
+
+    ['M5: post CRUD, FK validation, feed pagination', async () => {
+      const user = await mintAs('user');
+      const other = await mintAs('creator');
+      const bad = await api('POST', A('/posts'), {
+        postContent: 'x', artworkId: 999999999,
+      }, { token: user.token });
+      expect([400, 404].includes(bad.status), `bad artwork should be rejected, got ${bad.status}`);
+      const post = await api('POST', A('/posts'), {
+        postContent: `smoke-post-${Date.now()}`,
+      }, { token: user.token });
+      expect(post.ok, `create post ${post.status}`);
+      const id = post.body.data.id;
+      const read = await api('GET', A(`/posts/${id}`), undefined, { auth: false });
+      expect(read.ok, `read post ${read.status}`);
+      const edit = await api('PUT', A(`/posts/${id}`), { postContent: 'smoke edited' }, { token: user.token });
+      expect(edit.ok, `edit post ${edit.status}`);
+      const foreign = await api('PUT', A(`/posts/${id}`), { postContent: 'hijack' }, { token: other.token });
+      expect(foreign.status === 403, `foreign edit should be 403, got ${foreign.status}`);
+      const feed = await api('GET', A('/feed?page=0&limit=1000'), undefined, { auth: false });
+      expect(feed.ok && feed.body.meta.limit === 100, `feed pagination clamp ${feed.status}`);
+      const del = await api('DELETE', A(`/posts/${id}`), undefined, { token: user.token });
+      expect(del.ok, `delete post ${del.status}`);
+    }],
+
+    ['M6: forum categories, threads, owner/admin delete', async () => {
+      const admin = await mintAs('admin');
+      const owner = await mintAs('user');
+      const other = await mintAs('creator');
+      const cat = await api('POST', A('/forum/categories'), {
+        categoryName: `smoke-cat-${Date.now()}`,
+      }, { token: admin.token });
+      expect(cat.ok, `create category ${cat.status}`);
+      const bad = await api('POST', A('/forum/threads'), {
+        categoryId: 999999999, title: 'x', threadBody: 'y',
+      }, { token: owner.token });
+      expect([400, 404].includes(bad.status), `bad category should be rejected, got ${bad.status}`);
+      const thread = await api('POST', A('/forum/threads'), {
+        categoryId: cat.body.data.id,
+        title: `Smoke ${Date.now()}`,
+        threadBody: '<p>hello</p><script>alert(1)</script>',
+      }, { token: owner.token });
+      expect(thread.ok && !/script/i.test(thread.body.data.threadBody), `thread sanitization ${thread.status}`);
+      const foreign = await api('DELETE', A(`/forum/threads/${thread.body.data.id}`), undefined, { token: other.token });
+      expect(foreign.status === 403, `foreign delete should be 403, got ${foreign.status}`);
+      const adminDel = await api('DELETE', A(`/forum/threads/${thread.body.data.id}`), undefined, { token: admin.token });
+      expect(adminDel.ok, `admin delete ${adminDel.status}`);
+    }],
+
+    ['M8: ad validation, public date window, self-status block', async () => {
+      const admin = await mintAs('admin');
+      const bad = await api('POST', A('/admin/ads'), {
+        adTitle: 'bad', status: 'active',
+        startDate: new Date(Date.now() + 2 * 86400000).toISOString(),
+        endDate: new Date(Date.now() + 86400000).toISOString(),
+      }, { token: admin.token });
+      expect(bad.status === 400, `bad ad dates should be 400, got ${bad.status}`);
+      const ad = await api('POST', A('/admin/ads'), {
+        adTitle: `smoke-ad-${Date.now()}`, status: 'active', frequency: 1, ...inWindow(),
+      }, { token: admin.token });
+      expect(ad.ok, `create ad ${ad.status}`);
+      const active = await api('GET', A('/ads/active'), undefined, { auth: false });
+      expect(active.ok && active.body.data.some((a) => String(a.id) === String(ad.body.data.id)), 'active ad not shown');
+      const self = await api('PATCH', A(`/admin/users/${admin.user.id}/status`), {
+        accountStatus: 'banned',
+      }, { token: admin.token });
+      expect(self.status === 400, `self status change should be 400, got ${self.status}`);
+      const del = await api('DELETE', A(`/admin/ads/${ad.body.data.id}`), undefined, { token: admin.token });
+      expect(del.ok, `delete ad ${del.status}`);
+    }],
+
+    ['Skins: ownership check, apply and reset', async () => {
+      const admin = await mintAs('admin');
+      const user = await mintAs('user');
+      const skin = await api('POST', A('/items'), {
+        itemName: `smoke-skin-${Date.now()}`, price: 2, itemType: 'skin',
+      }, { token: admin.token });
+      expect(skin.ok, `create skin ${skin.status}`);
+      const denied = await api('PUT', A('/users/me/skin'), {
+        itemId: skin.body.data.id,
+      }, { token: user.token });
+      expect(denied.status === 403, `unowned skin should be 403, got ${denied.status}`);
+      const buy = await api('POST', A('/purchases'), {
+        itemId: skin.body.data.id, currency: 'MYR',
+      }, { token: user.token });
+      expect(buy.ok, `buy skin ${buy.status}`);
+      const apply = await api('PUT', A('/users/me/skin'), {
+        itemId: skin.body.data.id,
+      }, { token: user.token });
+      expect(apply.ok, `apply skin ${apply.status}`);
+      const reset = await api('DELETE', A('/users/me/skin'), undefined, { token: user.token });
+      expect(reset.ok, `reset skin ${reset.status}`);
+    }],
   ];
 
   function renderSmoke() {

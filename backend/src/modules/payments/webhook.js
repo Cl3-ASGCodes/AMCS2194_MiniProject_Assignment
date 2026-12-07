@@ -1,6 +1,7 @@
 const express = require('express');
 const asyncHandler = require('../../utils/asyncHandler');
 const stripeSvc = require('../../services/stripe');
+const stripeEnabled = require('../../services/stripeEnabled');
 const events = require('../../services/events');
 const { redis } = require('../../services/cache');
 
@@ -10,6 +11,7 @@ const router = express.Router();
 // Verified events are re-emitted as 'stripe.<type>' (e.g. 'stripe.checkout.session.completed'),
 // so the payments module only has to listen, and this file never changes.
 router.post('/', express.raw({ type: 'application/json' }), asyncHandler(async (req, res) => {
+  if (!stripeEnabled.enabled()) return res.status(503).json({ error: { code: 'PAYMENTS_UNAVAILABLE', message: 'Stripe payments are not enabled' } });
   let event;
   try {
     event = stripeSvc.constructWebhookEvent(req.body, req.headers['stripe-signature']);

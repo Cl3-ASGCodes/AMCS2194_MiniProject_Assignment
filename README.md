@@ -252,7 +252,7 @@ Other pages you can open:
 | http://localhost:8025 | **Mailpit**: shows emails the app "sends" while testing (nothing really leaves your PC) |
 | http://localhost:9001 | **File storage console**. Login: `acgdevkey` / `acgdevsecret123` |
 
-> The home page lists which modules exist in this build. Registration, login, profiles, uploads and notifications are implemented; later modules (reader, marketplace, forum, chat) show as **Planned**.
+> The home page links to the delivered module pages: marketplace/tiers, checkout, subscriptions, tips, purchases, skins, posts/feed, forum, moderation/reports, admin ads/user status and public ads. Reader, artwork and chat remain **Planned**.
 
 ## A10. Stop, and start again later
 
@@ -305,7 +305,7 @@ VS Code opens, connected to Ubuntu (the first time it installs a helper, so wait
 | I changed `package.json` and the new package is missing | Run `bash scripts/dev.sh rebuild`. |
 | Docker Desktop won't start / hangs | In PowerShell run `wsl --shutdown`, then open Docker Desktop again. |
 | No internet inside the containers (VPN / work network) | Docker Desktop → Settings → **Docker Engine**, add `"dns": ["8.8.8.8", "1.1.1.1"]` inside the braces, then **Apply & restart**. |
-| I want to wipe everything and start fresh | `bash scripts/dev.sh reset` (type `y`). This deletes the test database and files. |
+| I want to wipe everything and start fresh | `bash scripts/dev.sh reset` (type `y`) deletes the database volume and files. To wipe only the DB and reload `backend/src/seed.sql`, use `bash scripts/dev.sh db-reset`: it loads `.env`, passes `MYSQL_ROOT_PASSWORD` into the backend container as `DB_PASSWORD`, and runs `npm run db:reset -- --confirm=<DB_NAME>`. If the app DB user lacks database-level `CREATE`/`DROP` privileges, use this root-credential command instead of the API or plain `npm run db:reset`. DB reset is enabled in dev by default (`ALLOW_DB_WIPE=true`; set it to `false` to disable). |
 
 **Asking for help?** Run `bash scripts/dev.sh logs`, wait a few seconds, press **Ctrl + C**, then copy the last 50 lines of text and send them along with your question. Also mention the step number where you got stuck.
 
@@ -412,7 +412,7 @@ acg-platform/
 ├── .env.example               # all settings (copy to .env)
 ├── caddy/Caddyfile
 ├── scripts/                   # dev.sh (stack commands), wsl-doctor.sh (checks + fixes)
-├── Documentation/             # STACK.md, WINDOWS_WSL2.md, validation spec, wslconfig.example
+├── Documentation/             # canonical docs, ui-redesign/, archive/, wslconfig.example
 ├── backend/                   # Express API + BullMQ worker
 │   ├── src/                   # app, modules, services, queues, db models/migrations, locales
 │   ├── tests/                 # Jest + supertest
@@ -423,14 +423,42 @@ acg-platform/
 ```
 The backend and frontend are working implementations, not empty starters. The compose files expect these entry points: `backend/src/index.js` (API), `backend/src/worker.js` (BullMQ worker), `backend/src/db/migrate.js` (umzug migration runner). Database models, migrations and seeders live under `backend/src/db`.
 
+## Manual database reset
+
+`bash scripts/dev.sh db-reset` is the preferred dev-only reset when the app DB user cannot create or drop databases. It reads `MYSQL_ROOT_PASSWORD` and `MYSQL_DATABASE` from `.env`, passes them to the backend container as root DB credentials, and runs the existing reset script with typed confirmation.
+
+From `backend/` with the root `.env` loaded, the equivalent command is:
+
+```bash
+set -a; . ../.env; set +a
+npm run db:reset:admin -- --confirm="$MYSQL_DATABASE"
+```
+
+`DB_ROOT_USER` defaults to `root`. The account must have `CREATE` and `DROP` privileges for `DB_NAME`. After a reset, mint a new dev token because the seeded users replace all existing accounts.
+
 Full library list, API list and difficulty ratings: **[Documentation/STACK.md](Documentation/STACK.md)**.
 
+As-built product/agent handoff: **[Documentation/PRODUCT_AGENT_HANDOFF.md](Documentation/PRODUCT_AGENT_HANDOFF.md)** — current endpoints, conventions, drift/gaps and verification state.
+
+External API account/free-tier research: **[Documentation/EXTERNAL_API_RESEARCH.md](Documentation/EXTERNAL_API_RESEARCH.md)** — pending integrations, required credentials, free tiers and current repo gaps.
+
+### Documentation map
+
+| Status | Documents |
+|---|---|
+| Canonical | `README.md`, [Product/agent handoff](Documentation/PRODUCT_AGENT_HANDOFF.md), [test cases](Documentation/TEST_CASES.md), [ERD changes](backend/docs/ERD_changes.md) |
+| Active plan | [UI redesign plan](Documentation/ui-redesign/UI_REDESIGN_PLAN.md) |
+| Supporting intent | [Stack notes](Documentation/STACK.md), [external API research](Documentation/EXTERNAL_API_RESEARCH.md), [Windows/WSL2 runbook](Documentation/WINDOWS_WSL2.md), [agent guideline](AGENT_GUIDELINE.md), [validation spec](Documentation/ACG%20Platform%20Module%20Validation%20Specification.md), [seed compatibility spec](Documentation/SEED_DATA_COMPATIBILITY_SPEC.md), [UX brief](Documentation/UX_ORIGINAL_PLAN_BRIEF.md), [UX guide](Documentation/UX_REGENERATION_GUIDE.md) |
+| Historical archive | [agent cross-check](Documentation/archive/AGENT_HANDOFF_CROSSCHECK.md), [progress export](Documentation/archive/PROGRESS_HANDOFF.md), [post-test report](Documentation/archive/POST_TEST_REPORT.md), [Phase C plan](Documentation/archive/FRONTEND_USABILITY_UPDATE_PLAN.md) |
+
+Work continues on the current branch; older documents that mention `dev` as a target are historical intent, not a merge instruction.
+
 ## Conventions the compose files assume
-- Routes live under `/api/v1/...` (nginx keeps the prefix). Stripe webhook: `POST /api/v1/webhooks/stripe` (needs the raw body).
-- `app.set('trust proxy', 2)` (Caddy + nginx), plus `helmet()` and `express-rate-limit` with `rate-limit-redis`.
-- S3 client: read `S3_ENDPOINT` (treat empty as unset) and `S3_FORCE_PATH_STYLE` (needed for RustFS in dev).
+- Routes live under `/api/v1/...` (nginx keeps the prefix). Stripe webhook: `POST /api/v1/payments/webhook` (needs the raw body).
+- `app.set('trust proxy', 1)` (behind Caddy / nginx), plus `helmet()` and `express-rate-limit`; limits are process-local because no shared `rate-limit-redis` store is configured.
+- S3 client: read `S3_ENDPOINT` (treat empty as unset); `forcePathStyle` is hardcoded `true` for RustFS-compatible storage, so `S3_FORCE_PATH_STYLE` in compose is legacy/no-op.
 - Presigned URLs that the browser will call must be signed against `S3_PUBLIC_ENDPOINT` (dev: `http://localhost:9000`), not the Docker hostname `rustfs`. Fall back to `S3_ENDPOINT` when it is unset (prod).
-- Heavy work (sharp, translation, email, FX refresh) goes through BullMQ queues, processed by `worker.js`. BullMQ connections need `maxRetriesPerRequest: null`.
+- Heavy work goes through BullMQ queues `mail`, `retention`, and `fx`, processed by `worker.js`. BullMQ connections need `maxRetriesPerRequest: null`.
 - Socket.io Redis adapter only matters with more than one backend replica:
 ```js
 const { createAdapter } = require('@socket.io/redis-adapter');
@@ -441,4 +469,4 @@ io.adapter(createAdapter(pub, sub));
 ```
 - Run migrations with umzug, not `sequelize.sync()`.
 - Sanitize rich text on the server with `sanitize-html` (DOMPurify on the client is a second layer only).
-- Tailwind needs `frontend/tailwind.config.js` and `frontend/postcss.config.js` (`npx tailwindcss init -p`).
+- Styling is plain CSS under `frontend/src/styles`, imported through `app.css`; Tailwind is installed but no config is used.

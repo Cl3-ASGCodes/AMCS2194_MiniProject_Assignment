@@ -1,10 +1,10 @@
 # ACG Platform: Module Validation Specification
 
-Version 1.0 | 17 Nov 2026 | Applies to branch `dev` | Covers modules M2 to M8 and chat
+Version 1.0 | 17 Nov 2026 | Historical intent; work continues on current branch `Cl3-branch` | Covers modules M2 to M8 and chat
 
 ## 1. Purpose and how to use this sheet
 
-Every new module must pass this sheet before it is merged into `dev`. The reviewer works through Section 2 (global criteria), Section 3 (endpoint test matrix), the module's own part of Section 4, and the Section 5 items that apply, then fills in Section 8.
+Every new module must pass this sheet before it is considered complete on the current branch (`Cl3-branch`). The reviewer works through Section 2 (global criteria), Section 3 (endpoint test matrix), the module's own part of Section 4, and the Section 5 items that apply, then fills in Section 8.
 
 **Definition of done for a module**
 

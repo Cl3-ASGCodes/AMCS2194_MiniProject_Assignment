@@ -32,6 +32,7 @@ Maintenance
   update             git pull --ff-only, then rebuild in the background
   open [web|api|mail|s3|all]   open a service URL in your browser
   reset              stop and DELETE all dev data volumes
+  db-reset           wipe and reseed only the dev database using MySQL root credentials
   stripe             start with the Stripe CLI webhook forwarder
   doctor             check your WSL2 / Docker Desktop environment
 
@@ -208,6 +209,24 @@ cmd_update() {
   echo "Updated. Follow the logs with: ./scripts/dev.sh logs"
 }
 
+cmd_db_reset() {
+  local db_name db_user root_password
+  db_name="${MYSQL_DATABASE:-$(getv MYSQL_DATABASE)}"
+  db_user="${DB_ROOT_USER:-root}"
+  root_password="${MYSQL_ROOT_PASSWORD:-$(getv MYSQL_ROOT_PASSWORD)}"
+  [ -n "$db_name" ] || die "MYSQL_DATABASE is required"
+  [ -n "$root_password" ] || die "MYSQL_ROOT_PASSWORD is required"
+  if confirm "Wipe and reseed database $db_name using MySQL root credentials?"; then
+    compose exec \
+      -e DB_NAME="$db_name" \
+      -e DB_USER="$db_user" \
+      -e DB_PASSWORD="$root_password" \
+      backend npm run db:reset -- --confirm="$db_name"
+  else
+    echo "Cancelled."
+  fi
+}
+
 case "${1:-help}" in
   up) compose up --build "${@:2}" ;;
   upd) compose up --build -d ;;
@@ -236,6 +255,7 @@ case "${1:-help}" in
       echo "Cancelled."
     fi
     ;;
+  db-reset) cmd_db_reset ;;
   doctor) shift; ./scripts/wsl-doctor.sh "$@" ;;
   help | -h | --help) usage ;;
   *)

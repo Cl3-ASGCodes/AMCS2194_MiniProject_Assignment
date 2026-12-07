@@ -4,5 +4,12 @@
     "verify": { "subject": "Verify your email", "body": "Welcome! Confirm your email address using this link:" },
     "reset": { "subject": "Reset your password", "body": "Use this link to choose a new password. It expires soon:" },
     "notification": { "subject": "You have a new notification" }
+  },
+  "moderation": {
+    "action": { "none": "no action", "warning": "warning", "remove_content": "content removed", "suspend": "account suspended", "ban": "account banned" },
+    "notify": {
+      "reporter": "Report {{reportId}} was marked {{status}}.",
+      "violation": "You have {{count}} confirmed policy violations in the last 90 days for {{category}}. Action taken: {{action}}."
+    }
   }
 }
