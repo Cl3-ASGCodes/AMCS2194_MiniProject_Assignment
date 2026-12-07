@@ -11,6 +11,8 @@ export function buildNavGroups({ t, permissions }) {
       icon: 'compass',
       links: [
         { to: '/', label: t('nav.home'), icon: 'home' },
+        { to: '/library', label: t('nav.library', 'Library'), icon: 'book' },
+        { to: '/artworks', label: t('nav.gallery', 'Gallery'), icon: 'image' },
         { to: '/tiers', label: t('links.tiers'), icon: 'sparkles' },
         { to: '/items', label: t('links.items'), icon: 'market' },
       ],
@@ -32,11 +34,13 @@ export function buildNavGroups({ t, permissions }) {
       icon: 'profile',
       links: [
         ...(signedIn ? [{ to: '/profile', label: t('nav.profile'), icon: 'profile' }] : []),
+        ...(signedIn ? [{ to: '/messages', label: t('nav.messages', 'Messages'), icon: 'comment' }] : []),
         ...(signedIn ? [{ to: '/settings', label: t('nav.settings'), icon: 'settings' }] : []),
         ...(signedIn && verified ? [{ to: '/subscriptions/me', label: t('links.subscriptions'), icon: 'wallet' }] : []),
         ...(signedIn && verified ? [{ to: '/purchases/me', label: t('links.purchases'), icon: 'receipt' }] : []),
         ...(signedIn && verified ? [{ to: '/skins', label: t('links.skins'), icon: 'skin' }] : []),
         ...(creator && verified ? [{ to: '/creator/dashboard', label: t('social.creatorDashboard'), icon: 'chart' }] : []),
+        ...(creator && verified ? [{ to: '/creator/content', label: t('nav.creatorContent', 'Content Hub'), icon: 'image' }] : []),
         ...(creator && verified ? [{ to: '/creator/tiers', label: t('links.creatorTiers'), icon: 'star' }] : []),
         ...(manageItems && verified ? [{ to: '/creator/items', label: t('links.creatorItems'), icon: 'market' }] : []),
       ],

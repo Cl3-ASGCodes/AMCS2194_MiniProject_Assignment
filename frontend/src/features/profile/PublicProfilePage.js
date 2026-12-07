@@ -223,6 +223,9 @@ export default function PublicProfilePage({ self = false }) {
                   <button type="button" className="btn ghost" onClick={() => setTipOpen(true)}>{t('social.sendTip')}</button>
                 )}
                 {!isSelf && profile?.id && user && (
+                  <Link className="btn ghost" to={`/messages?with=${profile.id}`}>{t('nav.messages', 'Message')}</Link>
+                )}
+                {!isSelf && profile?.id && user && (
                   <ReportForm targetType="user" targetId={profile.id} reportedUserId={profile.id} variant="modal" />
                 )}
               </div>
@@ -372,6 +375,6 @@ export default function PublicProfilePage({ self = false }) {
           <TipModal open={tipOpen} onClose={() => setTipOpen(false)} creatorId={profile?.id} creatorName={creatorName} />
         </>
       )}
-    </PageState>
+    </PageState>3073b28 (Refactor PublicProfilePage layout and add Message link)
   );
 }

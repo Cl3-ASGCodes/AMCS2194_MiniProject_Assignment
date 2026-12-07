@@ -37,6 +37,11 @@ import AdminUsersPage from './features/admin/AdminUsersPage';
 import AdminDashboardPage from './features/admin/AdminDashboardPage';
 import ModerationPage from './features/moderation/ModerationPage';
 import ActiveAdsPage from './features/ads/ActiveAdsPage';
+import ArtGalleryPage from './features/artworks/ArtGalleryPage';
+import LibraryPage from './features/content/LibraryPage';
+import ContentDashboard from './features/content/ContentDashboard';
+import ReaderPage from './features/content/ReaderPage';
+import MessagesPage from './features/messages/MessagesPage';
 
 export default function App() {
   return (
@@ -45,6 +50,8 @@ export default function App() {
         <CurrencyProvider>
           <AuthProvider>
             <Routes>
+              <Route path="/read/:contentId" element={<ReaderPage />} />
+              <Route path="/read/:contentId/:chapterNumber" element={<ReaderPage />} />
               <Route element={<Layout />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/login" element={<LoginPage />} />
@@ -66,6 +73,9 @@ export default function App() {
                 <Route path="/forum/threads" element={<ForumThreadsPage />} />
                 <Route path="/forum/threads/:id" element={<ForumThreadPage />} />
                 <Route path="/ads/active" element={<ActiveAdsPage />} />
+                <Route path="/artworks" element={<ArtGalleryPage />} />
+                <Route path="/library" element={<LibraryPage />} />
+                <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
 
                 <Route path="/checkout/:id" element={<RoleRoute requireVerified><CheckoutPage /></RoleRoute>} />
                 <Route path="/tips" element={<RoleRoute requireVerified><TipPage /></RoleRoute>} />
@@ -73,6 +83,7 @@ export default function App() {
                 <Route path="/subscriptions/me" element={<ProtectedRoute><SubscriptionListPage /></ProtectedRoute>} />
                 <Route path="/purchases/me" element={<ProtectedRoute><PurchaseHistoryPage /></ProtectedRoute>} />
                 <Route path="/creator/dashboard" element={<RoleRoute roles={['creator', 'admin']} requireVerified><CreatorDashboardPage /></RoleRoute>} />
+                <Route path="/creator/content" element={<RoleRoute roles={['creator', 'admin']} requireVerified><ContentDashboard /></RoleRoute>} />
                 <Route path="/creator/tiers" element={<RoleRoute roles={['creator']} requireVerified><CreatorTierManagePage /></RoleRoute>} />
                 <Route path="/creator/items" element={<RoleRoute roles={['creator', 'admin']} requireVerified><CreatorItemManagePage /></RoleRoute>} />
                 <Route path="/admin/dashboard" element={<RoleRoute roles={['admin']}><AdminDashboardPage /></RoleRoute>} />
