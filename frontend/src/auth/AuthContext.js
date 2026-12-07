@@ -16,7 +16,14 @@ export function AuthProvider({ children }) {
     if (u.language) i18n.changeLanguage(u.language); // the saved preference wins over the browser guess
   }, []);
 
-  const clear = useCallback(() => { setAccessToken(null); setUser(null); setStatus('anon'); }, []);
+  const clear = useCallback(() => {
+    // A later login in the same tab is a new access session and may use its landing preference.
+    try {
+      Object.keys(window.sessionStorage).filter((key) => key.startsWith('acg:landing-redirected:'))
+        .forEach((key) => window.sessionStorage.removeItem(key));
+    } catch { /* session storage may be disabled by the browser */ }
+    setAccessToken(null); setUser(null); setStatus('anon');
+  }, []);
 
   useEffect(() => {
     setAuthLostHandler(clear);

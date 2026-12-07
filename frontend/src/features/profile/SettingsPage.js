@@ -10,6 +10,7 @@ export default function SettingsPage() {
   const { t, i18n } = useTranslation();
   const [form, setForm] = useState({
     language: user.language, country: user.country || '', birthDate: user.birthDate || '', tutorialDismissed: user.tutorialDismissed,
+    landingPage: user.landingPageConfig?.defaultPage || 'home',
   });
   const [errors, setErrors] = useState({});
   const [msg, setMsg] = useState('');
@@ -21,7 +22,7 @@ export default function SettingsPage() {
     e.preventDefault();
     setMsg(''); setErrors({});
     try {
-      const body = { language: form.language, tutorialDismissed: form.tutorialDismissed, country: form.country || null, birthDate: form.birthDate || null };
+      const body = { language: form.language, tutorialDismissed: form.tutorialDismissed, country: form.country || null, birthDate: form.birthDate || null, landingPage: form.landingPage };
       setUser((await api.patch('/users/me/settings', body)).data.data);
       i18n.changeLanguage(form.language);
       setMsg(t('saved'));
@@ -55,6 +56,13 @@ export default function SettingsPage() {
         </Field>
         <Field label={t('profile.country')} value={form.country} maxLength={2} onChange={(e) => setForm({ ...form, country: e.target.value.toUpperCase() })} error={errors.country} />
         <Field label={t('profile.birthDate')} type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} error={errors.birthDate} />
+        <Field as="select" label={t('landingPage.title')} value={form.landingPage} onChange={(e) => setForm({ ...form, landingPage: e.target.value })}>
+          <option value="home">{t('landingPage.home')}</option>
+          <option value="profile">{t('landingPage.profile')}</option>
+          <option value="settings">{t('landingPage.settings')}</option>
+          <option value="reports">{t('landingPage.reports')}</option>
+        </Field>
+        <p className="muted">{t('landingPage.help')}</p>
         <label className="check"><input type="checkbox" checked={form.tutorialDismissed} onChange={(e) => setForm({ ...form, tutorialDismissed: e.target.checked })} /> {t('profile.tutorial')}</label>
         {errors._ && <p className="err">{errors._}</p>}
         {msg && <p className="ok">{msg}</p>}

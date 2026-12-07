@@ -17,6 +17,7 @@ export default function Layout() {
           <Link to="/">{t('nav.home')}</Link>
           {user && <Link to="/profile">{t('nav.profile')}</Link>}
           {user && <Link to="/settings">{t('nav.settings')}</Link>}
+          {user && <Link to="/reports">{t('nav.reports')}</Link>}
         </nav>
         <div className="right">
           <LanguageSwitcher />

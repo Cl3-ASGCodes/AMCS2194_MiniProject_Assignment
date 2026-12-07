@@ -11,5 +11,5 @@ exports.own = async (u) => ({
 // What anyone sees. No email, birth date, country or status.
 exports.pub = async (u) => ({
   id: u.id, username: u.username, displayName: u.displayName, bio: u.bio, profileSkin: u.profileSkin,
-  landingPageConfig: u.landingPageConfig, avatarUrl: await storage.urlFor(u.avatarUrl), role: u.role, createdAt: u.createdAt,
+  avatarUrl: await storage.urlFor(u.avatarUrl), role: u.role, createdAt: u.createdAt,
 });

@@ -11,6 +11,7 @@ import ResetPasswordPage from './features/auth/ResetPasswordPage';
 import ProfilePage from './features/profile/ProfilePage';
 import SettingsPage from './features/profile/SettingsPage';
 import PublicProfilePage from './features/profile/PublicProfilePage';
+import ReportsPage from './features/reports/ReportsPage';
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
             <Route path="/u/:username" element={<PublicProfilePage />} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+            <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
             <Route path="*" element={<p className="card">404</p>} />
           </Route>
         </Routes>

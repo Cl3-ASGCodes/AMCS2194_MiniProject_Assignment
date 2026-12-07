@@ -36,7 +36,13 @@ exports.updateProfile = async (userId, input) => {
 
 exports.updateSettings = async (userId, input) => {
   const u = await exports.getMe(userId);
-  await u.update(input);
+  const { landingPage, ...settings } = input;
+  const patch = { ...settings };
+  if (landingPage) {
+    const current = u.landingPageConfig && typeof u.landingPageConfig === 'object' ? u.landingPageConfig : {};
+    patch.landingPageConfig = { ...current, defaultPage: landingPage };
+  }
+  await u.update(patch);
   await invalidateAccount(userId); // guards cache birth date and country
   return u;
 };
