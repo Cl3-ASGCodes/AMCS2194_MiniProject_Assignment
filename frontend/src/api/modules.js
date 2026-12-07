@@ -163,11 +163,17 @@ export const admin = {
   revokeUserRole: (id, body) => unwrap(api.delete(`/admin/users/${id}/roles`, { data: body })),
 };
 
+export const reports = {
+  create: (body) => unwrap(api.post('/reports', body)),
+  list: (params = {}, options = {}) => get('/reports', params, options),
+  listMine: (params = {}, options = {}) => get('/reports/mine', params, options),
+  get: (id, options = {}) => getOptional(`/reports/${id}`, options),
+  update: (id, body) => unwrap(api.patch(`/reports/${id}`, body)),
+  action: (id, body) => unwrap(api.post(`/reports/${id}/action`, body)),
+  remove: (id) => unwrap(api.delete(`/reports/${id}`)),
+};
+
 export const moderation = {
-  createReport: (body) => unwrap(api.post('/moderation/reports', body)),
-  listReports: (params = {}, options = {}) => get('/moderation/reports', params, options),
-  updateReport: (id, body) => unwrap(api.patch(`/moderation/reports/${id}`, body)),
-  actOnReport: (id, body) => unwrap(api.post(`/moderation/reports/${id}/action`, body)),
   preserveEvidence: (id, body = {}) => unwrap(api.post(`/moderation/reports/${id}/evidence`, body)),
   listViolations: (params = {}, options = {}) => get('/moderation/violations', params, options),
   myViolations: (options = {}) => getOptional('/moderation/violations/me', options),

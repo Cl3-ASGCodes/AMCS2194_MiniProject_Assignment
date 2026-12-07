@@ -78,7 +78,13 @@ export function AuthProvider({ children }) {
     if (u.language) import('../i18n').then(({ default: i18n }) => i18n.changeLanguage(u.language)); // the saved preference wins over the browser guess
   }, [setUser]);
 
-  const clear = useCallback(() => { setDevBypass(false); setAccessToken(null); setUserState(null); setStatus('anon'); }, []);
+  const clear = useCallback(() => {
+    try {
+      Object.keys(window.sessionStorage).filter((key) => key.startsWith('acg:landing-redirected:'))
+        .forEach((key) => window.sessionStorage.removeItem(key));
+    } catch { /* session storage may be disabled by the browser */ }
+    setDevBypass(false); setAccessToken(null); setUserState(null); setStatus('anon');
+  }, []);
 
   useEffect(() => {
     setAuthLostHandler(clear);

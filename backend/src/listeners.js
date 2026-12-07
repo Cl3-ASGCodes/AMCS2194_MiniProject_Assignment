@@ -11,4 +11,5 @@ events.on(events.EVENTS.USER_DELETED, async ({ userId }) => {
 
 // Retention window over: the users module deletes the row, or anonymises it if financial records must stay.
 // Register other modules' purge listeners BEFORE relying on this: the user row goes when every listener has succeeded.
+require('./modules/reports/reports.listeners'); // purge personal report data before the user row is removed
 events.on(events.EVENTS.USER_PURGE, ({ userId }) => require('./modules/users/users.service').finalizePurge(userId));

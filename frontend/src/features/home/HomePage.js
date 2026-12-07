@@ -1,10 +1,13 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { hasRole, MODERATION_ROLES, useAuth } from '../../auth/AuthContext';
+import { hasRole, useAuth } from '../../auth/AuthContext';
 import { debugToolsEnabled } from '../../config/features';
 import DiscoveryShelves from '../../components/DiscoveryShelves';
 import Icon from '../../components/Icon';
 import { DataTable, Hero, Shelf, StatusBadge } from '../../components/ui';
+
+const LANDING_ROUTES = { home: '/', profile: '/profile', settings: '/settings', reports: '/reports' };
 
 const MODULES = [
   ['modules.auth', null, true, null],
@@ -19,13 +22,32 @@ const MODULES = [
   ['modules.ads', '/ads/active', true, null, true],
   ['modules.artwork', null, false, null],
   ['modules.reader', null, false, null],
-  ['modules.reports', '/moderation', true, MODERATION_ROLES],
+  ['modules.reports', '/reports', true, 'user'],
   ['modules.chat', null, false, null],
 ];
 
 export default function HomePage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, status } = useAuth();
+  const [redirectTo, setRedirectTo] = useState(null);
+  useEffect(() => {
+    if (status !== 'authed' || !user) return;
+    const selected = user.landingPageConfig?.defaultPage || 'home';
+    const destination = LANDING_ROUTES[selected] || '/';
+    if (destination === '/') return;
+
+    const key = `acg:landing-redirected:${user.id}`;
+    try {
+      if (window.sessionStorage.getItem(key) === '1') return;
+      window.sessionStorage.setItem(key, '1');
+      setRedirectTo(destination);
+    } catch {
+      // If session storage is unavailable, avoid repeatedly redirecting the user.
+    }
+  }, [status, user]);
+
+  if (redirectTo) return <Navigate to={redirectTo} replace />;
+
   const isCreator = hasRole(user, 'creator');
   const isAdmin = hasRole(user, 'admin');
   const devAds = isAdmin && debugToolsEnabled();

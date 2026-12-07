@@ -15,6 +15,9 @@ const me = [requireAuth, requireNotBanned];
 router.get('/me', me, asyncHandler(async (req, res) => {
   res.json({ data: await ser.own(await service.getMe(req.user.id)) });
 }));
+router.get('/me/age-access', me, asyncHandler(async (req, res) => {
+  res.json({ data: await service.getAgeAccess(req.user.id) });
+}));
 router.patch('/me', me, validate(schema.updateProfile), asyncHandler(async (req, res) => {
   res.json({ data: await ser.own(await service.updateProfile(req.user.id, req.body)) });
 }));
@@ -37,8 +40,9 @@ router.get('/:username', validate(schema.byUsername), asyncHandler(async (req, r
 
 const reg = (method, path, summary, request, auth = true) => openapi.register({ method, path, tag: 'users', summary, auth, request });
 reg('get', '/users/me', 'My profile');
+reg('get', '/users/me/age-access', 'Check mature-content age eligibility');
 reg('patch', '/users/me', 'Update profile (display name, bio, skin, landing page)', schema.updateProfile);
-reg('patch', '/users/me/settings', 'Update language, country, birth date, tutorial flag', schema.updateSettings);
+reg('patch', '/users/me/settings', 'Update language, country, birth date, tutorial flag and default landing page', schema.updateSettings);
 reg('put', '/users/me/avatar', 'Set avatar from an uploaded key', schema.avatar);
 reg('delete', '/users/me', 'Delete my account (password required)', schema.deleteAccount);
 reg('get', '/users/:username', 'Public profile', schema.byUsername, false);

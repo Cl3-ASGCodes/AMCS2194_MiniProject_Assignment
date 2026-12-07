@@ -243,12 +243,12 @@
       const threadId = thread.body.data.id;
       const list = await api('GET', A(`/forum/threads?category_id=${categoryId}`));
       expect(list.ok && list.body.data.some((t) => t.id === threadId), 'thread should appear in list');
-      const report = await api('POST', A('/moderation/reports'), { targetType: 'forum_thread', targetId: threadId, category: 'inappropriate', reason: 'smoke report reason' }, { token: reporter.token });
+      const report = await api('POST', A('/reports'), { targetType: 'forum_thread', targetId: threadId, category: 'inappropriate', reason: 'smoke report reason' }, { token: reporter.token });
       expect(report.status === 201, `create report: ${report.status}`);
       const reportId = report.body.data.id;
-      const reports = await api('GET', A('/moderation/reports'), undefined, { token: moderator.token });
+      const reports = await api('GET', A('/reports'), undefined, { token: moderator.token });
       expect(reports.ok && reports.body.data.some((r) => r.id === reportId), 'scoped moderator should see forum report');
-      const resolved = await api('PATCH', A(`/moderation/reports/${id(reportId)}`), { status: 'resolved', resolutionNote: 'reviewed' }, { token: owner.token });
+      const resolved = await api('PATCH', A(`/reports/${id(reportId)}`), { status: 'resolved', resolutionNote: 'reviewed' }, { token: owner.token });
       expect(resolved.ok, `resolve report: ${resolved.status}`);
       const reporterNotifications = await api('GET', A('/notifications'), undefined, { token: reporter.token });
       expect(reporterNotifications.ok && reporterNotifications.body.data.some((n) => n.type === 'report.resolved'), 'report resolution should notify reporter');
@@ -323,7 +323,7 @@
         '/forum/categories/{id}/moderators/{userId}', '/forum/threads', '/forum/threads/{id}',
         '/forum/threads/{id}/moderate',
         '/admin/ads', '/admin/ads/{id}', '/admin/users/{id}/status', '/admin/users/{id}/roles', '/ads/active',
-        '/moderation/reports', '/moderation/reports/{id}', '/moderation/posts/{id}', '/moderation/moderators',
+        '/reports', '/reports/{id}', '/moderation/posts/{id}', '/moderation/moderators',
         '/notifications', '/notifications/unread-count', '/notifications/read',
         '/skins', '/users/me/skin',
       ];
@@ -443,9 +443,9 @@
     ] },
 
     { id: 'moderation', title: 'Moderation — reports & actions', cards: [
-      { title: 'Create report', desc: 'POST /api/v1/moderation/reports', fields: [roleField('user'), sel('targetType', 'target type', ['feed_post', 'forum_thread', 'content', 'artwork', 'user'], 'feed_post'), num('targetId', 'target id'), sel('category', 'category', ['inappropriate', 'cyberbullying', 'copyright', 'other'], 'inappropriate'), area('reason', 'reason (5-2000 chars)', 'smoke report reason')], run: async (v) => api('POST', A('/moderation/reports'), compact({ targetType: v.targetType, targetId: v.targetId, category: v.category, reason: v.reason }), { token: (await mintAs(v.role)).token }), after: save('reportId') },
-      { title: 'List reports', desc: 'GET /api/v1/moderation/reports (moderator scope enforced)', fields: [roleField('moderator'), sel('status', 'status', ['', 'open', 'reviewing', 'resolved', 'dismissed'], ''), num('page', 'page', 1), num('limit', 'limit', 20)], run: async (v) => api('GET', A(`/moderation/reports?${new URLSearchParams(compact(v))}`), undefined, { token: (await mintAs(v.role)).token }) },
-      { title: 'Resolve report', desc: 'PATCH /api/v1/moderation/reports/:id (notifies reporter)', fields: [num('id', 'report id'), roleField('moderator'), sel('status', 'status', ['reviewing', 'resolved', 'dismissed'], 'resolved'), area('resolutionNote', 'resolution note', 'reviewed')], run: async (v) => api('PATCH', A(`/moderation/reports/${id(v.id)}`), compact({ status: v.status, resolutionNote: v.resolutionNote }), { token: (await mintAs(v.role)).token }) },
+      { title: 'Create report', desc: 'POST /api/v1/reports', fields: [roleField('user'), sel('targetType', 'target type', ['feed_post', 'forum_thread', 'content', 'artwork', 'user'], 'feed_post'), num('targetId', 'target id'), sel('category', 'category', ['inappropriate', 'cyberbullying', 'copyright', 'other'], 'inappropriate'), area('reason', 'reason (5-2000 chars)', 'smoke report reason')], run: async (v) => api('POST', A('/reports'), compact({ targetType: v.targetType, targetId: v.targetId, category: v.category, reason: v.reason }), { token: (await mintAs(v.role)).token }), after: save('reportId') },
+      { title: 'List reports', desc: 'GET /api/v1/reports (moderator scope enforced)', fields: [roleField('moderator'), sel('status', 'status', ['', 'open', 'reviewing', 'resolved', 'dismissed'], ''), num('page', 'page', 1), num('limit', 'limit', 20)], run: async (v) => api('GET', A(`/reports?${new URLSearchParams(compact(v))}`), undefined, { token: (await mintAs(v.role)).token }) },
+      { title: 'Resolve report', desc: 'PATCH /api/v1/reports/:id (notifies reporter)', fields: [num('id', 'report id'), roleField('moderator'), sel('status', 'status', ['reviewing', 'resolved', 'dismissed'], 'resolved'), area('resolutionNote', 'resolution note', 'reviewed')], run: async (v) => api('PATCH', A(`/reports/${id(v.id)}`), compact({ status: v.status, resolutionNote: v.resolutionNote }), { token: (await mintAs(v.role)).token }) },
       { title: 'Moderate feed post', desc: 'PATCH /api/v1/moderation/posts/:id (syncs linked thread)', fields: [num('id', 'post id'), roleField('moderator'), sel('moderationStatus', 'status', ['', 'visible', 'hidden', 'removed'], 'hidden'), boolField('isPinned', 'pinned'), boolField('isLocked', 'locked'), txt('moderationReason', 'reason')], run: async (v) => api('PATCH', A(`/moderation/posts/${id(v.id)}`), moderationBody(v), { token: (await mintAs(v.role)).token }) },
       { title: 'List moderators', desc: 'GET /api/v1/moderation/moderators', fields: [roleField('moderator')], run: async (v) => api('GET', A('/moderation/moderators'), undefined, { token: (await mintAs(v.role)).token }) },
     ] },

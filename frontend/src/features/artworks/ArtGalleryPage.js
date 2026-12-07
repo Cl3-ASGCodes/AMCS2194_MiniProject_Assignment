@@ -47,7 +47,6 @@ export default function ArtGalleryPage() {
       fetchArtworks();
     }, 300);
     return () => clearTimeout(delayDebounceFn);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, tagFilter, page]);
 
   const handleDelete = async (id) => {

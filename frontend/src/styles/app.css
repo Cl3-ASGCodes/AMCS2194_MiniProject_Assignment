@@ -674,3 +674,14 @@ th { color:var(--mut); font-size:12px; font-weight:700; }
   color: var(--mut);
   font-size: 15px;
 }
+
+/* Reports page */
+.reports-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.reports-heading h2 { margin:0 0 8px; }
+.report-list { display:flex; flex-direction:column; }
+.report-item { border-top:1px solid var(--line); padding:14px 0; overflow-wrap:anywhere; }
+.report-item p { margin:7px 0; }
+.report-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.report-actions button { font-size:13px; }
+.pill.report-open { background:var(--warn); }
+.pill.report-reviewing { background:var(--info); }

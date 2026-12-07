@@ -36,6 +36,7 @@ import AdminAdsPage from './features/admin/AdminAdsPage';
 import AdminUsersPage from './features/admin/AdminUsersPage';
 import AdminDashboardPage from './features/admin/AdminDashboardPage';
 import ModerationPage from './features/moderation/ModerationPage';
+import ReportsPage from './features/reports/ReportsPage';
 import ActiveAdsPage from './features/ads/ActiveAdsPage';
 import ArtGalleryPage from './features/artworks/ArtGalleryPage';
 import LibraryPage from './features/content/LibraryPage';
@@ -89,6 +90,7 @@ export default function App() {
                 <Route path="/admin/dashboard" element={<RoleRoute roles={['admin']}><AdminDashboardPage /></RoleRoute>} />
                 <Route path="/admin/ads" element={<RoleRoute roles={['admin']}><AdminAdsPage /></RoleRoute>} />
                 <Route path="/admin/users" element={<RoleRoute roles={['admin']}><AdminUsersPage /></RoleRoute>} />
+                <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
                 <Route path="/moderation" element={<RoleRoute roles={MODERATION_ROLES} requireVerified><ModerationPage /></RoleRoute>} />
 
                 <Route path="*" element={<NotFoundPage />} />

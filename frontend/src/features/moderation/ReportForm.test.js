@@ -8,15 +8,15 @@ jest.mock('../../api/client', () => ({
   errorMessage: (err) => err.message,
 }));
 jest.mock('../../api/modules', () => ({
-  moderation: { createReport: jest.fn() },
+  reports: { create: jest.fn() },
 }));
 
-import { moderation } from '../../api/modules';
+import { reports } from '../../api/modules';
 
 describe('ReportForm', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    moderation.createReport.mockResolvedValue({ data: { id: 1 } });
+    reports.create.mockResolvedValue({ data: { id: 1 } });
   });
 
   it('submits a report with the target and category', async () => {
@@ -26,7 +26,7 @@ describe('ReportForm', () => {
     fireEvent.change(screen.getByLabelText('moderation.reportReason'), { target: { value: 'copied content' } });
     fireEvent.click(screen.getByRole('button', { name: 'moderation.reportSubmit' }));
 
-    await waitFor(() => expect(moderation.createReport).toHaveBeenCalledWith({
+    await waitFor(() => expect(reports.create).toHaveBeenCalledWith({
       targetType: 'feed_post', targetId: 5, category: 'copyright', reason: 'copied content',
     }));
     expect(await screen.findByText('moderation.reportCreated')).toBeTruthy();
@@ -39,7 +39,7 @@ describe('ReportForm', () => {
     fireEvent.change(screen.getByLabelText('moderation.reportReason'), { target: { value: 'fake storefront' } });
     fireEvent.click(screen.getByRole('button', { name: 'moderation.reportSubmit' }));
 
-    await waitFor(() => expect(moderation.createReport).toHaveBeenCalledWith({
+    await waitFor(() => expect(reports.create).toHaveBeenCalledWith({
       targetType: 'content', targetId: 7, category: 'scam', reason: 'fake storefront', reportedUserId: 42,
     }));
   });
@@ -51,7 +51,7 @@ describe('ReportForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'moderation.reportSubmit' }));
 
     expect(screen.getByText('moderation.reportTooShort')).toBeTruthy();
-    expect(moderation.createReport).not.toHaveBeenCalled();
+    expect(reports.create).not.toHaveBeenCalled();
   });
 
   it('submits from a modal and shows a status dialog on success', async () => {
@@ -61,7 +61,7 @@ describe('ReportForm', () => {
     fireEvent.change(screen.getByLabelText('moderation.reportReason'), { target: { value: 'needs review' } });
     fireEvent.click(screen.getByRole('button', { name: 'moderation.reportSubmit' }));
 
-    await waitFor(() => expect(moderation.createReport).toHaveBeenCalledWith({
+    await waitFor(() => expect(reports.create).toHaveBeenCalledWith({
       targetType: 'forum_thread', targetId: 12, category: 'inappropriate', reason: 'needs review',
     }));
     expect(await screen.findByText('moderation.reportCreated')).toBeTruthy();

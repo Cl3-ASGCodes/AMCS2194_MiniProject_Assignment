@@ -104,20 +104,20 @@ describe('module API helpers', () => {
   });
 
   it('covers moderation report and post endpoints', async () => {
-    await moderation.createReport({ targetType: 'feed_post', targetId: 3, category: 'other', reason: 'Spam content' });
-    expect(api.post).toHaveBeenCalledWith('/moderation/reports', { targetType: 'feed_post', targetId: 3, category: 'other', reason: 'Spam content' });
+    await moderation.preserveEvidence(1, { kind: 'text_snapshot', title: 'test' });
+    expect(api.post).toHaveBeenCalledWith('/moderation/reports/1/evidence', { kind: 'text_snapshot', title: 'test' });
+  });
 
-    await moderation.listReports({ status: 'open', page: 2 });
-    expect(api.get).toHaveBeenCalledWith('/moderation/reports', { params: { status: 'open', page: 2 } });
+  it('covers reports endpoints', async () => {
+    const { reports } = await import('./modules');
+    await reports.create({ targetType: 'feed_post', targetId: 3, category: 'other', reason: 'Spam content' });
+    expect(api.post).toHaveBeenCalledWith('/reports', { targetType: 'feed_post', targetId: 3, category: 'other', reason: 'Spam content' });
 
-    await moderation.updateReport(4, { status: 'resolved', resolutionNote: 'handled' });
-    expect(api.patch).toHaveBeenCalledWith('/moderation/reports/4', { status: 'resolved', resolutionNote: 'handled' });
+    await reports.list({ status: 'open', page: 2 });
+    expect(api.get).toHaveBeenCalledWith('/reports', { params: { status: 'open', page: 2 } });
 
-    await moderation.moderatePost(5, { moderationStatus: 'hidden' });
-    expect(api.patch).toHaveBeenCalledWith('/moderation/posts/5', { moderationStatus: 'hidden' });
-
-    await moderation.listModerators();
-    expect(api.get).toHaveBeenCalledWith('/moderation/moderators');
+    await reports.update(4, { status: 'resolved', resolutionNote: 'handled' });
+    expect(api.patch).toHaveBeenCalledWith('/reports/4', { status: 'resolved', resolutionNote: 'handled' });
   });
 
   it('covers forum category, moderator and thread moderation endpoints', async () => {

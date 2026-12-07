@@ -11,23 +11,6 @@ const service = require('./moderation.service');
 
 const admin = [requireAuth, requireVerifiedEmail, requireRole('admin')];
 
-router.post('/reports', requireAuth, requireVerifiedEmail, rate.strict, validate(schema.reportCreate), asyncHandler(async (req, res) => {
-  res.status(201).json({ data: await service.createReport(req.user.id, req.body, req) });
-}));
-
-router.get('/reports', requireAuth, requireVerifiedEmail, validate(schema.reportList), pagination({ sortable: ['createdAt'] }), asyncHandler(async (req, res) => {
-  const { rows, meta } = await service.listReports(req.validated.query, req.page, req.actor);
-  res.json({ data: rows, meta });
-}));
-
-router.patch('/reports/:id', requireAuth, requireVerifiedEmail, validate(schema.reportResolve), asyncHandler(async (req, res) => {
-  res.json({ data: await service.resolveReport(req.params.id, req.actor, req.body, req) });
-}));
-
-router.post('/reports/:id/action', requireAuth, requireVerifiedEmail, rate.strict, validate(schema.reportAction), asyncHandler(async (req, res) => {
-  res.json({ data: await service.applyReportAction(req.params.id, req.actor, req.body, req) });
-}));
-
 router.post('/reports/:id/evidence', ...admin, rate.strict, validate(schema.evidenceCreate), asyncHandler(async (req, res) => {
   res.status(201).json({ data: await service.preserveEvidence(req.params.id, req.actor, req.body, req) });
 }));
@@ -67,10 +50,6 @@ router.get('/legal-cases/:id/export', ...admin, validate(schema.legalCaseExport)
 
 const reg = (method, path, summary, request, auth = true) =>
   openapi.register({ method, path, tag: 'moderation', summary, auth, request });
-reg('post', '/moderation/reports', 'Report content', schema.reportCreate);
-reg('get', '/moderation/reports', 'List reports (moderator)', schema.reportList);
-reg('patch', '/moderation/reports/:id', 'Resolve or dismiss a report', schema.reportResolve);
-reg('post', '/moderation/reports/:id/action', 'Apply a moderation decision', schema.reportAction);
 reg('post', '/moderation/reports/:id/evidence', 'Preserve report evidence (admin)', schema.evidenceCreate);
 reg('get', '/moderation/violations', 'List confirmed violations', schema.violationList);
 reg('get', '/moderation/violations/me', 'Current user violation summary', schema.moderatorList);
