@@ -17,6 +17,7 @@ uploads/
 npm-debug.log*
 
 # Editors and OS
+.vs/
 .vscode/
 .idea/
 .DS_Store
