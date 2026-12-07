@@ -8,7 +8,8 @@ const isOwner = (resource, user, ownerField = 'userId') =>
 const assertOwnerOrRole = (resource, user, { roles = ['moderator', 'admin'], ownerField = 'userId' } = {}) => {
   if (!resource) throw AppError.notFound();
   if (!user) throw AppError.unauthorized();
-  if (isOwner(resource, user, ownerField) || roles.includes(user.role)) return resource;
+  const held = user.roles || (user.role ? [user.role] : []);
+  if (isOwner(resource, user, ownerField) || roles.some((role) => held.includes(role))) return resource;
   throw AppError.forbidden();
 };
 

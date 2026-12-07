@@ -3,8 +3,8 @@ const logger = require('../utils/logger');
 
 // notify(userId, 'comment.new', { postId, actorId }, { email: { text, url }, push: { title, body } })
 // Always stores the row; real-time, email and push are best-effort extras.
-const notify = async (userId, type, payload = {}, { email, push } = {}) => {
-  const row = await Notification.create({ userId, type, payload });
+const notify = async (userId, type, payload = {}, { email, push, transaction } = {}) => {
+  const row = await Notification.create({ userId, type, payload }, { transaction });
 
   try { require('../sockets').emitToUser(userId, 'notification', row.toJSON()); }
   catch (_) { /* no socket server in this process (e.g. worker) */ }

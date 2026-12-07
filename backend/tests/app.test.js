@@ -40,6 +40,14 @@ test('openapi lists registered routes', async () => {
   expect(r.body.paths['/uploads/presign'].post).toBeDefined();
 });
 
+test('purchase quote is public and documented as public', async () => {
+  const q = await request(app).get('/api/v1/purchases/quote?amount=10&currency=MYR');
+  expect(q.status).toBe(200);
+  expect(q.body.data.currency).toBe('MYR');
+  const docs = await request(app).get('/api/v1/docs.json');
+  expect(docs.body.paths['/purchases/quote'].get.security).toBeUndefined();
+});
+
 // ---- auth + users: validation and access control run before any database call ----
 test('register validates body', async () => {
   const r = await request(app).post('/api/v1/auth/register').send({ username: 'x', email: 'nope', password: 'short' });

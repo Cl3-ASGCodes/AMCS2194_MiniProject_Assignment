@@ -82,7 +82,7 @@ services:
       target: prod
       args:
         REACT_APP_STRIPE_PUBLIC_KEY: ${REACT_APP_STRIPE_PUBLIC_KEY:-}
-        REACT_APP_API_URL: /api
+        REACT_APP_API_URL: /api/v1
     restart: unless-stopped
     depends_on:
       - backend

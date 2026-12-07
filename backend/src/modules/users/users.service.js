@@ -1,4 +1,4 @@
-const { User, sequelize } = require('../../db/models');
+const { ForumCategory, User, sequelize } = require('../../db/models');
 const storage = require('../../services/storage');
 const events = require('../../services/events');
 const audit = require('../../services/audit');
@@ -9,6 +9,7 @@ const AppError = require('../../utils/AppError');
 const logger = require('../../utils/logger');
 const { invalidateAccount } = require('../../middleware/guards');
 const uploads = require('../uploads/uploads.service');
+const ageGate = require('../../services/ageGate');
 
 const VISIBLE = ['active', 'pending'];
 
@@ -36,6 +37,9 @@ exports.updateProfile = async (userId, input) => {
 
 exports.updateSettings = async (userId, input) => {
   const u = await exports.getMe(userId);
+  if ('birthDate' in input || 'country' in input) {
+    ageGate.assertOldEnough({ birthDate: 'birthDate' in input ? input.birthDate : u.birthDate, country: 'country' in input ? input.country : u.country });
+  }
   await u.update(input);
   await invalidateAccount(userId); // guards cache birth date and country
   return u;
@@ -55,6 +59,9 @@ exports.setAvatar = async (user, key) => {
 exports.deleteAccount = async (req, userId, plainPassword) => {
   const u = await User.unscoped().findByPk(userId);
   if (!u || !(await password.verify(plainPassword, u.passwordHash))) throw AppError.forbidden('Incorrect password');
+  const forum = require('../forum/forum.service');
+  const owned = await ForumCategory.findAll({ where: { ownerId: userId }, attributes: ['id'] });
+  for (const category of owned) await forum.applyOwnerExit(category.id, userId, userId, true, req);
   await u.update({ accountStatus: 'deleted', deletedAt: new Date() });
   await tokens.revokeAllForUser(userId);
   await invalidateAccount(userId);

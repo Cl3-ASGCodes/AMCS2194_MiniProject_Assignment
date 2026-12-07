@@ -1,27 +1,19 @@
 const AppError = require('../utils/AppError');
-const cache = require('../services/cache');
+const { loadActor, invalidateActor } = require('../modules/roles/roles.service');
 
 const BLOCKED = ['suspended', 'banned', 'deleted'];
 
-// Small cached view of the account used by guards. Email verification lives in users.account_status
-// ('pending' = email not verified yet), so there is no separate verified/banned column.
-const loadAccount = async (userId) => {
-  const { User } = require('../db/models');
-  return cache.wrap(`acct:${userId}`, 60, async () => {
-    const u = await User.findByPk(userId, { attributes: ['id', 'accountStatus', 'birthDate', 'country', 'role'] });
-    return u ? u.toJSON() : null;
-  });
-};
-// Call after verify-email, ban, unban, delete or a birth-date change so guards see it immediately.
-const invalidateAccount = (userId) => cache.del(`acct:${userId}`);
+const loadAccount = loadActor;
+const invalidateAccount = invalidateActor;
 
 const guard = (check) => async (req, res, next) => {
   try {
     if (!req.user) throw AppError.unauthorized();
-    const account = await loadAccount(req.user.id);
+    const account = await loadActor(req.user.id);
     if (!account) throw AppError.unauthorized('Account not found');
     check(account);
     req.account = account;
+    req.actor = account;
     next();
   } catch (e) { next(e); }
 };

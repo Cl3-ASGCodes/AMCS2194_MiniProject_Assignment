@@ -35,4 +35,18 @@ const wrap = async (key, ttlSeconds, loader) => {
   return value;
 };
 
-module.exports = { redis, createConnection, getJSON, setJSON, del, wrap };
+const invalidate = async (patterns) => {
+  try {
+    const keys = [];
+    for (const pattern of patterns) keys.push(...await redis.keys(pattern));
+    if (keys.length) await del(...[...new Set(keys)]);
+  } catch (error) { void error; }
+};
+
+const invalidateContentCache = () => invalidate([
+  'http:*:*feed*',
+  'http:*:*posts*',
+  'http:*:*creators/*/posts*',
+]);
+
+module.exports = { redis, createConnection, getJSON, setJSON, del, wrap, invalidate, invalidateContentCache };

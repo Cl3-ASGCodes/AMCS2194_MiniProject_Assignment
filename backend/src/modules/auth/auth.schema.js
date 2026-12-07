@@ -7,11 +7,16 @@ const username = z.string().trim().regex(/^[A-Za-z0-9_]{3,30}$/, '3-30 letters, 
 const email = z.string().trim().toLowerCase().email().max(255);
 const newPassword = z.string().min(8, 'At least 8 characters').max(128);
 
+const birthDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(d)) && new Date(d) < new Date() && new Date(d).getFullYear() > 1900, 'Invalid date');
+const country = z.string().length(2).regex(/^[A-Za-z]{2}$/).transform((c) => c.toUpperCase());
+
 const register = z.object({
   body: z.object({
     username, email, password: newPassword,
     displayName: z.string().trim().max(100).optional(),
     language: z.string().refine((l) => supported().includes(l), 'Unsupported language').optional(),
+    birthDate: birthDate.optional(),
+    country: country.optional(),
   }),
 });
 const login = z.object({ body: z.object({ identifier: z.string().trim().min(3).max(255), password: z.string().min(1).max(128) }) });

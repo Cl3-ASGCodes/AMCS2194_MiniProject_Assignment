@@ -7,6 +7,7 @@ const alias = (target, ...names) => {
   if (found) process.env[target] = process.env[found];
 };
 alias('JWT_ACCESS_SECRET', 'JWT_SECRET', 'ACCESS_TOKEN_SECRET');
+alias('ALLOW_DB_WIPE', 'DB_WIPE_ALLOWED', 'ACG_ALLOW_DB_WIPE');
 alias('S3_ACCESS_KEY', 'S3_ACCESS_KEY_ID', 'AWS_ACCESS_KEY_ID', 'RUSTFS_ACCESS_KEY');
 alias('S3_SECRET_KEY', 'S3_SECRET_ACCESS_KEY', 'AWS_SECRET_ACCESS_KEY', 'RUSTFS_SECRET_KEY');
 alias('S3_PUBLIC_ENDPOINT', 'S3_ENDPOINT');
@@ -26,6 +27,7 @@ const schema = z.object({
   DB_NAME: z.string(),
   DB_USER: z.string(),
   DB_PASSWORD: z.string(),
+  ALLOW_DB_WIPE: z.enum(['true', 'false']).default('false'),
 
   REDIS_URL: z.string().default('redis://redis:6379'),
   REDIS_PASSWORD: z.string().optional(), // only needed if REDIS_URL has no password in it
@@ -56,6 +58,13 @@ const schema = z.object({
   FX_API_URL: z.string().default('https://open.er-api.com/v6/latest/USD'),
   FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
   MODERATION_BLOCKLIST: z.string().optional(), // comma-separated terms for the local text filter
+  IMAGE_MODERATION_PROVIDER: z.enum(['none', 'mock', 'external']).default('none'),
+  IMAGE_MODERATION_ENDPOINT: z.string().optional(),
+  IMAGE_MODERATION_API_KEY: z.string().optional(),
+  AGE_GATE_DEFAULT_MIN_AGE: z.coerce.number().int().min(0).default(13),
+  RETENTION_DEFAULT_DAYS: z.coerce.number().int().min(1).optional(),
+  RATE_LIMIT_REDIS: z.string().default('true'),
+  STRIPE_ENABLED: z.string().default('false'),
 });
 
 const parsed = schema.safeParse(process.env);

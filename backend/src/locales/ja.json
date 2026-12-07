@@ -4,5 +4,12 @@
     "verify": { "subject": "メールアドレスの確認", "body": "ようこそ！次のリンクからメールアドレスを確認してください：" },
     "reset": { "subject": "パスワードの再設定", "body": "次のリンクから新しいパスワードを設定してください。リンクはまもなく無効になります：" },
     "notification": { "subject": "新しい通知があります" }
+  },
+  "moderation": {
+    "action": { "none": "対応なし", "warning": "警告", "remove_content": "コンテンツ削除", "suspend": "アカウント停止", "ban": "アカウント禁止" },
+    "notify": {
+      "reporter": "通報 {{reportId}} は {{status}} に設定されました。",
+      "violation": "過去90日間に {{category}} で {{count}} 件の規約違反が確認されました。対応: {{action}}。"
+    }
   }
 }
