@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
-import { moderation } from '../../api/modules';
+import { reports } from '../../api/modules';
 import Field from '../../components/Field';
 import { FormPartial, FormNotice, InlineAlert, StatusDialog } from '../../components/ui';
 
@@ -28,7 +28,7 @@ export default function ReportForm({ targetType, targetId, reportedUserId, onDon
     setError('');
     setMsg('');
     try {
-      await moderation.createReport({
+      await reports.create({
         targetType,
         targetId: Number(targetId),
         category,

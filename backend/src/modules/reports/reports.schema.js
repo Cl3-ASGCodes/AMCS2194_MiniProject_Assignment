@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 const targetTypes = ['content', 'artwork', 'feed_post', 'forum_thread', 'user'];
-const categories = ['inappropriate', 'cyberbullying', 'copyright', 'other'];
+const categories = ['inappropriate', 'cyberbullying', 'copyright', 'scam', 'other'];
 const statuses = ['open', 'reviewing', 'resolved', 'dismissed'];
 
 const id = z.object({ params: z.object({ id: z.coerce.number().int().positive() }) });
@@ -12,6 +12,7 @@ const create = z.object({
     targetId: z.coerce.number().int().positive(),
     category: z.enum(categories).default('inappropriate'),
     reason: z.string().trim().min(3).max(2000),
+    reportedUserId: z.coerce.number().int().positive().optional(),
   }),
 });
 
@@ -33,10 +34,19 @@ const update = z.object({
 
 const action = z.object({
   params: z.object({ id: z.coerce.number().int().positive() }),
-  body: z.object({
-    action: z.enum(['takedown', 'warning', 'suspend']),
-    resolutionNote: z.string().trim().max(2000).nullable().optional(),
-  }),
+  body: z.union([
+    z.object({
+      decision: z.enum(['confirm_violation', 'dismiss']),
+      action: z.enum(['none', 'warning', 'remove_content', 'suspend', 'ban']).default('none'),
+      violationType: z.enum(categories).optional(),
+      severity: z.enum(['low', 'medium', 'high']).optional(),
+      resolutionNote: z.string().trim().max(2000).nullable().optional(),
+    }),
+    z.object({
+      action: z.enum(['takedown', 'warning', 'suspend']),
+      resolutionNote: z.string().trim().max(2000).nullable().optional(),
+    }),
+  ]),
 });
 
 module.exports = { targetTypes, categories, statuses, id, create, list, update, action };

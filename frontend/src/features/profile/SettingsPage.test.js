@@ -9,7 +9,7 @@ jest.mock('../../api/client', () => ({
   fieldErrors: (err) => Object.fromEntries((err?.response?.data?.error?.details || []).map((d) => [d.path[d.path.length - 1], d.message])),
 }));
 jest.mock('../../api/modules', () => ({
-  users: { updateSettings: jest.fn(), changePassword: jest.fn(), deleteAccount: jest.fn() },
+  users: { updateSettings: jest.fn(), updateMe: jest.fn(), changePassword: jest.fn(), deleteAccount: jest.fn() },
 }));
 jest.mock('../../auth/AuthContext', () => ({
   useAuth: jest.fn(),
@@ -34,6 +34,7 @@ describe('SettingsPage', () => {
     applySession = jest.fn();
     useAuth.mockReturnValue({ user, setUser, applySession });
     users.updateSettings.mockResolvedValue({ data: { ...user, language: 'ms' } });
+    users.updateMe.mockResolvedValue({ data: { ...user, language: 'ms' } });
     users.changePassword.mockResolvedValue({ data: { accessToken: 'next', user } });
     users.deleteAccount.mockResolvedValue({ data: {} });
     assign = jest.fn();

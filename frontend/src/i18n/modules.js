@@ -18,7 +18,7 @@ export default {
  creatorTiers: 'My tiers', subscriptions: 'My subscriptions', items: 'Marketplace',
       creatorItems: 'My items', purchases: 'Purchases', tips: 'Send tip', skins: 'Skins', posts: 'Posts', feed: 'Feed',
       forum: 'Forum', adminAds: 'Ads', adminUsers: 'Users', dashboard: 'Dashboard', activeAds: 'Active ads',
-      forumThreads: 'All threads', forumManage: 'Forum management', moderation: 'Moderation',
+      forumThreads: 'All threads', forumManage: 'Forum management', moderation: 'Moderation', reports: 'Reports',
     },
     roles: {
       user: 'Member', creator: 'Creator', moderator: 'Moderator', admin: 'Admin',
@@ -79,6 +79,18 @@ export default {
     unauthorized: {
       title: 'Not available', text: 'Your current account cannot open this page.',
       verifyText: 'Verify your email to unlock this page.', home: 'Go home',
+    },
+    landingPage: { title: 'Default landing page', home: 'Home', profile: 'My profile', settings: 'Settings', reports: 'Reports', help: 'This page opens automatically after you sign in.' },
+    reports: {
+      title: 'Report content or a user', intro: 'Report inappropriate content, cyberbullying, copyright or scam concerns for moderator review.',
+      targetType: 'What are you reporting?', targetId: 'Target ID', category: 'Reason category', reason: 'Details', submit: 'Submit report',
+      submitted: 'Your report was submitted.', updated: 'Report updated.', deleted: 'Report deleted.', actionDone: 'Moderation action completed.',
+      queue: 'Moderation queue', myReports: 'My reports', filterStatus: 'Filter by status', allStatuses: 'All statuses', empty: 'No reports found.',
+      target: 'Target', resolution: 'Resolution', startReview: 'Start review', resolve: 'Resolve', dismiss: 'Dismiss', takedown: 'Take down', warning: 'Issue warning', suspend: 'Suspend account',
+      statuses: { open: 'Open', reviewing: 'Reviewing', resolved: 'Resolved', dismissed: 'Dismissed' },
+      categories: { inappropriate: 'Inappropriate content', cyberbullying: 'Cyberbullying', copyright: 'Copyright infringement', scam: 'Scam / fraud', other: 'Other' },
+      targets: { content: 'Comic / novel', artwork: 'Artwork', feed_post: 'Feed post', forum_thread: 'Forum thread', user: 'User account' },
+      confirm: { takedown: 'Take down the reported content?', warning: 'Send a warning to the reported user?', suspend: 'Suspend the reported user account?', delete: 'Delete this report?' },
     },
     tiers: {
       title: 'Creator tiers', browseTitle: 'Browse tiers', manageTitle: 'Manage tiers', tierName: 'Tier name', benefits: 'Benefits',
@@ -322,6 +334,18 @@ export default {
       title: 'Tidak tersedia', text: 'Akaun semasa anda tidak boleh membuka halaman ini.',
       verifyText: 'Sahkan e-mel untuk membuka halaman ini.', home: 'Ke halaman utama',
     },
+    landingPage: { title: 'Halaman utama lalai', home: 'Utama', profile: 'Profil saya', settings: 'Tetapan', reports: 'Laporan', help: 'Halaman ini akan dibuka secara automatik selepas anda log masuk.' },
+    reports: {
+      title: 'Laporkan kandungan atau pengguna', intro: 'Laporkan kandungan tidak sesuai, buli siber, isu hak cipta atau penipuan untuk semakan moderator.',
+      targetType: 'Apakah yang ingin dilaporkan?', targetId: 'ID sasaran', category: 'Kategori sebab', reason: 'Butiran', submit: 'Hantar laporan',
+      submitted: 'Laporan anda telah dihantar.', updated: 'Laporan dikemas kini.', deleted: 'Laporan dipadam.', actionDone: 'Tindakan moderasi selesai.',
+      queue: 'Senarai moderasi', myReports: 'Laporan saya', filterStatus: 'Tapis mengikut status', allStatuses: 'Semua status', empty: 'Tiada laporan.',
+      target: 'Sasaran', resolution: 'Penyelesaian', startReview: 'Mula semakan', resolve: 'Selesaikan', dismiss: 'Tolak', takedown: 'Turunkan kandungan', warning: 'Beri amaran', suspend: 'Gantung akaun',
+      statuses: { open: 'Terbuka', reviewing: 'Dalam semakan', resolved: 'Selesai', dismissed: 'Ditolak' },
+      categories: { inappropriate: 'Kandungan tidak sesuai', cyberbullying: 'Buli siber', copyright: 'Pelanggaran hak cipta', scam: 'Penipuan', other: 'Lain-lain' },
+      targets: { content: 'Komik / novel', artwork: 'Karya seni', feed_post: 'Siaran suapan', forum_thread: 'Topik forum', user: 'Akaun pengguna' },
+      confirm: { takedown: 'Turunkan kandungan yang dilaporkan?', warning: 'Hantar amaran kepada pengguna tersebut?', suspend: 'Gantung akaun pengguna tersebut?', delete: 'Padam laporan ini?' },
+    },
     tiers: {
       title: 'Tier pencipta', browseTitle: 'Layari tier', manageTitle: 'Urus tier', tierName: 'Nama tier', benefits: 'Faedah',
       billingCycle: 'Kitaran bil', price: 'Harga (asio MYR)', creatorId: 'ID pencipta', create: 'Cipta tier', edit: 'Sunting tier',
@@ -502,7 +526,7 @@ export default {
  creatorTiers: '我的层级', subscriptions: '我的订阅', items: '市场',
       creatorItems: '我的商品', purchases: '购买记录', tips: '打赏', skins: '皮肤', posts: '动态', feed: '信息流',
       forum: '论坛', adminAds: '广告', adminUsers: '用户', dashboard: '仪表板', activeAds: '当前广告',
-      forumThreads: '所有主题', forumManage: '论坛管理', moderation: '内容审核',
+      forumThreads: '所有主题', forumManage: '论坛管理', moderation: '内容审核', reports: '举报',
     },
     roles: {
       user: '会员', creator: '创作者', moderator: '版主', admin: '管理员',
@@ -563,6 +587,18 @@ export default {
     unauthorized: {
       title: '不可用', text: '当前账号无法打开此页面。',
       verifyText: '请验证邮箱后打开此页面。', home: '返回首页',
+    },
+    landingPage: { title: '默认首页', home: '首页', profile: '我的资料', settings: '设置', reports: '举报', help: '登录后会自动打开此页面。' },
+    reports: {
+      title: '举报内容或用户', intro: '举报不当内容、网络霸凌、版权或诈骗问题，交由版主审核。',
+      targetType: '要举报什么？', targetId: '目标 ID', category: '举报类别', reason: '详细说明', submit: '提交举报',
+      submitted: '举报已提交。', updated: '举报已更新。', deleted: '举报已删除。', actionDone: '审核处理已完成。',
+      queue: '审核队列', myReports: '我的举报', filterStatus: '按状态筛选', allStatuses: '所有状态', empty: '没有举报记录。',
+      target: '举报目标', resolution: '处理结果', startReview: '开始审核', resolve: '标记已解决', dismiss: '驳回', takedown: '下架内容', warning: '发出警告', suspend: '暂停账号',
+      statuses: { open: '待处理', reviewing: '审核中', resolved: '已解决', dismissed: '已驳回' },
+      categories: { inappropriate: '不当内容', cyberbullying: '网络霸凌', copyright: '侵犯版权', scam: '诈骗', other: '其他' },
+      targets: { content: '漫画 / 小说', artwork: '艺术作品', feed_post: '动态贴文', forum_thread: '论坛主题', user: '用户账号' },
+      confirm: { takedown: '确定要下架被举报的内容吗？', warning: '确定向该用户发出警告吗？', suspend: '确定暂停该用户账号吗？', delete: '确定删除这条举报吗？' },
     },
     tiers: {
       title: '创作者层级', browseTitle: '浏览层级', manageTitle: '管理层级', tierName: '层级名称', benefits: '权益',
@@ -744,7 +780,7 @@ export default {
  creatorTiers: '自分のティア', subscriptions: '自分の購読', items: 'マーケット',
       creatorItems: '自分の商品', purchases: '購入履歴', tips: 'チップ', skins: 'スキン', posts: '投稿', feed: 'フィード',
       forum: 'フォーラム', adminAds: '広告', adminUsers: 'ユーザー', dashboard: 'ダッシュボード', activeAds: '表示中広告',
-      forumThreads: 'すべてのスレッド', forumManage: 'フォーラム管理', moderation: 'モデレーション',
+      forumThreads: 'すべてのスレッド', forumManage: 'フォーラム管理', moderation: 'モデレーション', reports: '報告',
     },
     roles: {
       user: 'メンバー', creator: 'クリエイター', moderator: 'モデレーター', admin: '管理者',
@@ -805,6 +841,18 @@ export default {
     unauthorized: {
       title: '利用できません', text: '現在のアカウントではこのページを開けません。',
       verifyText: 'メールを確認してから開いてください。', home: 'ホームへ',
+    },
+    landingPage: { title: 'デフォルトの開始ページ', home: 'ホーム', profile: 'プロフィール', settings: '設定', reports: '報告', help: 'ログイン後、このページが自動的に開きます。' },
+    reports: {
+      title: 'コンテンツまたはユーザーを報告', intro: '不適切なコンテンツ、ネットいじめ、著作権、詐欺に関する問題をモデレーターに報告します。',
+      targetType: '報告する対象', targetId: '対象 ID', category: '報告カテゴリ', reason: '詳細', submit: '報告を送信',
+      submitted: '報告を送信しました。', updated: '報告を更新しました。', deleted: '報告を削除しました。', actionDone: 'モデレーション操作が完了しました。',
+      queue: 'モデレーションキュー', myReports: '自分の報告', filterStatus: 'ステータスで絞り込む', allStatuses: 'すべてのステータス', empty: '報告はありません。',
+      target: '対象', resolution: '対応結果', startReview: '確認を開始', resolve: '解決', dismiss: '却下', takedown: 'コンテンツを削除', warning: '警告を送信', suspend: 'アカウント停止',
+      statuses: { open: '未対応', reviewing: '確認中', resolved: '解決済み', dismissed: '却下' },
+      categories: { inappropriate: '不適切なコンテンツ', cyberbullying: 'ネットいじめ', copyright: '著作権侵害', scam: '詐欺', other: 'その他' },
+      targets: { content: 'コミック / 小説', artwork: '作品', feed_post: 'フィード投稿', forum_thread: 'フォーラムスレッド', user: 'ユーザーアカウント' },
+      confirm: { takedown: '報告されたコンテンツを削除しますか？', warning: 'このユーザーに警告を送信しますか？', suspend: 'このユーザーのアカウントを停止しますか？', delete: 'この報告を削除しますか？' },
     },
     tiers: {
       title: 'クリエイターティア', browseTitle: 'ティア一覧', manageTitle: 'ティア管理', tierName: 'ティア名', benefits: '特典',

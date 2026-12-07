@@ -9,7 +9,6 @@ const tokens = require('../../utils/tokens');
 const schema = require('./users.schema');
 const service = require('./users.service');
 const ser = require('./users.serializer');
-const ageGate = require('../../middleware/ageGate');
 
 const me = [requireAuth, requireNotBanned];
 
@@ -17,15 +16,7 @@ router.get('/me', me, asyncHandler(async (req, res) => {
   res.json({ data: await ser.own(await service.getMe(req.user.id)) });
 }));
 router.get('/me/age-access', me, asyncHandler(async (req, res) => {
-  const account = await service.getMe(req.user.id);
-  const minimumAge = ageGate.MIN_AGE[account.country] || ageGate.MIN_AGE.default;
-  const age = account.birthDate ? ageGate.ageOf(account.birthDate) : null;
-  res.json({ data: {
-    birthDateRequired: age === null,
-    age,
-    minimumAge,
-    eligible: age !== null && age >= minimumAge,
-  } });
+  res.json({ data: await service.getAgeAccess(req.user.id) });
 }));
 router.patch('/me', me, validate(schema.updateProfile), asyncHandler(async (req, res) => {
   res.json({ data: await ser.own(await service.updateProfile(req.user.id, req.body)) });

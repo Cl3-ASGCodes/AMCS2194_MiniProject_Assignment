@@ -35,6 +35,7 @@ export function buildNavGroups({ t, permissions }) {
       links: [
         ...(signedIn ? [{ to: '/profile', label: t('nav.profile'), icon: 'profile' }] : []),
         ...(signedIn ? [{ to: '/messages', label: t('nav.messages', 'Messages'), icon: 'comment' }] : []),
+        ...(signedIn ? [{ to: '/reports', label: t('links.reports', 'Reports'), icon: 'shield' }] : []),
         ...(signedIn ? [{ to: '/settings', label: t('nav.settings'), icon: 'settings' }] : []),
         ...(signedIn && verified ? [{ to: '/subscriptions/me', label: t('links.subscriptions'), icon: 'wallet' }] : []),
         ...(signedIn && verified ? [{ to: '/purchases/me', label: t('links.purchases'), icon: 'receipt' }] : []),

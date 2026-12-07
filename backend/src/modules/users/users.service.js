@@ -88,11 +88,15 @@ exports.finalizePurge = async (userId) => {
   const u = await User.unscoped().findByPk(userId);
   if (!u) return;
   if (u.avatarUrl) await storage.remove(u.avatarUrl).catch(() => {});
-  try {
-    await sequelize.transaction((transaction) => u.destroy({ transaction }));
-    return;
-  } catch (e) {
-    if (e.name !== 'SequelizeForeignKeyConstraintError') throw e;
+  const reports = require('../reports/reports.service');
+  const hasLegalHold = await reports.hasLegalHoldReports(userId);
+  if (!hasLegalHold) {
+    try {
+      await sequelize.transaction((transaction) => u.destroy({ transaction }));
+      return;
+    } catch (e) {
+      if (e.name !== 'SequelizeForeignKeyConstraintError') throw e;
+    }
   }
   await u.update({
     username: `deleted_${u.id}`, email: `deleted+${u.id}@acg.invalid`, passwordHash: 'x', displayName: null, bio: null,

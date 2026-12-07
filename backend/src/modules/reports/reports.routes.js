@@ -2,7 +2,7 @@ const router = require('express').Router();
 const asyncHandler = require('../../utils/asyncHandler');
 const validate = require('../../middleware/validate');
 const pagination = require('../../middleware/pagination');
-const { requireAuth, requireRole } = require('../../middleware/auth');
+const { requireAuth } = require('../../middleware/auth');
 const { requireNotBanned, requireVerifiedEmail } = require('../../middleware/guards');
 const rate = require('../../middleware/rateLimit');
 const openapi = require('../../utils/openapi');
@@ -11,7 +11,7 @@ const service = require('./reports.service');
 const ser = require('./reports.serializer');
 
 const signedIn = [requireAuth, requireNotBanned];
-const moderators = [...signedIn, requireRole('moderator', 'admin')];
+const moderators = [...signedIn, requireVerifiedEmail];
 const page = pagination({ sortable: ['createdAt', 'updatedAt', 'status'] });
 
 router.post('/', requireAuth, requireVerifiedEmail, rate.strict, validate(schema.create), asyncHandler(async (req, res) => {
@@ -26,12 +26,12 @@ router.get('/mine', signedIn, validate(schema.list), page, asyncHandler(async (r
 }));
 
 router.get('/', moderators, validate(schema.list), page, asyncHandler(async (req, res) => {
-  const result = await service.listQueue(req.page, req.validated.query);
+  const result = await service.listQueue(req.page, req.validated.query, req.actor);
   res.json({ data: ser.list(result.rows), meta: result.meta });
 }));
 
 router.get('/:id', moderators, validate(schema.id), asyncHandler(async (req, res) => {
-  res.json({ data: ser.one(await service.getById(req.validated.params.id)) });
+  res.json({ data: ser.one(await service.getById(req.validated.params.id, req.actor)) });
 }));
 
 router.patch('/:id', moderators, rate.strict, validate(schema.update), asyncHandler(async (req, res) => {
@@ -40,8 +40,8 @@ router.patch('/:id', moderators, rate.strict, validate(schema.update), asyncHand
 }));
 
 router.post('/:id/action', moderators, rate.strict, validate(schema.action), asyncHandler(async (req, res) => {
-  const report = await service.runAction(req, req.validated.params.id, req.body);
-  res.json({ data: ser.one(report) });
+  const result = await service.runAction(req, req.validated.params.id, req.body);
+  res.json({ data: result?.report ? { ...result, report: ser.one(result.report) } : ser.one(result) });
 }));
 
 router.delete('/:id', signedIn, rate.auth, validate(schema.id), asyncHandler(async (req, res) => {

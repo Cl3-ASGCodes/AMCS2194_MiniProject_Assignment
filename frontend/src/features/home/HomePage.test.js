@@ -43,7 +43,7 @@ describe('HomePage', () => {
   it('links delivered reports for scoped forum roles', () => {
     useAuth.mockReturnValue({ user: { id: 3, roles: ['user', 'forum_owner'] } });
     renderPage();
-    expect(screen.getByText('modules.reports').closest('a').getAttribute('href')).toBe('/moderation');
+    expect(screen.getByText('modules.reports').closest('a').getAttribute('href')).toBe('/reports');
   });
 
   it('hides role-gated links for ordinary users', () => {

@@ -375,6 +375,6 @@ export default function PublicProfilePage({ self = false }) {
           <TipModal open={tipOpen} onClose={() => setTipOpen(false)} creatorId={profile?.id} creatorName={creatorName} />
         </>
       )}
-    </PageState>3073b28 (Refactor PublicProfilePage layout and add Message link)
+    </PageState>
   );
 }
