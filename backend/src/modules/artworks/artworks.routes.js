@@ -8,7 +8,7 @@ const schema = require('./artworks.schema');
 const c = require('./artworks.controller');
 
 // Public routes
-router.get('/', validate(schema.query), pagination, asyncHandler(c.list));
+router.get('/', validate(schema.query), pagination(), asyncHandler(c.list));
 openapi.register({ method: 'get', path: '/artworks', tag: 'artworks', summary: 'List and search artworks', request: schema.query, responses: { 200: { description: 'OK' } } });
 
 router.get('/:id', asyncHandler(c.get));

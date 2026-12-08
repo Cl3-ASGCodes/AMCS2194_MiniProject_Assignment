@@ -1,4 +1,5 @@
 jest.mock('../../src/services/stripe', () => ({ constructWebhookEvent: jest.fn() }));
+jest.mock('../../src/services/stripeEnabled', () => ({ enabled: jest.fn(() => true) }));
 jest.mock('../../src/services/events', () => ({ emit: jest.fn() }));
 jest.mock('../../src/services/cache', () => ({ redis: { set: jest.fn() } }));
 

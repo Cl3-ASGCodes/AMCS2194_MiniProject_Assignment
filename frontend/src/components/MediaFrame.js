@@ -9,6 +9,7 @@ export default function MediaFrame({
   ratio = 'wide',
   label = '',
   icon = 'image',
+  fallbackSrc = '',
   className = '',
   imageClassName = '',
   loading = 'lazy',
@@ -35,7 +36,9 @@ export default function MediaFrame({
 
   return (
     <div className={classes} {...rest}>
-      {showFallback ? (
+      {showFallback && fallbackSrc ? (
+        <img className={imageClassName} src={fallbackSrc} alt={alt} loading={loading} decoding="async" />
+      ) : showFallback ? (
         <span
           className="media-frame__fallback"
           role={label ? 'img' : undefined}

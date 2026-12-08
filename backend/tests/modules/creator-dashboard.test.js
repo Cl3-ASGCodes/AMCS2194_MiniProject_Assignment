@@ -121,7 +121,8 @@ describeDb('Creator dashboard', () => {
     expect(r.body.data.totals.byCurrency.length).toBeGreaterThanOrEqual(1);
     expect(Array.isArray(r.body.data.timeSeries)).toBe(true);
     expect(r.body.data.sources).toMatchObject({ subscriptions: 1, purchases: 1, tips: 1 });
-    expect(JSON.stringify(r.body)).not.toContain('99');
+    // The other creator's 99 tip must not leak into this creator's income.
+    expect(r.body.data.timeSeries.some((bucket) => Number(bucket.grossBaseCurrency) === 99)).toBe(false);
   });
 
   test('activity lists creator-scoped typed events', async () => {
@@ -133,6 +134,7 @@ describeDb('Creator dashboard', () => {
     expect(r.body.data.find((entry) => entry.type === 'tip').amount).toBeGreaterThan(0);
     expect(r.body.data.find((entry) => entry.type === 'post').id).toBe(post.id);
     expect(JSON.stringify(r.body)).not.toContain(otherSupporter.username);
-    expect(JSON.stringify(r.body)).not.toContain('99');
+    // The other creator's 99 tip must not appear, while timestamps/ids may legitimately contain "99".
+    expect(r.body.data.some((entry) => Number(entry.amount) === 99)).toBe(false);
   });
 });

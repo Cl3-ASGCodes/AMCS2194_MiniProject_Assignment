@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Artwork placeholder: cosmic sky">
+  <defs>
+    <radialGradient id="space" cx="0.3" cy="0.25" r="0.9">
+      <stop offset="0" stop-color="#29407d"/>
+      <stop offset="0.5" stop-color="#151b46"/>
+      <stop offset="1" stop-color="#070617"/>
+    </radialGradient>
+    <linearGradient id="planet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd9a0"/>
+      <stop offset="1" stop-color="#d96b8c"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#space)"/>
+  <circle cx="520" cy="330" r="140" fill="url(#planet)"/>
+  <ellipse cx="520" cy="330" rx="235" ry="56" fill="none" stroke="#ffd9a0" stroke-width="14" opacity="0.7" transform="rotate(-18 520 330)"/>
+  <g fill="#ffffff">
+    <circle cx="90" cy="110" r="3"/><circle cx="190" cy="220" r="2"/>
+    <circle cx="300" cy="90" r="2.5"/><circle cx="660" cy="120" r="3"/>
+    <circle cx="720" cy="260" r="2"/><circle cx="130" cy="420" r="2.5"/>
+    <circle cx="260" cy="560" r="3"/><circle cx="690" cy="520" r="2.4"/>
+    <circle cx="410" cy="650" r="2"/><circle cx="590" cy="690" r="2.6"/>
+    <circle cx="55" cy="640" r="2.2"/><circle cx="740" cy="640" r="1.8"/>
+  </g>
+  <path d="M0 760c180-90 330-40 470 20 110 48 220 30 330-10v30H0Z" fill="#111a3d" opacity="0.85"/>
+</svg>

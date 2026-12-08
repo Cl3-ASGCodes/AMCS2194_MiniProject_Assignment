@@ -78,21 +78,26 @@ const build = async (userId, page, sort, actor = null, following = false) => {
     const candidates = await FeedPost.findAll({
       where,
       attributes: postSerializer.LIST_ATTRIBUTES,
-      order: [['isPinned', 'DESC'], ['createdAt', 'DESC']],
+      // `id` is a stable tiebreaker for posts that share the same createdAt.
+      order: [['isPinned', 'DESC'], ['createdAt', 'DESC'], ['id', 'DESC']],
       limit: candidateLimit,
     });
     const scores = await scorePosts(userId, candidates);
     await persistScores(scores);
     posts = candidates
       .map((post, i) => ({ post, score: scores[i].relevanceScore }))
-      .sort((a, b) => b.score - a.score || new Date(b.post.createdAt) - new Date(a.post.createdAt))
+      .sort((a, b) => b.score - a.score
+        || new Date(b.post.createdAt) - new Date(a.post.createdAt)
+        || Number(b.post.id) - Number(a.post.id))
       .slice(postOffset, postOffset + postLimit)
       .map((x) => x.post);
   } else {
     posts = await FeedPost.findAll({
       where,
       attributes: postSerializer.LIST_ATTRIBUTES,
-      order: [['isPinned', 'DESC'], ...page.order],
+      // `id` is a stable tiebreaker so offset pagination cannot repeat rows when
+      // several posts share the same createdAt timestamp.
+      order: [['isPinned', 'DESC'], ...page.order, ['id', 'DESC']],
       limit: postLimit,
       offset: postOffset,
     });

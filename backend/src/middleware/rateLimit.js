@@ -1,37 +1,68 @@
 const rateLimit = require('express-rate-limit');
+const logger = require('../utils/logger');
 
 const devBypass = (req) => process.env.NODE_ENV !== 'production' && req.get('x-dev-bypass') === '1';
 
-let store;
-const getStore = () => {
-  if (store !== undefined) return store;
-  if (process.env.NODE_ENV === 'test') { store = undefined; return store; }
-  if (String(process.env.RATE_LIMIT_REDIS || 'true').toLowerCase() === 'false') { store = undefined; return store; }
+const useRedis = () =>
+  process.env.NODE_ENV !== 'test' &&
+  String(process.env.RATE_LIMIT_REDIS || 'true').toLowerCase() !== 'false';
+
+let client;
+let redisWarned = false;
+const getClient = () => {
+  if (client !== undefined) return client;
   try {
-    const { RedisStore } = require('rate-limit-redis');
     const Redis = require('ioredis');
     const env = require('../config/env');
-    const client = new Redis(env.REDIS_URL, { ...(env.REDIS_PASSWORD ? { password: env.REDIS_PASSWORD } : {}), maxRetriesPerRequest: 1, enableOfflineQueue: false });
-    client.on('error', () => {});
-    store = new RedisStore({ sendCommand: (...args) => client.call(...args) });
-  } catch (_) {
-    store = undefined;
+    // Keep the offline queue enabled: RedisStore issues a SCRIPT LOAD from its
+    // constructor, which must be allowed to wait for the connection to open.
+    client = new Redis(env.REDIS_URL, {
+      ...(env.REDIS_PASSWORD ? { password: env.REDIS_PASSWORD } : {}),
+      maxRetriesPerRequest: 1,
+    });
+    client.on('error', (err) => {
+      if (redisWarned) return;
+      redisWarned = true;
+      logger.warn('rate limit redis unavailable', { err: err.message });
+    });
+  } catch (err) {
+    logger.warn('rate limit redis unavailable', { err: err.message });
+    client = null;
   }
-  return store;
+  return client;
 };
 
-const make = (windowMs, limit) =>
-  rateLimit({
+const createStore = (name) => {
+  if (!useRedis()) return undefined;
+  try {
+    const { RedisStore } = require('rate-limit-redis');
+    const redis = getClient();
+    if (!redis) return undefined;
+    // express-rate-limit requires a distinct Store (and key prefix) per limiter.
+    return new RedisStore({
+      sendCommand: (...args) => redis.call(...args),
+      prefix: `rl:${name}:`,
+    });
+  } catch (err) {
+    logger.warn('rate limit store unavailable', { err: err.message });
+    return undefined;
+  }
+};
+
+const make = (name, windowMs, limit) => {
+  const store = createStore(name);
+  return rateLimit({
     windowMs, limit, standardHeaders: true, legacyHeaders: false,
-    ...(getStore() ? { store: getStore() } : {}),
+    ...(store ? { store } : {}),
     skip: (req) => process.env.NODE_ENV === 'test' || devBypass(req),
     handler: (req, res) =>
       res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Too many requests', requestId: req.id } }),
   });
+};
 
 module.exports = {
-  general: make(60_000, 300),
-  auth: make(15 * 60_000, 20),
-  quote: make(60_000, 60),
-  strict: make(60_000, 10),
+  general: make('general', 60_000, 300),
+  auth: make('auth', 15 * 60_000, 20),
+  quote: make('quote', 60_000, 60),
+  strict: make('strict', 60_000, 10),
 };

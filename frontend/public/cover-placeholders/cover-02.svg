@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" role="img" aria-label="Comic cover placeholder: ink brush">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7efe2"/>
+      <stop offset="1" stop-color="#e8d5bf"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e2a38"/>
+      <stop offset="1" stop-color="#4a2b35"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#paper)"/>
+  <circle cx="300" cy="360" r="150" fill="#d6473f" opacity="0.92"/>
+  <circle cx="300" cy="360" r="96" fill="#f7efe2"/>
+  <path d="M300 230c40 60 60 130 60 208 0 90-34 170-60 212-26-42-60-122-60-212 0-78 20-148 60-208Z" fill="url(#ink)"/>
+  <path d="M150 720c60-30 120-30 180 0s120 30 180 0" stroke="#1e2a38" stroke-width="16" fill="none" stroke-linecap="round" opacity="0.8"/>
+  <g fill="#1e2a38" opacity="0.28">
+    <rect x="60" y="120" width="150" height="14" rx="7"/>
+    <rect x="60" y="152" width="104" height="14" rx="7"/>
+    <rect x="60" y="184" width="74" height="14" rx="7"/>
+  </g>
+  <circle cx="500" cy="150" r="28" fill="none" stroke="#1e2a38" stroke-width="10" opacity="0.55"/>
+</svg>

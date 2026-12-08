@@ -39,6 +39,7 @@ import ModerationPage from './features/moderation/ModerationPage';
 import ReportsPage from './features/reports/ReportsPage';
 import ActiveAdsPage from './features/ads/ActiveAdsPage';
 import ArtGalleryPage from './features/artworks/ArtGalleryPage';
+import ArtworkDetailPage from './features/artworks/ArtworkDetailPage';
 import LibraryPage from './features/content/LibraryPage';
 import ContentDashboard from './features/content/ContentDashboard';
 import ReaderPage from './features/content/ReaderPage';
@@ -75,6 +76,7 @@ export default function App() {
                 <Route path="/forum/threads/:id" element={<ForumThreadPage />} />
                 <Route path="/ads/active" element={<ActiveAdsPage />} />
                 <Route path="/artworks" element={<ArtGalleryPage />} />
+                <Route path="/artworks/:id" element={<ArtworkDetailPage />} />
                 <Route path="/library" element={<LibraryPage />} />
                 <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
 

@@ -24,7 +24,7 @@ describeDb('Scoped moderation', () => {
   });
 
   const createReport = async (targetType, targetId) => {
-    const r = await request(app).post('/api/v1/moderation/reports').set('Authorization', bearer(reporter))
+    const r = await request(app).post('/api/v1/reports').set('Authorization', bearer(reporter))
       .send({ targetType, targetId: Number(targetId), category: 'inappropriate', reason: 'please review this carefully' });
     expect(r.status).toBe(201);
     return r.body.data;
@@ -46,20 +46,20 @@ describeDb('Scoped moderation', () => {
     const threadReport = await createReport('forum_thread', thread.body.data.id);
     const postReport = await createReport('feed_post', post.body.data.id);
 
-    expect((await request(app).get('/api/v1/moderation/reports').set('Authorization', bearer(reporter))).status).toBe(403);
+    expect((await request(app).get('/api/v1/reports').set('Authorization', bearer(reporter))).status).toBe(403);
 
-    const scopedList = await request(app).get('/api/v1/moderation/reports').set('Authorization', bearer(forumOwner));
+    const scopedList = await request(app).get('/api/v1/reports').set('Authorization', bearer(forumOwner));
     expect(scopedList.status).toBe(200);
     const scopedIds = scopedList.body.data.map((row) => String(row.id));
     expect(scopedIds).toContain(String(threadReport.id));
     expect(scopedIds).not.toContain(String(postReport.id));
 
-    const forbidden = await request(app).patch(`/api/v1/moderation/reports/${postReport.id}`)
+    const forbidden = await request(app).patch(`/api/v1/reports/${postReport.id}`)
       .set('Authorization', bearer(forumOwner))
       .send({ status: 'resolved' });
     expect(forbidden.status).toBe(403);
 
-    const resolved = await request(app).patch(`/api/v1/moderation/reports/${postReport.id}`)
+    const resolved = await request(app).patch(`/api/v1/reports/${postReport.id}`)
       .set('Authorization', bearer(admin))
       .send({ status: 'resolved', resolutionNote: 'reviewed' });
     expect(resolved.status).toBe(200);

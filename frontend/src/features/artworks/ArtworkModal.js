@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage, fieldErrors } from '../../api/client';
 import Field from '../../components/Field';
+import { artworkImageSrc, onArtworkImageError } from './artworkPlaceholder';
 
 export default function ArtworkModal({ artwork, onClose, onSave }) {
   const { t } = useTranslation();
@@ -18,6 +19,7 @@ export default function ArtworkModal({ artwork, onClose, onSave }) {
   const [errors, setErrors] = useState({});
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState(artwork?.mediaUrl || '');
   const fileInput = useRef();
 
   const handleUpload = async (e) => {
@@ -39,8 +41,9 @@ export default function ArtworkModal({ artwork, onClose, onSave }) {
       const put = await fetch(p.uploadUrl, { method: p.method, headers: p.headers, body: file });
       if (!put.ok) throw new Error(`Storage returned ${put.status}`);
       
-      // 3. Save key to form
+      // 3. Save key to form and show the local file immediately (keys are not URLs).
       setForm((prev) => ({ ...prev, mediaUrl: p.key }));
+      setPreview(URL.createObjectURL(file));
     } catch (err) {
       setErrors({ _: errorMessage(err) });
     } finally {
@@ -92,8 +95,13 @@ export default function ArtworkModal({ artwork, onClose, onSave }) {
           ) : (
             <div style={{ marginBottom: 16 }}>
               <span style={{ fontSize: 13, color: 'var(--mut)' }}>{t('artwork.preview', 'Preview')}</span>
-              <img src={form.mediaUrl} alt="Preview" style={{ width: '100%', borderRadius: 8, marginTop: 4 }} />
-              <button type="button" className="link" onClick={() => setForm({ ...form, mediaUrl: '' })}>
+              <img
+                src={preview || artworkImageSrc({ mediaUrl: form.mediaUrl, id: artwork?.id, title: form.title })}
+                alt="Preview"
+                onError={(event) => onArtworkImageError(event, { id: artwork?.id, title: form.title })}
+                style={{ width: '100%', borderRadius: 8, marginTop: 4 }}
+              />
+              <button type="button" className="link" onClick={() => { setForm({ ...form, mediaUrl: '' }); setPreview(''); }}>
                 {t('artwork.changeFile', 'Change File')}
               </button>
             </div>

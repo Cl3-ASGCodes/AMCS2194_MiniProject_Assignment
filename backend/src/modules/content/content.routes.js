@@ -16,6 +16,8 @@ router.post('/:contentId/chapters', auth, validate(schema.createChapter), asyncH
 
 // Read
 router.get('/', optionalAuth, validate(schema.listContent), asyncHandler(c.list));
+// Must stay above /:contentId so "library" is not parsed as an id.
+router.get('/library', auth, validate(schema.listContent), asyncHandler(c.library));
 router.get('/:contentId', optionalAuth, validate(schema.idParam), asyncHandler(c.metadata));
 router.get('/:contentId/read', optionalAuth, validate(schema.idParam), asyncHandler(c.toc));
 router.get('/:contentId/chapters/:chapterNumber', optionalAuth, validate(schema.chapterParam), asyncHandler(c.chapter));
@@ -34,6 +36,7 @@ const reg = (method, path, summary, request, needsAuth = false) =>
 reg('post',   '/contents',                                    'Create comic/novel',        schema.createContent, true);
 reg('post',   '/contents/:contentId/chapters',                'Add chapter',               schema.createChapter, true);
 reg('get',    '/contents',                                    'List comics/novels',        schema.listContent);
+reg('get',    '/contents/library',                            'Content from creators you subscribe to or follow', schema.listContent, true);
 reg('get',    '/contents/:contentId',                         'Content metadata',          schema.idParam);
 reg('get',    '/contents/:contentId/read',                    'Reader TOC + content meta', schema.idParam);
 reg('get',    '/contents/:contentId/chapters/:chapterNumber', 'Chapter content (reader)',  schema.chapterParam);

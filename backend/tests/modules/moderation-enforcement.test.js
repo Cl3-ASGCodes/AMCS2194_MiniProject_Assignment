@@ -36,14 +36,14 @@ describeDb('Moderation enforcement', () => {
   };
 
   const createReport = async (post, category = 'copyright') => {
-    const r = await request(app).post('/api/v1/moderation/reports').set('Authorization', bearer(reporter))
+    const r = await request(app).post('/api/v1/reports').set('Authorization', bearer(reporter))
       .send({ targetType: 'feed_post', targetId: post.id, category, reason: 'This content needs formal review' });
     expect(r.status).toBe(201);
     return r.body.data;
   };
 
   const act = async (report, body) => {
-    const r = await request(app).post(`/api/v1/moderation/reports/${report.id}/action`)
+    const r = await request(app).post(`/api/v1/reports/${report.id}/action`)
       .set('Authorization', bearer(admin)).send(body);
     expect(r.status).toBe(200);
     return r.body.data;
@@ -97,7 +97,7 @@ describeDb('Moderation enforcement', () => {
     const post = await createPost(legalAuthor, 'duplicate review post');
     const report = await createReport(post, 'inappropriate');
 
-    const forbidden = await request(app).post(`/api/v1/moderation/reports/${report.id}/action`)
+    const forbidden = await request(app).post(`/api/v1/reports/${report.id}/action`)
       .set('Authorization', bearer(moderator))
       .send({ decision: 'confirm_violation', action: 'suspend' });
     expect(forbidden.status).toBe(403);
@@ -105,7 +105,7 @@ describeDb('Moderation enforcement', () => {
     const first = await act(report, { decision: 'confirm_violation', action: 'warning' });
     expect(first.violationCount).toBe(1);
 
-    const duplicate = await request(app).post(`/api/v1/moderation/reports/${report.id}/action`)
+    const duplicate = await request(app).post(`/api/v1/reports/${report.id}/action`)
       .set('Authorization', bearer(admin))
       .send({ decision: 'confirm_violation', action: 'warning' });
     expect(duplicate.status).toBe(409);

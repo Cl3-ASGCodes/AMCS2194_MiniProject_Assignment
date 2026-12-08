@@ -10,6 +10,12 @@ exports.summary = async (c) => ({
   status: c.status,
   isMature: c.isMature,
   chapterCount: c.get ? c.get('chapterCount') : undefined,
+  creator: c.creator ? {
+    id: c.creator.id,
+    username: c.creator.username,
+    displayName: c.creator.displayName,
+    avatarUrl: await storage.urlFor(c.creator.avatarUrl),
+  } : undefined,
   createdAt: c.createdAt,
   updatedAt: c.updatedAt,
 });

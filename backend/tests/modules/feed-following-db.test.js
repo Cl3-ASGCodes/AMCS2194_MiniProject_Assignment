@@ -60,11 +60,29 @@ describeDb('Feed following filter and post search', () => {
   });
 
   test('post list q filters by postContent and keeps visibility', async () => {
+    // The public post list is global, not scoped to followed authors, so both
+    // matching posts must be returned regardless of the viewer's follows.
     const found = await request(app).get(`/api/v1/posts?q=${marker}`).set('Authorization', bearer(viewer));
     expect(found.status).toBe(200);
     const ids = found.body.data.map((post) => String(post.id));
     expect(ids).toContain(String(followedPost.id));
-    expect(ids).not.toContain(String(strangerPost.id));
+    expect(ids).toContain(String(strangerPost.id));
+
+    const hidden = await FeedPost.create({
+      authorId: stranger.id,
+      postContent: `${marker} hidden`,
+      moderationStatus: 'hidden',
+    });
+    try {
+      const visible = await request(app).get(`/api/v1/posts?q=${marker}`).set('Authorization', bearer(viewer));
+      expect(visible.status).toBe(200);
+      const visibleIds = visible.body.data.map((post) => String(post.id));
+      expect(visibleIds).toContain(String(followedPost.id));
+      expect(visibleIds).toContain(String(strangerPost.id));
+      expect(visibleIds).not.toContain(String(hidden.id));
+    } finally {
+      await hidden.destroy();
+    }
 
     const missing = await request(app).get('/api/v1/posts?q=definitely-not-present');
     expect(missing.status).toBe(200);

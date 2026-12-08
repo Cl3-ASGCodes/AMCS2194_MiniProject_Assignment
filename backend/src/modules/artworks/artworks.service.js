@@ -1,20 +1,37 @@
 const { Artwork, User } = require('../../db/models');
 const { paginate } = require('../../db/helpers');
 const { searchModel } = require('../../db/search');
+const storage = require('../../services/storage');
 const { Op } = require('sequelize');
 
+const serialize = async (row) => {
+  const art = row.toJSON ? row.toJSON() : { ...row };
+  const [mediaUrl, creatorAvatar] = await Promise.all([
+    storage.urlFor(art.mediaUrl),
+    art.creator ? storage.urlFor(art.creator.avatarUrl) : null,
+  ]);
+  return {
+    ...art,
+    mediaUrl: mediaUrl || null,
+    creator: art.creator ? { ...art.creator, avatarUrl: creatorAvatar } : art.creator,
+  };
+};
+
+const serializeMany = (rows) => Promise.all(rows.map(serialize));
+
 exports.create = async (user, data) => {
-  return Artwork.create({
+  const artwork = await Artwork.create({
     ...data,
     creatorId: user.id,
   });
+  return serialize(artwork);
 };
 
 exports.list = async (filters, page) => {
   const where = {};
   const include = [{ model: User, as: 'creator', attributes: ['id', 'username', 'displayName', 'avatarUrl'] }];
 
-  // Basic visibility rule: only show public to everyone. 
+  // Basic visibility rule: only show public to everyone.
   // (In a full app, you'd check if the requester is a subscriber/follower for other visibilities)
   where.visibility = 'public';
 
@@ -27,18 +44,17 @@ exports.list = async (filters, page) => {
   }
 
   // If there's a search query, use the searchModel helper (requires a FULLTEXT index on title, description)
-  if (filters.q) {
-    return searchModel(Artwork, {
+  const result = filters.q
+    ? await searchModel(Artwork, {
       q: filters.q,
       columns: ['title', 'description'],
       where,
       include,
-      attributes: { exclude: ['creator_id'] } // optional cleanup
-    }, page);
-  }
+      attributes: { exclude: ['creator_id'] }, // optional cleanup
+    }, page)
+    : await paginate(Artwork, { where, include }, page);
 
-  // Otherwise, use standard pagination
-  return paginate(Artwork, { where, include }, page);
+  return { ...result, rows: await serializeMany(result.rows) };
 };
 
 exports.getById = async (id) => {
@@ -50,7 +66,7 @@ exports.getById = async (id) => {
     err.status = 404;
     throw err;
   }
-  return artwork;
+  return serialize(artwork);
 };
 
 exports.update = async (id, userId, data) => {
@@ -65,7 +81,7 @@ exports.update = async (id, userId, data) => {
     err.status = 403;
     throw err;
   }
-  return artwork.update(data);
+  return serialize(await artwork.update(data));
 };
 
 exports.remove = async (id, userId, userRole) => {

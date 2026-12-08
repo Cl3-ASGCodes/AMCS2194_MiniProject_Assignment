@@ -13,13 +13,15 @@ const { authorMap } = require('../users/users.serializer');
 const { isOwner } = require('../../utils/ownership');
 
 const FORUM_SCOPE = 'forum_category';
+// Sequelize aliases the table as `ForumThread`, so correlated subqueries and order
+// clauses must use that alias rather than the physical `forum_threads` name.
 const ENGAGEMENT_SCORE_SQL = `(
-  (SELECT COUNT(*) FROM likes WHERE target_type = 'forum_thread' AND target_id = forum_threads.thread_id)
-  + (SELECT COUNT(*) FROM comments WHERE target_type = 'forum_thread' AND target_id = forum_threads.thread_id)
-  + (SELECT COUNT(*) FROM forum_replies WHERE thread_id = forum_threads.thread_id)
+  (SELECT COUNT(*) FROM likes WHERE target_type = 'forum_thread' AND target_id = ForumThread.thread_id)
+  + (SELECT COUNT(*) FROM comments WHERE target_type = 'forum_thread' AND target_id = ForumThread.thread_id)
+  + (SELECT COUNT(*) FROM forum_replies WHERE thread_id = ForumThread.thread_id)
 )`;
-const TOP_ORDER = [[literal('forum_threads.is_pinned'), 'DESC'], [literal(ENGAGEMENT_SCORE_SQL), 'DESC'], ['createdAt', 'DESC']];
-const HOT_ORDER = [[literal('forum_threads.is_pinned'), 'DESC'], [literal(`${ENGAGEMENT_SCORE_SQL} / GREATEST(TIMESTAMPDIFF(HOUR, forum_threads.created_at, NOW()) + 2, 1)`), 'DESC'], ['createdAt', 'DESC']];
+const TOP_ORDER = [[literal('ForumThread.is_pinned'), 'DESC'], [literal(ENGAGEMENT_SCORE_SQL), 'DESC'], ['createdAt', 'DESC'], ['id', 'DESC']];
+const HOT_ORDER = [[literal('ForumThread.is_pinned'), 'DESC'], [literal(`${ENGAGEMENT_SCORE_SQL} / GREATEST(TIMESTAMPDIFF(HOUR, ForumThread.created_at, NOW()) + 2, 1)`), 'DESC'], ['createdAt', 'DESC'], ['id', 'DESC']];
 
 const invalidateForumCache = async () => {
   try {
@@ -186,7 +188,8 @@ const serializeThreads = async (threads, actor, userId = null) => {
 
 const listThreads = async (query, page, actor, userId = null) => {
   const sort = query.sort || page.sort || 'new';
-  const order = sort === 'top' ? TOP_ORDER : sort === 'hot' ? HOT_ORDER : page.order;
+  // `id` is a stable tiebreaker for threads created within the same timestamp.
+  const order = sort === 'top' ? TOP_ORDER : sort === 'hot' ? HOT_ORDER : [...page.order, ['id', 'DESC']];
   const { rows, meta } = await paginate(ForumThread, { where: visibleThreadWhere(query, actor) }, { ...page, order });
   return { rows: await serializeThreads(rows, actor, userId), meta };
 };

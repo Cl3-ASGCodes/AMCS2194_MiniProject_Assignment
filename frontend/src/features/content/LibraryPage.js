@@ -1,34 +1,176 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../api/client';
+import { useAuth } from '../../auth/AuthContext';
+import InlineSearchBox from '../../components/InlineSearch';
+import PageState from '../../components/PageState';
+import Pagination from '../../components/Pagination';
+import Skeleton from '../../components/Skeleton';
+import { ChipFilter, EmptyState, PageHeader, Tabs } from '../../components/ui';
+import useAsyncSections from '../../hooks/useAsyncSections';
+import ContentCard from './ContentCard';
+
+const LIMIT = 20;
+const TYPES = ['comic', 'manga', 'novel', 'other'];
+const SKELETONS = Array.from({ length: 8 }, (_, index) => index);
+
+const typeLabel = (t, value) => t(`content.type.${value}`, value.charAt(0).toUpperCase() + value.slice(1));
 
 export default function LibraryPage() {
   const { t } = useTranslation();
-  const [contents, setContents] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  useEffect(() => {
-    api.get('/contents', { params: { status: 'published' } })
-      .then(res => setContents(res.data.data))
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
+  const tab = searchParams.get('tab') === 'mine' ? 'mine' : 'browse';
+  const q = searchParams.get('q') || '';
+  const type = TYPES.includes(searchParams.get('type')) ? searchParams.get('type') : '';
+  const page = Math.max(Number(searchParams.get('page')) || 1, 1);
+
+  const [query, setQuery] = useState(q);
+
+  useEffect(() => { setQuery(q); }, [q]);
+
+  const updateParams = (patch, { resetPage = false } = {}) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(patch).forEach(([key, value]) => {
+      if (value === '' || value == null) next.delete(key);
+      else next.set(key, String(value));
+    });
+    if (resetPage) next.delete('page');
+    setSearchParams(next, { replace: true });
+  };
+
+  const loaders = useMemo(() => ({
+    items: (params, { signal }) => {
+      if (params.skip) {
+        return Promise.resolve({ data: [], meta: { page: 1, limit: LIMIT, total: 0 } });
+      }
+      return api.get(params.url, { params: params.query, signal }).then((response) => response.data);
+    },
+  }), []);
+
+  const params = useMemo(() => ({
+    items: {
+      url: tab === 'mine' ? '/contents/library' : '/contents',
+      query: {
+        ...(q ? { q } : {}),
+        ...(type ? { type } : {}),
+        page,
+        limit: LIMIT,
+      },
+      skip: tab === 'mine' && !user,
+    },
+  }), [tab, q, type, page, user]);
+
+  const { sections, retry } = useAsyncSections(loaders, params);
+  const section = sections.items;
+  const rows = section.data || [];
+  const total = Number(section.meta?.total || 0);
+  const hasFilters = Boolean(q || type);
+  const refreshing = section.loading && rows.length > 0;
+
+  const applySearch = () => updateParams({ q: query.trim() }, { resetPage: true });
+  const clearSearch = () => {
+    setQuery('');
+    updateParams({ q: '' }, { resetPage: true });
+  };
+  const clearFilters = () => {
+    setQuery('');
+    updateParams({ q: '', type: '' }, { resetPage: true });
+  };
+
+  const tabLabel = tab === 'mine' ? t('library.mine', 'My library') : t('library.browse', 'Browse');
+  const description = tab === 'mine'
+    ? t('library.mineDescription', 'Comics and novels from the creators you follow or subscribe to.')
+    : t('library.browseDescription', 'Discover comics and novels from creators across the platform.');
+  const emptyText = tab === 'mine'
+    ? t('library.emptyMine', 'Nothing here yet. Follow or subscribe to a creator to fill your library.')
+    : t('library.emptyBrowse', 'No comics or novels matched your filters.');
 
   return (
-    <div>
-      <h1>{t('nav.library', 'Library')}</h1>
-      {loading ? <p className="muted">Loading...</p> : (
-        <div className="lib-grid">
-          {contents.map(c => (
-            <Link to={`/read/${c.id}`} key={c.id} className="lib-card">
-              {c.coverUrl ? <img className="lib-cover" src={c.coverUrl} alt={c.title} /> : <div className="lib-cover" />}
-              <div className="lib-title">{c.title}</div>
-              <div className="lib-meta">{c.contentType} · {c.chapterCount} {t('chapters', 'Chapters')}</div>
-            </Link>
-          ))}
-        </div>
+    <>
+      <PageHeader eyebrow={t('nav.library', 'Library')} title={tabLabel} description={description} />
+
+      <Tabs
+        label={t('library.tabs', 'Library sections')}
+        value={tab}
+        onChange={(value) => updateParams({ tab: value === 'browse' ? '' : value }, { resetPage: true })}
+        tabs={[
+          { value: 'browse', label: t('library.browse', 'Browse') },
+          { value: 'mine', label: t('library.mine', 'My library') },
+        ]}
+      />
+
+      {tab === 'mine' && !user ? (
+        <EmptyState text={t('library.signIn', 'Sign in to see the comics and novels from creators you support.')}>
+          <Link className="btn" to="/login">{t('nav.login', 'Sign in')}</Link>
+        </EmptyState>
+      ) : (
+        <>
+          <section className="card library-filters">
+            <InlineSearchBox
+              label={t('library.search', 'Search by title…')}
+              value={query}
+              onChange={setQuery}
+              onApply={applySearch}
+              onClear={clearSearch}
+              disabled={section.loading}
+            />
+            <ChipFilter
+              label={t('content.typeLabel', 'Content type')}
+              value={type}
+              onChange={(value) => updateParams({ type: value }, { resetPage: true })}
+              options={[
+                { value: '', label: t('common.all', 'All') },
+                ...TYPES.map((value) => ({ value, label: typeLabel(t, value) })),
+              ]}
+            />
+            {hasFilters && (
+              <button type="button" className="ghost" onClick={clearFilters}>
+                {t('common.reset', 'Reset')}
+              </button>
+            )}
+          </section>
+
+          {section.loading && rows.length === 0 ? (
+            <div className="lib-grid" aria-busy="true">
+              {SKELETONS.map((index) => (
+                <div className="lib-card" key={index}>
+                  <Skeleton className="lib-cover-skeleton" />
+                  <Skeleton className="lib-line-skeleton" />
+                  <Skeleton className="lib-line-skeleton short" />
+                </div>
+              ))}
+            </div>
+          ) : section.error ? (
+            <PageState error={section.error} onRetry={() => retry('items')} />
+          ) : !rows.length ? (
+            <EmptyState text={emptyText}>
+              {tab === 'mine' ? (
+                <button type="button" className="btn" onClick={() => updateParams({ tab: '' }, { resetPage: true })}>
+                  {t('library.browse', 'Browse')}
+                </button>
+              ) : hasFilters ? (
+                <button type="button" className="ghost" onClick={clearFilters}>
+                  {t('common.reset', 'Reset')}
+                </button>
+              ) : null}
+            </EmptyState>
+          ) : (
+            <>
+              <p className="muted library-count" aria-live="polite">
+                {total} {t('library.titles', 'titles')}
+                {refreshing ? ` · ${t('common.loading', 'Loading…')}` : ''}
+              </p>
+              <div className="lib-grid">
+                {rows.map((content) => <ContentCard key={content.id} content={content} />)}
+              </div>
+              <Pagination meta={section.meta} onChange={({ page: nextPage }) => updateParams({ page: nextPage })} />
+            </>
+          )}
+        </>
       )}
-    </div>
+    </>
   );
 }

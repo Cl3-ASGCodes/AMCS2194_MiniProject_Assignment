@@ -2,7 +2,7 @@ const define = require('../modelBase');
 
 module.exports = (sequelize, DataTypes) =>
   define(sequelize, DataTypes, 'DeviceToken', {
-    userId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    userId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
     token: { type: DataTypes.STRING(512), allowNull: false, unique: true },
     platform: { type: DataTypes.ENUM('web', 'android', 'ios'), allowNull: false, defaultValue: 'web' },
     lastSeenAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },

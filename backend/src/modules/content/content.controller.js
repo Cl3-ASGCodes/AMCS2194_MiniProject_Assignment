@@ -19,6 +19,14 @@ exports.list = async (req, res) => {
   });
 };
 
+exports.library = async (req, res) => {
+  const { rows, count, page, limit } = await service.listLibrary(req.query, req.user);
+  res.json({
+    data: await Promise.all(rows.map(ser.summary)),
+    meta: { page, limit, total: count },
+  });
+};
+
 exports.metadata = async (req, res) => {
   const content = await service.getMetadata(Number(req.params.contentId), req.user);
   res.json({ data: await ser.summary(content) });

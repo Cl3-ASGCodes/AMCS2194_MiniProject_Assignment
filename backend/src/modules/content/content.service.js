@@ -1,5 +1,7 @@
 const { Op } = require('sequelize');
-const { Content, Chapter, ChapterPage, User } = require('../../db/models');
+const {
+  Content, Chapter, ChapterPage, User, sequelize, Follow, SubscriptionTier, UserSubscription,
+} = require('../../db/models');
 const storage = require('../../services/storage');
 const audit = require('../../services/audit');
 const sanitize = require('../../utils/sanitize');
@@ -74,29 +76,107 @@ exports.addChapter = async (req, actor, contentId, body) => {
 };
 
 /* ---------- READ ---------- */
-exports.listContent = async (query, user) => {
-  const where = {};
-  if (query.type) where.contentType = query.type;
-  if (query.status) {
-    where.status = query.status;
-  } else if (!user || (user.role !== 'admin' && user.role !== 'moderator')) {
-    where.status = 'published';
-  }
-  if (query.q) where.title = { [Op.like]: `%${query.q}%` };
+// One grouped count per list page instead of one query per row.
+async function attachChapterCounts(rows) {
+  const ids = rows.map((row) => row.id);
+  if (!ids.length) return rows;
 
+  const counts = await Chapter.findAll({
+    attributes: [
+      [sequelize.col('content_id'), 'contentId'],
+      [sequelize.fn('COUNT', sequelize.col('chapter_id')), 'count'],
+    ],
+    where: { contentId: { [Op.in]: ids } },
+    group: [sequelize.col('content_id')],
+    raw: true,
+  });
+  const byContent = new Map(counts.map((row) => [String(row.contentId), Number(row.count) || 0]));
+  rows.forEach((row) => row.setDataValue('chapterCount', byContent.get(String(row.id)) || 0));
+  return rows;
+}
+
+async function contentPage(where, query) {
   const limit = Math.min(query.limit || 20, 50);
   const page = Math.max(query.page || 1, 1);
 
   const { rows, count } = await Content.findAndCountAll({
     where,
-    include: [{ model: User, as: 'creator', attributes: ['id', 'username', 'displayName'] }],
+    include: [{
+      model: User,
+      as: 'creator',
+      attributes: ['id', 'username', 'displayName', 'avatarUrl'],
+    }],
     order: [['updated_at', 'DESC']],
     limit,
     offset: (page - 1) * limit,
     distinct: true,
   });
 
+  await attachChapterCounts(rows);
   return { rows, count, page, limit };
+}
+
+const applyFilters = (query) => {
+  const where = {};
+  if (query.type) where.contentType = query.type;
+  if (query.q) where.title = { [Op.like]: `%${query.q}%` };
+  return where;
+};
+
+exports.listContent = async (query, user) => {
+  const where = applyFilters(query);
+  if (query.status) {
+    where.status = query.status;
+  } else if (!user || (user.role !== 'admin' && user.role !== 'moderator')) {
+    where.status = 'published';
+  }
+  return contentPage(where, query);
+};
+
+// Published content from creators the user actively supports: paid subscriptions
+// (active, or cancelled but still inside the paid period) plus followed creators.
+exports.listLibrary = async (query, user) => {
+  const now = new Date();
+  const [subscriptions, follows] = await Promise.all([
+    UserSubscription.findAll({
+      where: {
+        userId: user.id,
+        [Op.or]: [
+          { status: 'active' },
+          { status: 'cancelled', endDate: { [Op.gt]: now } },
+        ],
+      },
+      attributes: ['tierId'],
+      raw: true,
+    }),
+    Follow.findAll({
+      where: { followerId: user.id },
+      attributes: ['followingId'],
+      raw: true,
+    }),
+  ]);
+
+  const creatorIds = new Set(follows.map((row) => String(row.followingId)));
+  const tierIds = [...new Set(subscriptions.map((row) => row.tierId).filter(Boolean))];
+  if (tierIds.length) {
+    const tiers = await SubscriptionTier.findAll({
+      where: { id: { [Op.in]: tierIds } },
+      attributes: ['creatorId'],
+      raw: true,
+    });
+    tiers.forEach((tier) => creatorIds.add(String(tier.creatorId)));
+  }
+
+  const limit = Math.min(query.limit || 20, 50);
+  const page = Math.max(query.page || 1, 1);
+  if (!creatorIds.size) return { rows: [], count: 0, page, limit };
+
+  const where = {
+    ...applyFilters(query),
+    status: 'published',
+    creatorId: { [Op.in]: [...creatorIds] },
+  };
+  return contentPage(where, query);
 };
 
 exports.getMetadata = async (contentId, user) => {
