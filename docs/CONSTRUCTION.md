@@ -107,7 +107,9 @@ npm run db:seed --prefix backend
 | Seeder | Contents |
 |---|---|
 | `001-categories.js` | Forum categories/tags (`Tag.findOrCreate` + slugify) |
-| `002-demo-accounts.js` | Demo accounts below + linked tiers/items/artwork/library content with chapters & tags, follows, a subscription, and one open report. Skipped in production unless `DEMO_SEED=1`. |
+| `002-demo-users.js` | Demo accounts below (roles via `Role`/`UserRole`). Skipped in production unless `DEMO_SEED=1`. |
+| `003-demo-catalogue.js` | Creator tiers, marketplace items, gallery artworks, and library content with chapters & tags for both creators. |
+| `004-demo-community.js` | Follows, subscriptions, a purchase + tips, forum categories/threads/replies, feed posts with likes/comments, DM conversation + message requests, reports (open/reviewing/resolved), and live ads. |
 
 ### Demo accounts
 
@@ -115,10 +117,11 @@ Default password for all: **`Demo1234!`** (override with `DEMO_PASSWORD`).
 
 | Username | Email | Role | Seeded highlights |
 |---|---|---|---|
-| `aria_creator` | aria.creator@example.com | creator | Tiers “Supporter”/“Keel Club”, 2 marketplace items, 1 artwork, comic *Skyline Harbor* (2 chapters w/ pages) + novel *The Lighthouse Ledger* (2 text chapters), both tagged |
-| `jordan_reader` | jordan.reader@example.com | user | Follows Aria; active Supporter subscription |
-| `mod_taylor` | mod.taylor@example.com | moderator | Open demo report in the moderation queue |
-| `demo_admin` | demo.admin@example.com | admin | Full admin access (dashboard, ads, users) |
+| `aria_creator` | aria.creator@example.com | creator | Tiers “Supporter”/“Keel Club”, 4 marketplace items (signed print, portrait commission, digital bundle, enamel pin), 4 artworks, comic *Skyline Harbor* (3 chapters w/ pages) + novel *The Lighthouse Ledger* (3 text chapters), both tagged |
+| `kenji_author` | kenji.author@example.com | creator | Tiers “Guild Initiate”/“Grandmaster Sage”, 3 marketplace items (dice vault, character sketch commission, digital manga vol. 1), 2 artworks, manga *Chronicles of the Starwoven Guild* (3 chapters w/ pages), tagged |
+| `jordan_reader` | jordan.reader@example.com | user | Follows both creators; active Supporter + Guild Initiate subscriptions; a paid print purchase and tips to both creators; DM conversation with Aria; chapter/feed comments and likes |
+| `mod_taylor` | mod.taylor@example.com | moderator | Demo reports in the queue (open, reviewing, and one resolved with a note) |
+| `demo_admin` | demo.admin@example.com | admin | Full admin access (dashboard, ads — two live demo ads seeded, users) |
 
 ## Running without Docker (host)
 

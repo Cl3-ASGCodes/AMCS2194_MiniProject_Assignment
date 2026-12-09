@@ -18,9 +18,12 @@ This manual describes what users see and can do. For setup see
 
 Seeded demo accounts (password `Demo1234!` unless changed) cover every role —
 see the table in [Construction](CONSTRUCTION.md#demo-accounts).
-`aria_creator` has tiers, marketplace items, a comic and a novel with chapters
-and tags; `jordan_reader` follows her and holds a subscription; `mod_taylor`
-has an open report to review; `demo_admin` is an administrator.
+`aria_creator` (harbour-noir comic + novel) and `kenji_author` (fantasy manga)
+both have tiers, marketplace items, artwork, and three-chapter tagged library
+series; `jordan_reader` follows both, holds two subscriptions, and has
+purchases/tips/comments; `mod_taylor` has open, reviewing, and resolved demo
+reports; `demo_admin` is an administrator. Forum threads, feed posts, and a
+DM conversation between Jordan and Aria are seeded too.
 
 ## Accounts & authentication
 

@@ -69,7 +69,7 @@ frontend/                  React SPA (src/features = one folder per module)
 backend/                   Express API (src/modules = one folder per module)
   src/db/models/           Sequelize models
   src/db/migrations/       Umzug SQL migrations
-  src/db/seeders/          Idempotent seeders (categories, demo accounts)
+  src/db/seeders/          Idempotent seeders (categories, demo users/catalogue/community)
   tests/                   Jest suites (unit + DB-backed integration)
 docker-compose.dev.yml     Local dev stack
 docker-compose.prod.yml    Production stack (Caddy TLS + frontend + api + worker + MySQL + Redis)
