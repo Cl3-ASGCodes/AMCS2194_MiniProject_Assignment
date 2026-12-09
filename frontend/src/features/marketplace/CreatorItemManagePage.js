@@ -9,6 +9,7 @@ import Field from '../../components/Field';
 import PagedState from '../../components/PagedState';
 import { DataTable, EntityForm, FilterPagedTable, FormNotice, Money, PageHeader, StatusBadge, itemTypeLabel, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 const emptyForm = { itemName: '', description: '', price: '', itemType: 'other', mediaUrl: '' };
 
@@ -19,6 +20,15 @@ export default function CreatorItemManagePage() {
   const isAdmin = hasRole(user, 'admin');
   const canAct = user?.accountStatus === 'active';
   const [page, setPage] = useState(1);
+  const limit = useResponsivePageSize({
+    fixedColumns: 1,
+    itemHeight: 56,
+    gap: 0,
+    minRows: 6,
+    maxRows: 15,
+    min: 10,
+    max: 50,
+  });
   const [form, setForm] = useState({ ...emptyForm });
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -34,8 +44,8 @@ export default function CreatorItemManagePage() {
     },
   }), []);
   const params = useMemo(() => ({
-    list: { userId, query: { ...(!isAdmin ? { creator_id: userId } : {}), ...(page > 1 ? { page } : {}) } },
-  }), [userId, isAdmin, page]);
+    list: { userId, query: { ...(!isAdmin ? { creator_id: userId } : {}), limit, ...(page > 1 ? { page } : {}) } },
+  }), [userId, isAdmin, page, limit]);
   const { sections, retry, loadAll } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
   const rows = pagedRows(sections.list.data);

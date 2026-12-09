@@ -8,6 +8,26 @@
   gap: var(--space-4);
 }
 
+/* Home shelves keep one horizontal row and scroll instead of wrapping onto a
+   stray bottom row when there are more cards than fit across the viewport. */
+.page .discovery-grid.discovery-row,
+.page .quick-grid.home-quick-grid {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(210px, 1fr);
+  gap: var(--space-4);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  padding-bottom: var(--space-2);
+}
+
+.page .discovery-row .discovery-card,
+.page .home-quick-grid .quick-card {
+  scroll-snap-align: start;
+}
+
 .page .discovery-card {
   display: flex;
   min-width: 0;
@@ -80,18 +100,10 @@
   border-radius: 14px;
   background: linear-gradient(135deg, var(--hero-a), var(--hero-b));
   color: #fff;
-  font-size: 15px;
-  font-weight: 900;
 }
 
 .page .quick-card h3 {
   font-size: var(--font-base);
-}
-
-.page .module-table {
-  border-color: var(--line);
-  border-radius: var(--radius);
-  background: var(--card);
 }
 
 .page .fee-note {
@@ -241,8 +253,33 @@
     grid-template-columns: 1fr;
   }
 
+  .page .discovery-grid.discovery-row,
+  .page .quick-grid.home-quick-grid {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+
   .page .feed-rail,
   .page .detail-layout > aside.card {
     position: static;
+  }
+}
+
+/* Landscape phones: short viewports keep home rows horizontal (compact
+   swipe cards) instead of stacking into a very long column. */
+@media (max-width: 767px) and (max-height: 500px) and (orientation: landscape) {
+  .page .discovery-grid,
+  .page .quick-grid {
+    grid-template-columns: none;
+  }
+
+  .page .discovery-grid.discovery-row,
+  .page .quick-grid.home-quick-grid {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(200px, 260px);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
   }
 }

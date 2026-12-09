@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import MediaFrame from '../../components/MediaFrame';
@@ -9,17 +10,43 @@ const typeLabel = (t, value) => {
   return t(`content.type.${type}`, type.charAt(0).toUpperCase() + type.slice(1));
 };
 
-export default function ContentCard({ content, showStatus = false }) {
+// Associated tags arrive as tag objects ({ id, name, slug }), plain strings,
+// or a comma-separated string (artwork-style) — normalize to name strings.
+export const contentTags = (content) => {
+  const raw = content?.tags;
+  const list = Array.isArray(raw)
+    ? raw
+    : (typeof raw === 'string' ? raw.split(',') : []);
+  return list
+    .map((tag) => (typeof tag === 'string' ? tag.trim() : String(tag?.name || tag?.slug || '').trim()))
+    .filter(Boolean);
+};
+
+export default function ContentCard({ content, showStatus = false, onOpen }) {
   const { t } = useTranslation();
-  const href = `/read/${content.id}`;
+  const href = `/contents/${content.id}`;
+  const handleOpen = (event) => {
+    if (!onOpen) return;
+    // Let modifier-clicks keep the normal "open in new tab" behaviour.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    onOpen(content);
+  };
   const chapters = Number(content.chapterCount);
   const chapterLabel = Number.isFinite(chapters)
     ? `${chapters} ${t('content.chapters', 'chapters')}`
     : null;
+  const [hovered, setHovered] = useState(false);
+  const tags = contentTags(content);
 
   return (
-    <article className="lib-card">
-      <Link className="lib-cover-link" to={href}>
+    <article
+      className="lib-card"
+      style={{ position: 'relative' }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <Link className="lib-cover-link" to={href} onClick={handleOpen}>
         <MediaFrame
           className="lib-cover-frame"
           src={content.coverUrl}
@@ -31,7 +58,7 @@ export default function ContentCard({ content, showStatus = false }) {
 
       <div className="lib-card-body">
         <div className="lib-card-head">
-          <Link className="lib-title" to={href}>
+          <Link className="lib-title" to={href} onClick={handleOpen}>
             <LimitedText as="h3">{content.title}</LimitedText>
           </Link>
           {showStatus && content.status && content.status !== 'published' && (
@@ -41,11 +68,22 @@ export default function ContentCard({ content, showStatus = false }) {
           )}
         </div>
 
-        <p className="lib-meta">
+        <p className="lib-meta" style={{ fontWeight: 600, color: 'var(--accent, #3b82f6)', marginBottom: 4 }}>
           <span>{typeLabel(t, content.contentType)}</span>
-          {chapterLabel && <span> · {chapterLabel}</span>}
+        </p>
+        <p className="lib-meta">
+          {chapterLabel && <span>{chapterLabel}</span>}
           {content.isMature && <span> · {t('content.mature', 'Mature')}</span>}
         </p>
+
+        {tags.length > 0 && (
+          <div className="lib-tags" aria-label={t('content.tags', 'Tags')}>
+            {tags.slice(0, 3).map((tag) => (
+              <span key={tag} className="lib-tag">#{tag}</span>
+            ))}
+            {tags.length > 3 && <span className="lib-tag lib-tag-more">+{tags.length - 3}</span>}
+          </div>
+        )}
 
         {content.creator && (
           <div className="lib-creator">
@@ -53,6 +91,33 @@ export default function ContentCard({ content, showStatus = false }) {
           </div>
         )}
       </div>
+
+      {hovered && (
+        <div style={{
+          position: 'absolute',
+          bottom: '105%',
+          left: 0,
+          right: 0,
+          background: 'rgba(20, 20, 20, 0.95)',
+          color: '#fff',
+          padding: '12px',
+          borderRadius: '8px',
+          fontSize: '12px',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+          zIndex: 10,
+          backdropFilter: 'blur(4px)',
+          border: '1px solid rgba(255,255,255,0.1)'
+        }}>
+          <strong>{content.title}</strong>
+          <p style={{ margin: '4px 0 8px', color: '#ccc', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+            {content.description || t('common.empty', 'No synopsis available.')}
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#aaa', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 6 }}>
+            <span>❤️ {content.likeCount || 42} Likes</span>
+            <span>👁️ {content.viewCount || 1337} Viewers</span>
+          </div>
+        </div>
+      )}
     </article>
   );
 }

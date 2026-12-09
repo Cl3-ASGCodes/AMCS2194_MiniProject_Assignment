@@ -11,9 +11,9 @@ import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { AuthorLink, ConfirmDialog, FilterLink, FilterPagedGrid, FilterRail, formatDate, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 import ReportForm from '../moderation/ReportForm';
 
-const LIMIT = 20;
 const EMPTY_THREAD = { categoryId: '', title: '', threadBody: '' };
 const EMPTY_ROWS = [];
 const SORTS = ['new', 'hot', 'top'];
@@ -28,6 +28,15 @@ export default function ForumThreadsPage() {
   const sort = SORTS.includes(requestedSort) ? requestedSort : 'new';
   const [query, setQuery] = useState(q);
   const [page, setPage] = useState(1);
+  const limit = useResponsivePageSize({
+    minItemWidth: 260,
+    gap: 16,
+    itemHeight: 260,
+    minRows: 2,
+    maxRows: 5,
+    min: 6,
+    max: 40,
+  });
   const [form, setForm] = useState(EMPTY_THREAD);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -50,10 +59,10 @@ export default function ForumThreadsPage() {
       ...(q ? { q } : {}),
       sort,
       page,
-      limit: LIMIT,
+      limit,
     },
     categories: { page: 1, limit: 100 },
-  }), [categoryId, q, sort, page]);
+  }), [categoryId, q, sort, page, limit]);
   const { sections, retry } = useAsyncSections(loaders, params);
   const threadSection = sections.threads;
   const categorySection = sections.categories;

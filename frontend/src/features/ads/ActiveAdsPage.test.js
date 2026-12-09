@@ -33,7 +33,7 @@ describe('ActiveAdsPage', () => {
     render(<ActiveAdsPage />);
     expect(await screen.findByText('Ad one')).toBeTruthy();
     expect(screen.getByText('common.pageOf')).toBeTruthy();
-    expect(ads.listActive).toHaveBeenCalledWith({ page: 1, limit: 20 }, expect.objectContaining({ signal: expect.anything() }));
+    expect(ads.listActive).toHaveBeenCalledWith({ page: 1, limit: expect.any(Number) }, expect.objectContaining({ signal: expect.anything() }));
     await waitFor(() => expect(ads.recordEvent).toHaveBeenCalledWith(1, 'impression'));
     expect(ads.recordEvent).toHaveBeenCalledTimes(1);
   });

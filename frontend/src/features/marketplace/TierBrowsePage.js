@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { subscriptions, tiers } from '../../api/modules';
@@ -12,6 +12,7 @@ import PagedState from '../../components/PagedState';
 import { useToast } from '../../components/Toast';
 import { FilterPagedGrid, FilterRail, FormNotice, InlineAlert, PageHeader, ReceiptCard, TierCard, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 import SubscribeDialog from './SubscribeDialog';
 import TipModal from './TipModal';
 
@@ -35,6 +36,16 @@ export default function TierBrowsePage() {
   const [page, setPage] = useState(1);
   const { currency, setCurrency } = useCurrency();
   const [failPayment, setFailPayment] = useState(false);
+
+  const limit = useResponsivePageSize({
+    minItemWidth: 260,
+    gap: 16,
+    itemHeight: 330,
+    minRows: 2,
+    maxRows: 4,
+    min: 6,
+    max: 36,
+  });
   const [busyId, setBusyId] = useState(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
@@ -48,6 +59,7 @@ export default function TierBrowsePage() {
   const canAct = user?.accountStatus === 'active';
 
   useEffect(() => { setQuery(q); }, [q]);
+  useEffect(() => { setPage(1); }, [q, creatorId, sort, dir]);
 
   const listLoaders = useMemo(() => ({
     list: (params, { signal }) => tiers.list(params, { signal }),
@@ -58,14 +70,34 @@ export default function TierBrowsePage() {
       ...(q ? { q } : {}),
       sort,
       dir,
+      limit,
       ...(page > 1 ? { page } : {}),
     },
-  }), [creatorId, q, sort, dir, page]);
+  }), [creatorId, q, sort, dir, page, limit]);
   const { sections: listSections, retry: retryList, loadAll: loadListAll } = useAsyncSections(listLoaders, listParams, { formatError: errorMessage });
 
   const rows = pagedRows(listSections.list.data);
   const meta = pagedMeta(listSections.list);
   const activeSort = SORTS.find((entry) => entry.value === sort && entry.dir === dir)?.value || 'createdAt';
+
+  // Group tiers under their owning creator so the browse view reflects each
+  // creator's own tier line-up instead of one undifferentiated list.
+  const tierGroups = useMemo(() => {
+    const groups = new Map();
+    rows.forEach((tier) => {
+      const creatorId = tier.creatorId ?? tier.creator?.id ?? 'unknown';
+      if (!groups.has(creatorId)) {
+        groups.set(creatorId, {
+          key: String(creatorId),
+          creatorId,
+          creator: tier.creator || null,
+          tiers: [],
+        });
+      }
+      groups.get(creatorId).tiers.push(tier);
+    });
+    return [...groups.values()];
+  }, [rows]);
 
   const accessLoaders = useMemo(() => ({
     access: async (params, { signal }) => {
@@ -228,34 +260,56 @@ export default function TierBrowsePage() {
         state={(
           <PagedState loading={listSections.list.loading} error={listSections.list.error} empty={!rows.length} onRetry={() => retryList('list')} meta={meta} onPageChange={setPage}>
             <>
-              <div className="tier-grid tier-browse-grid">
-                {rows.map((tier) => {
-                  const hasAccess = Boolean(accessMap[tier.id]);
-                  return (
-                    <TierCard
-                      key={tier.id}
-                      tier={tier}
-                      cycleLabel={t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}
-                      benefitsLabel={t('tiers.benefits')}
-                      accessLabel={hasAccess ? t('tiers.hasAccess') : t('tiers.noAccess')}
-                      hasAccess={hasAccess}
-                      currencyLabel={t('ux.selectedCurrency')}
-                      currency={currency}
-                      onCurrencyChange={setCurrency}
-                      subscribeLabel={busyId === tier.id ? t('common.saving') : t('tiers.subscribe')}
-                      onSubscribe={() => requestSubscribe(tier)}
-                      busy={busyId === tier.id}
-                      canSubscribe={canSubscribe(tier)}
-                      baseLabel={t('ux.baseAmount')}
-                      priceNode={<LocalizedMoney value={tier.price} currency={currency} sourceCurrency={tier.currency || 'MYR'} />}
-                      selectedCurrencyLabel={t('ux.selectedCurrency')}
-                      onTip={() => setTipTarget({ id: tier.creatorId, name: tier.creator?.displayName || tier.creator?.username || '' })}
-                      tipLabel={t('social.sendTip')}
-                      hideCurrency
-                    />
-                  );
-                })}
-              </div>
+              <p className="muted browse-count" aria-live="polite">
+                {Number(meta?.total || rows.length)} {t('links.tiers')}
+              </p>
+              {tierGroups.map((group) => (
+                <section className="tier-creator-group" key={group.key}>
+                  <header className="tier-creator-head">
+                    <div>
+                      <p className="eyebrow">{t('roles.creator')}</p>
+                      {group.creator?.username ? (
+                        <h3>
+                          <Link to={`/u/${encodeURIComponent(group.creator.username)}`}>
+                            {group.creator.displayName || group.creator.username}
+                          </Link>
+                        </h3>
+                      ) : (
+                        <h3>{t('tiers.creatorId')} #{group.creatorId}</h3>
+                      )}
+                    </div>
+                    <span className="muted">{group.tiers.length} {t('links.tiers')}</span>
+                  </header>
+                  <div className="tier-grid tier-browse-grid">
+                    {group.tiers.map((tier) => {
+                      const hasAccess = Boolean(accessMap[tier.id]);
+                      return (
+                        <TierCard
+                          key={tier.id}
+                          tier={tier}
+                          cycleLabel={t(tier.billingCycle === 'yearly' ? 'tiers.yearly' : 'tiers.monthly')}
+                          benefitsLabel={t('tiers.benefits')}
+                          accessLabel={hasAccess ? t('tiers.hasAccess') : t('tiers.noAccess')}
+                          hasAccess={hasAccess}
+                          currencyLabel={t('ux.selectedCurrency')}
+                          currency={currency}
+                          onCurrencyChange={setCurrency}
+                          subscribeLabel={busyId === tier.id ? t('common.saving') : t('tiers.subscribe')}
+                          onSubscribe={() => requestSubscribe(tier)}
+                          busy={busyId === tier.id}
+                          canSubscribe={canSubscribe(tier)}
+                          baseLabel={t('ux.baseAmount')}
+                          priceNode={<LocalizedMoney value={tier.price} currency={currency} sourceCurrency={tier.currency || 'MYR'} />}
+                          selectedCurrencyLabel={t('ux.selectedCurrency')}
+                          onTip={() => setTipTarget({ id: tier.creatorId, name: tier.creator?.displayName || tier.creator?.username || '' })}
+                          tipLabel={t('social.sendTip')}
+                          hideCurrency
+                        />
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
             </>
           </PagedState>
         )}

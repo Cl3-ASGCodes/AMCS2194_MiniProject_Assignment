@@ -139,8 +139,42 @@ describe('Layout navigation', () => {
 
     const bottomNav = document.querySelector('.shell-bottom-nav');
     expect(bottomNav).toBeTruthy();
-    expect(bottomNav.querySelectorAll('a').length).toBe(5);
+    expect(bottomNav.querySelectorAll('a').length).toBe(4);
     expect(bottomNav.querySelector('a.active').getAttribute('href')).toBe('/feed');
+    expect(within(bottomNav).getByRole('button', { name: 'ux.menu' })).toBeTruthy();
+  });
+
+  it('opens the menu sheet with every rail destination on mobile', () => {
+    useAuth.mockReturnValue({
+      user: { id: 1, roles: ['user', 'creator'], name: 'Ada Lovelace', accountStatus: 'active' },
+      logout: jest.fn(),
+    });
+    renderLayout();
+
+    fireEvent.click(within(document.querySelector('.shell-bottom-nav')).getByRole('button', { name: 'ux.menu' }));
+
+    const dialog = screen.getByRole('dialog');
+    ['nav.library', 'nav.gallery', 'links.tiers', 'links.items', 'nav.messages', 'nav.profile', 'nav.settings', 'links.creatorTiers'].forEach((key) => {
+      expect(within(dialog).getByText(key).closest('a').getAttribute('href')).toBeTruthy();
+    });
+
+    fireEvent.click(within(dialog).getByText('nav.library'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens search from the mobile menu sheet', () => {
+    useAuth.mockReturnValue({
+      user: { id: 1, roles: ['user'], accountStatus: 'active' },
+      logout: jest.fn(),
+    });
+    renderLayout();
+
+    fireEvent.click(within(document.querySelector('.shell-bottom-nav')).getByRole('button', { name: 'ux.menu' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'ux.searchPosts' }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByPlaceholderText('ux.searchPlaceholder')).toBeTruthy();
+    expect(within(dialog).queryByText('ux.menu')).toBeNull();
   });
 
   it('opens the command sheet with the keyboard shortcut and filters navigation', () => {

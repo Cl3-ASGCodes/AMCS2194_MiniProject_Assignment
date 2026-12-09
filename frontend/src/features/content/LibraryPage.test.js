@@ -61,7 +61,7 @@ describe('LibraryPage', () => {
     expect(screen.getByText(/2 chapters/)).toBeTruthy();
     expect(screen.getByText('Artist')).toBeTruthy();
     expect(api.get).toHaveBeenCalledWith('/contents', expect.objectContaining({
-      params: expect.objectContaining({ page: 1, limit: 20 }),
+      params: expect.objectContaining({ page: 1, limit: expect.any(Number) }),
     }));
   });
 
@@ -78,7 +78,7 @@ describe('LibraryPage', () => {
 
     expect(await screen.findByText('Subscribed Story')).toBeTruthy();
     expect(api.get).toHaveBeenCalledWith('/contents/library', expect.objectContaining({
-      params: expect.objectContaining({ page: 1, limit: 20 }),
+      params: expect.objectContaining({ page: 1, limit: expect.any(Number) }),
     }));
   });
 

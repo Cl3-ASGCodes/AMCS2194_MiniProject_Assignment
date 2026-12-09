@@ -1,6 +1,6 @@
 const { Op } = require('sequelize');
 const {
-  Content, Chapter, ChapterPage, User, sequelize, Follow, SubscriptionTier, UserSubscription,
+  Content, Chapter, ChapterPage, User, sequelize, Follow, SubscriptionTier, UserSubscription, Tag, Tagging,
 } = require('../../db/models');
 const storage = require('../../services/storage');
 const audit = require('../../services/audit');
@@ -95,6 +95,28 @@ async function attachChapterCounts(rows) {
   return rows;
 }
 
+// Associated tags (polymorphic taggings) — one query per page of results.
+async function attachTags(rows) {
+  const ids = rows.map((row) => row.id);
+  if (!ids.length) return rows;
+
+  const taggings = await Tagging.findAll({
+    where: { taggableType: 'content', taggableId: { [Op.in]: ids } },
+    include: [{ model: Tag, attributes: ['id', 'name', 'slug'] }],
+    order: [[Tag, 'name', 'ASC']],
+  });
+
+  const byContent = new Map(ids.map((id) => [String(id), []]));
+  taggings.forEach((tagging) => {
+    const tag = tagging.Tag;
+    if (!tag) return;
+    const list = byContent.get(String(tagging.taggableId));
+    if (list) list.push({ id: tag.id, name: tag.name, slug: tag.slug });
+  });
+  rows.forEach((row) => row.setDataValue('tags', byContent.get(String(row.id)) || []));
+  return rows;
+}
+
 async function contentPage(where, query) {
   const limit = Math.min(query.limit || 20, 50);
   const page = Math.max(query.page || 1, 1);
@@ -112,7 +134,7 @@ async function contentPage(where, query) {
     distinct: true,
   });
 
-  await attachChapterCounts(rows);
+  await Promise.all([attachChapterCounts(rows), attachTags(rows)]);
   return { rows, count, page, limit };
 }
 
@@ -186,6 +208,7 @@ exports.getMetadata = async (contentId, user) => {
 
   const chapterCount = await Chapter.count({ where: { contentId } });
   content.setDataValue('chapterCount', chapterCount);
+  await attachTags([content]);
   return content;
 };
 
@@ -200,6 +223,7 @@ exports.getTOC = async (contentId, user) => {
     order: [['chapter_number', 'ASC']],
   });
 
+  await attachTags([content]);
   return { content, chapters };
 };
 

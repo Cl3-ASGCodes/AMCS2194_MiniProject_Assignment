@@ -4,7 +4,7 @@ import { purchases, skins } from '../../api/modules';
 import { pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
-export default function useSkinCatalog(userId, page = 1, enabled = true) {
+export default function useSkinCatalog(userId, page = 1, enabled = true, limit = null) {
   const loaders = useMemo(() => ({
     list: (params, { signal }) => (
       enabled ? skins.list(params, { signal }) : { data: [], meta: null }
@@ -18,9 +18,11 @@ export default function useSkinCatalog(userId, page = 1, enabled = true) {
   }), [enabled]);
 
   const params = useMemo(() => ({
-    list: enabled ? (page > 1 ? { page } : {}) : { enabled: false },
+    list: enabled
+      ? { ...(limit ? { limit } : {}), ...(page > 1 ? { page } : {}) }
+      : { enabled: false },
     owned: { userId, enabled },
-  }), [page, userId, enabled]);
+  }), [page, limit, userId, enabled]);
 
   const { sections, retry, refresh } = useAsyncSections(loaders, params, { formatError: errorMessage });
   const rows = pagedRows(sections.list.data);

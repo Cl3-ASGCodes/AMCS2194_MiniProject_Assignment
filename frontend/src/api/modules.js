@@ -197,3 +197,13 @@ export const skins = {
   apply: (itemId) => unwrap(api.put('/users/me/skin', { itemId })),
   reset: () => unwrap(api.delete('/users/me/skin')),
 };
+
+export const messages = {
+  conversations: (params = {}) => get('/messages', params),
+  list: (userId, params = {}) => get(`/messages/${userId}`, params),
+  send: (userId, messageBody) => unwrap(api.post(`/messages/${userId}`, { messageBody })),
+  state: (userId) => unwrap(api.get(`/messages/${userId}/state`)),
+  block: (userId) => unwrap(api.post(`/messages/${userId}/block`)),
+  unblock: (userId) => unwrap(api.delete(`/messages/${userId}/block`)),
+  respond: (userId, action) => unwrap(api.post(`/messages/${userId}/request`, { action })),
+};

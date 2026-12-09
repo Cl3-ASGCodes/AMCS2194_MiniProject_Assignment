@@ -97,8 +97,9 @@
   gap: var(--space-4);
 }
 
-.page .settings-layout > .card:first-child {
-  grid-column: 1 / -1;
+.page .settings-layout > .card {
+  min-width: 0;
+  margin: 0;
 }
 
 .page .settings-layout .settings-danger {

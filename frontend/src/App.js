@@ -41,6 +41,7 @@ import ActiveAdsPage from './features/ads/ActiveAdsPage';
 import ArtGalleryPage from './features/artworks/ArtGalleryPage';
 import ArtworkDetailPage from './features/artworks/ArtworkDetailPage';
 import LibraryPage from './features/content/LibraryPage';
+import ContentDetailPage from './features/content/ContentDetailPage';
 import ContentDashboard from './features/content/ContentDashboard';
 import ReaderPage from './features/content/ReaderPage';
 import MessagesPage from './features/messages/MessagesPage';
@@ -78,6 +79,7 @@ export default function App() {
                 <Route path="/artworks" element={<ArtGalleryPage />} />
                 <Route path="/artworks/:id" element={<ArtworkDetailPage />} />
                 <Route path="/library" element={<LibraryPage />} />
+                <Route path="/contents/:contentId" element={<ContentDetailPage />} />
                 <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
 
                 <Route path="/checkout/:id" element={<RoleRoute requireVerified><CheckoutPage /></RoleRoute>} />

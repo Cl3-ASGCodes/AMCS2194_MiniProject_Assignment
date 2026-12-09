@@ -11,11 +11,11 @@ import Skeleton from '../../components/Skeleton';
 import { AuthorLink, ChipFilter, ConfirmDialog, PageHeader, StatusDialog } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 import ArtworkModal from './ArtworkModal';
 import { artworkImageSrc, onArtworkImageError } from './artworkPlaceholder';
 
-const LIMIT = 12;
-const SKELETONS = Array.from({ length: LIMIT }, (_, index) => index);
+const SKELETONS = Array.from({ length: 12 }, (_, index) => index);
 const SORTS = [
   { value: 'newest', dir: 'desc' },
   { value: 'oldest', dir: 'asc' },
@@ -39,6 +39,16 @@ export default function ArtGalleryPage() {
     ? searchParams.get('sort')
     : 'newest';
   const page = Math.max(Number(searchParams.get('page')) || 1, 1);
+
+  const limit = useResponsivePageSize({
+    minItemWidth: 220,
+    gap: 16,
+    itemHeight: 330,
+    minRows: 2,
+    maxRows: 4,
+    min: 6,
+    max: 36,
+  });
 
   const [query, setQuery] = useState(q);
   const debouncedQuery = useDebouncedValue(query, 300);
@@ -81,13 +91,13 @@ export default function ArtGalleryPage() {
   const params = useMemo(() => ({
     artworks: {
       page,
-      limit: LIMIT,
+      limit,
       sort: 'createdAt',
       dir,
       ...(q ? { q } : {}),
       ...(tag ? { tags: tag } : {}),
     },
-  }), [page, dir, q, tag]);
+  }), [page, limit, dir, q, tag]);
 
   const { sections, retry } = useAsyncSections(loaders, params);
   const section = sections.artworks;

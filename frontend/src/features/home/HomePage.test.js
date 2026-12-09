@@ -14,8 +14,6 @@ jest.mock('../../components/DiscoveryShelves', () => () => null);
 import { useAuth } from '../../auth/AuthContext';
 
 describe('HomePage', () => {
-  const originalFlag = process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER;
-
   const renderPage = () => render(
     <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <HomePage />
@@ -24,48 +22,36 @@ describe('HomePage', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    delete process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER;
   });
 
-  afterEach(() => {
-    if (originalFlag === undefined) delete process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER;
-    else process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = originalFlag;
-  });
-
-  it('shows admin and item-management links from effective roles', () => {
+  it('shows admin and item-management quick links from effective roles', () => {
     useAuth.mockReturnValue({ user: { id: 1, roles: ['admin'] } });
     renderPage();
-    expect(screen.getAllByText('modules.admin').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('links.adminAds').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('links.creatorItems').length).toBeGreaterThan(0);
+    expect(screen.getByText('links.adminAds').closest('a').getAttribute('href')).toBe('/admin/ads');
+    expect(screen.getByText('links.creatorItems').closest('a').getAttribute('href')).toBe('/creator/items');
   });
 
-  it('links delivered reports for scoped forum roles', () => {
+  it('does not render the module inventory table', () => {
     useAuth.mockReturnValue({ user: { id: 3, roles: ['user', 'forum_owner'] } });
     renderPage();
-    expect(screen.getByText('modules.reports').closest('a').getAttribute('href')).toBe('/reports');
+    expect(screen.queryByText('moduleHome.intro')).toBeNull();
+    expect(screen.queryByText('modules.reports')).toBeNull();
+    expect(screen.queryByText('modules.ads')).toBeNull();
   });
 
   it('hides role-gated links for ordinary users', () => {
     useAuth.mockReturnValue({ user: { id: 2, roles: ['user'] } });
     renderPage();
-    expect(screen.queryByText('modules.admin')).toBeNull();
     expect(screen.queryByText('links.adminAds')).toBeNull();
     expect(screen.queryByText('links.creatorTiers')).toBeNull();
-    expect(screen.getAllByText('links.feed').length).toBeGreaterThan(0);
-    expect(screen.queryByText('modules.ads')).toBeNull();
+    expect(screen.queryByText('links.creatorItems')).toBeNull();
+    expect(screen.getByText('links.feed').closest('a').getAttribute('href')).toBe('/feed');
   });
 
-  it('shows the Active Ads module only for admins when the dev flag is enabled', () => {
-    process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = '1';
-    useAuth.mockReturnValue({ user: { id: 4, roles: ['admin'] } });
+  it('shows the sign-in prompt for guests', () => {
+    useAuth.mockReturnValue({ user: null });
     renderPage();
-    expect(screen.getByText('modules.ads').closest('a').getAttribute('href')).toBe('/ads/active');
-  });
-
-  it('keeps the Active Ads module hidden for admins when the dev flag is off', () => {
-    useAuth.mockReturnValue({ user: { id: 5, roles: ['admin'] } });
-    renderPage();
-    expect(screen.queryByText('modules.ads')).toBeNull();
+    expect(screen.getByText('nav.register').closest('a').getAttribute('href')).toBe('/register');
+    expect(screen.queryByText('links.tips')).toBeNull();
   });
 });

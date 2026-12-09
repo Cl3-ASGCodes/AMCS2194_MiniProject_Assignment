@@ -9,6 +9,7 @@ import ConfirmButton from '../../components/ConfirmButton';
 import PagedState from '../../components/PagedState';
 import { DataTable, FilterPagedGrid, FilterRail, FormNotice, formatDate, InlineAlert, PageHeader, StatusBadge, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 export default function SubscriptionListPage() {
   const { t, i18n } = useTranslation();
@@ -17,6 +18,15 @@ export default function SubscriptionListPage() {
   const [searchParams] = useSearchParams();
   const status = searchParams.get('status') || '';
   const [page, setPage] = useState(1);
+  const limit = useResponsivePageSize({
+    fixedColumns: 1,
+    itemHeight: 56,
+    gap: 0,
+    minRows: 6,
+    maxRows: 15,
+    min: 10,
+    max: 50,
+  });
   const [busyId, setBusyId] = useState(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
@@ -28,8 +38,8 @@ export default function SubscriptionListPage() {
     list: (params, { signal }) => subscriptions.mine(params, { signal }),
   }), []);
   const params = useMemo(() => ({
-    list: { ...(status ? { status } : {}), ...(page > 1 ? { page } : {}) },
-  }), [status, page]);
+    list: { ...(status ? { status } : {}), limit, ...(page > 1 ? { page } : {}) },
+  }), [status, page, limit]);
   const { sections, loadAll, retry } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
   const rows = pagedRows(sections.list.data);

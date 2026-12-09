@@ -10,10 +10,10 @@ import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { AuthorLink, ConfirmDialog, formatDate, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 import ReportForm from '../moderation/ReportForm';
 
 const EMPTY_ROWS = [];
-const LIMIT = 20;
 
 export default function ForumThreadPage() {
   const { id } = useParams();
@@ -28,6 +28,15 @@ export default function ForumThreadPage() {
   const [busyKey, setBusyKey] = useState('');
   const [editedThread, setEditedThread] = useState({ id: null, value: null });
   const [replyPage, setReplyPage] = useState(1);
+  const limit = useResponsivePageSize({
+    fixedColumns: 1,
+    itemHeight: 200,
+    gap: 16,
+    minRows: 2,
+    maxRows: 6,
+    min: 6,
+    max: 40,
+  });
   const [replies, setReplies] = useState(EMPTY_ROWS);
   const [repliesMeta, setRepliesMeta] = useState(null);
   const [repliesLoading, setRepliesLoading] = useState(false);
@@ -74,7 +83,7 @@ export default function ForumThreadPage() {
     setRepliesLoading(true);
     setRepliesError('');
     try {
-      const result = await forum.listReplies(id, { page: replyPage, limit: LIMIT });
+      const result = await forum.listReplies(id, { page: replyPage, limit });
       const values = result?.data !== undefined ? result.data : result;
       setReplies(Array.isArray(values) ? values : EMPTY_ROWS);
       setRepliesMeta(result?.meta ?? null);
@@ -83,7 +92,7 @@ export default function ForumThreadPage() {
     } finally {
       setRepliesLoading(false);
     }
-  }, [id, replyPage, thread]);
+  }, [id, replyPage, limit, thread]);
 
   useEffect(() => {
     loadReplies();

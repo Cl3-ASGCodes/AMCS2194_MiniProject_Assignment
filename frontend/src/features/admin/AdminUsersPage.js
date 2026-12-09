@@ -11,6 +11,7 @@ import PagedState from '../../components/PagedState';
 import { useToast } from '../../components/Toast';
 import { ChipFilter, DataTable, FilterPagedTable, FormNotice, InlineAlert, Modal, PageHeader, StatusBadge, StatusDialog, StatusLine, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 const GRANTABLE_ROLES = ['creator', 'moderator', 'post_moderator', 'forum_moderator', 'forum_owner', 'admin'];
 const FORUM_ROLES = ['forum_moderator', 'forum_owner'];
@@ -25,6 +26,15 @@ export default function AdminUsersPage() {
   const [listStatus, setListStatus] = useState('');
   const [listRole, setListRole] = useState('');
   const [listPage, setListPage] = useState(1);
+  const limit = useResponsivePageSize({
+    fixedColumns: 1,
+    itemHeight: 64,
+    gap: 0,
+    minRows: 6,
+    maxRows: 16,
+    min: 10,
+    max: 60,
+  });
   const [statusTarget, setStatusTarget] = useState(null);
   const [statusValue, setStatusValue] = useState('active');
   const [statusBusy, setStatusBusy] = useState(false);
@@ -60,7 +70,7 @@ export default function AdminUsersPage() {
       accountStatus: listStatus || undefined,
       role: listRole || undefined,
       page: listPage,
-      limit: 20,
+      limit,
     },
     { formatError: (err) => errorMessage(err) },
   );

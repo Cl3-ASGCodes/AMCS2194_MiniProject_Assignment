@@ -5,19 +5,28 @@ import { errorMessage } from '../../api/client';
 import PagedState from '../../components/PagedState';
 import { formatDate, InlineAlert, LimitedText, PageHeader, PagedCollection, StatusBadge, StatusLine } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
-const LIMIT = 20;
 const EMPTY_ROWS = [];
 
 export default function ActiveAdsPage() {
   const { t, i18n } = useTranslation();
   const [page, setPage] = useState(1);
+  const limit = useResponsivePageSize({
+    minItemWidth: 210,
+    gap: 14,
+    itemHeight: 320,
+    minRows: 2,
+    maxRows: 5,
+    min: 6,
+    max: 40,
+  });
   const [eventError, setEventError] = useState('');
   const tracked = useRef(new Set());
   const loaders = useMemo(() => ({
     ads: (params, { signal }) => ads.listActive(params, { signal }),
   }), []);
-  const params = useMemo(() => ({ ads: { page, limit: LIMIT } }), [page]);
+  const params = useMemo(() => ({ ads: { page, limit } }), [page, limit]);
   const { sections, retry, refresh } = useAsyncSections(loaders, params);
   const section = sections.ads;
   const rows = section.data || EMPTY_ROWS;

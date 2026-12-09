@@ -3,11 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api, { errorCode, errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
-import MediaFrame from '../../components/MediaFrame';
 import PageState from '../../components/PageState';
 import { Avatar, PageHeader, StatePage, formatDate } from '../../components/ui';
 import ArtworkModal from './ArtworkModal';
-import { artworkPlaceholder } from './artworkPlaceholder';
+import { onArtworkImageError } from './artworkPlaceholder';
 
 const isNotFound = (err) => errorCode(err) === 'NOT_FOUND' || err?.response?.status === 404;
 
@@ -85,12 +84,22 @@ export default function ArtworkDetailPage() {
       <PageState loading={loading} error={error} onRetry={load}>
         {artwork && (
           <div className="card" style={{ padding: 16, display: 'grid', gap: 16 }}>
-            <MediaFrame
-              src={artwork.mediaUrl}
-              fallbackSrc={artworkPlaceholder(artwork)}
-              alt={artwork.title}
-              ratio="hero"
-            />
+            <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
+              <img
+                src={artwork.mediaUrl}
+                alt={artwork.title}
+                onError={(event) => onArtworkImageError(event, artwork)}
+                style={{
+                  maxWidth: '100%',
+                  maxHeight: '80vh',
+                  width: 'auto',
+                  height: 'auto',
+                  objectFit: 'contain',
+                  display: 'block',
+                  borderRadius: '8px',
+                }}
+              />
+            </div>
 
             <div style={{ display: 'grid', gap: 8 }}>
               <h2 className="wrap-anywhere">{artwork.title}</h2>
@@ -104,7 +113,9 @@ export default function ArtworkDetailPage() {
               </div>
               <p className="muted">
                 {artwork.createdAt ? formatDate(artwork.createdAt, i18n.language) : ''}
+                {artwork.dateTaken ? ` · ${t('artwork.dateTakenLabel', 'Taken')}: ${formatDate(artwork.dateTaken, i18n.language)}` : ''}
                 {artwork.visibility ? ` · ${t(`artwork.${artwork.visibility}`, artwork.visibility)}` : ''}
+                {artwork.frameSize ? ` · Frame: ${artwork.frameSize}` : ''}
               </p>
               {tags.length > 0 && (
                 <div className="art-tags">

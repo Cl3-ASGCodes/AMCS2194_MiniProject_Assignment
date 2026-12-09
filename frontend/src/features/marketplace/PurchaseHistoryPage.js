@@ -6,15 +6,25 @@ import { statusLabel, statusTone } from '../../config/status';
 import PagedState from '../../components/PagedState';
 import { formatDate, Money, PageHeader, PagedCollection, ReceiptCard, StatusBadge, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 export default function PurchaseHistoryPage() {
   const { t, i18n } = useTranslation();
   const [page, setPage] = useState(1);
+  const limit = useResponsivePageSize({
+    minItemWidth: 240,
+    gap: 14,
+    itemHeight: 300,
+    minRows: 2,
+    maxRows: 5,
+    min: 6,
+    max: 40,
+  });
 
   const loaders = useMemo(() => ({
     list: (params, { signal }) => purchases.mine(params, { signal }),
   }), []);
-  const params = useMemo(() => ({ list: page > 1 ? { page } : {} }), [page]);
+  const params = useMemo(() => ({ list: { limit, ...(page > 1 ? { page } : {}) } }), [page, limit]);
   const { sections, retry } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
   const rows = pagedRows(sections.list.data);

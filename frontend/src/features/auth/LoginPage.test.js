@@ -94,31 +94,9 @@ describe('authentication form feedback', () => {
     expect(auth.resetPassword).toHaveBeenCalledWith({ token: 'expired', password: '' });
   });
 
-  it('hides dev login when the flag is disabled', () => {
+  it('does not render development tools on the login page', () => {
+    process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = '1';
     render(router(<LoginPage />));
     expect(screen.queryByTestId('dev-login')).toBeNull();
-  });
-
-  it('renders dev login inside the login card when enabled', () => {
-    process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = '1';
-    render(router(<LoginPage />));
-
-    const devLogin = screen.getByTestId('dev-login');
-    expect(devLogin.closest('form.card.narrow')).toBeTruthy();
-  });
-
-  it('keeps dev login available to signed-in users', () => {
-    process.env.REACT_APP_ENABLE_DEV_ROLE_SWITCHER = '1';
-    useAuth.mockReturnValue({
-      login: jest.fn(),
-      register: jest.fn(),
-      user: { roles: ['user'] },
-      applySession: jest.fn(),
-      reloadUser: jest.fn(),
-    });
-    render(router(<LoginPage />));
-
-    expect(screen.getByTestId('dev-login')).toBeTruthy();
-    expect(screen.getByText(/dev\.currentRoles/)).toBeTruthy();
   });
 });

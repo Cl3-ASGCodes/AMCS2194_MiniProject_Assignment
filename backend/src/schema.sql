@@ -131,6 +131,10 @@ CREATE TABLE IF NOT EXISTS artwork_posts (
   tags         VARCHAR(500) NULL,
   visibility   ENUM('public','followers','subscribers','private') NOT NULL DEFAULT 'public',
   is_mature    TINYINT(1) NOT NULL DEFAULT 0,
+  frame_width  INT NULL,
+  frame_height INT NULL,
+  frame_size   VARCHAR(50) NULL DEFAULT '1920x1080',
+  date_taken   DATETIME NULL,
   created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (artwork_id),
@@ -283,6 +287,33 @@ CREATE TABLE IF NOT EXISTS personal_messages (
   KEY idx_msg_receiver (receiver_id),
   CONSTRAINT fk_msg_sender   FOREIGN KEY (sender_id)   REFERENCES users(user_id) ON DELETE CASCADE,
   CONSTRAINT fk_msg_receiver FOREIGN KEY (receiver_id) REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_blocks (
+  block_id        BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  blocker_id      BIGINT UNSIGNED NOT NULL,
+  blocked_user_id BIGINT UNSIGNED NOT NULL,
+  created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (block_id),
+  UNIQUE KEY uq_user_block (blocker_id, blocked_user_id),
+  KEY idx_user_blocks_blocked (blocked_user_id),
+  CONSTRAINT fk_user_blocks_blocker FOREIGN KEY (blocker_id)      REFERENCES users(user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_blocks_blocked FOREIGN KEY (blocked_user_id) REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS message_requests (
+  request_id   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  requester_id BIGINT UNSIGNED NOT NULL,
+  recipient_id BIGINT UNSIGNED NOT NULL,
+  status       ENUM('pending','accepted','rejected') NOT NULL DEFAULT 'pending',
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (request_id),
+  UNIQUE KEY uq_message_request_pair (requester_id, recipient_id),
+  KEY idx_message_requests_inbox (recipient_id, status),
+  CONSTRAINT fk_message_requests_requester FOREIGN KEY (requester_id) REFERENCES users(user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_message_requests_recipient FOREIGN KEY (recipient_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------- Forum ----------

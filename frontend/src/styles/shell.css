@@ -100,6 +100,10 @@
 }
 
 .shell-rail-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   margin-top: auto;
   padding: var(--space-3);
   border: 1px solid var(--line);
@@ -107,10 +111,24 @@
   background: var(--soft);
   color: var(--mut);
   font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .1em;
+  font-weight: 700;
+  letter-spacing: .04em;
   text-align: center;
-  text-transform: uppercase;
+}
+
+.shell-rail-footer-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent);
+}
+
+.shell-rail-footer-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .shell-main {
@@ -480,6 +498,7 @@
 
   .shell-rail .shell-rail-link {
     width: 48px;
+    min-height: 48px;
     justify-content: center;
     padding: 0;
   }
@@ -573,6 +592,86 @@
     color: var(--info);
   }
 
+  button.shell-bottom-link {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button.shell-bottom-link.active {
+    background: var(--info-soft);
+  }
+
+  /* Menu sheet: every rail destination reachable from the phone bottom bar. */
+  .mobile-nav-backdrop {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .mobile-nav-sheet {
+    display: flex;
+    width: 100%;
+    max-height: 100dvh;
+    height: 100dvh;
+    flex-direction: column;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .mobile-nav-head {
+    flex: 0 0 auto;
+    color: var(--fg);
+    font-weight: 800;
+  }
+
+  .mobile-nav-title {
+    flex: 1;
+  }
+
+  .mobile-nav-sheet .command-body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-nav-sheet .command-link {
+    min-height: 48px;
+    font-size: 15px;
+  }
+
+  .mobile-nav-auth {
+    display: flex;
+    gap: 8px;
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+  }
+
+  .mobile-nav-auth .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  /* Search lives in the Menu sheet on phones (see portrait rule below). */
+  .mobile-nav-search {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: var(--space-4);
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: var(--bg);
+    color: var(--mut);
+    font: inherit;
+    font-size: 16px;
+    text-align: left;
+    cursor: pointer;
+  }
+
   .command-backdrop {
     padding: 6vh 10px 10px;
   }
@@ -603,5 +702,69 @@
 @media (max-width: 360px) {
   .shell-bottom-link {
     font-size: 9px;
+  }
+}
+
+/* Phone portrait: the top-bar search trigger is removed to free the crowded
+   header — search is combined into the Menu sheet (bottom bar) instead.
+   Landscape phones keep the compact icon trigger (width is available). */
+@media (max-width: 767px) and (orientation: portrait) {
+  .shell-topbar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .shell-search-trigger {
+    display: none;
+  }
+}
+
+/* Tablet landscape (e.g. 1024x768): icon rail stays, topbar search widens. */
+@media (min-width: 768px) and (max-width: 1099px) and (orientation: landscape) {
+  .shell-search {
+    max-width: 640px;
+  }
+}
+
+/* Phone landscape: short viewports (~390px tall) get a compact chrome so
+   content, not navigation, uses the vertical space. */
+@media (max-width: 767px) and (max-height: 500px) and (orientation: landscape) {
+  .app-shell {
+    padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .shell-topbar {
+    padding: 6px 12px;
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+  }
+
+  .shell-search {
+    min-height: 36px;
+  }
+
+  .shell-bottom-nav {
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .shell-bottom-link {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .page {
+    margin: 10px 0 24px;
+  }
+
+  .command-backdrop {
+    padding: 8px 10px;
+  }
+
+  .command-sheet {
+    max-height: calc(100dvh - 16px);
+  }
+
+  .mobile-nav-sheet {
+    max-height: 100dvh;
   }
 }

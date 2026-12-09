@@ -7,6 +7,11 @@ const create = z.object({
     mediaUrl: z.string().min(1).max(500),
     tags: z.string().max(500).optional(),
     visibility: z.enum(['public', 'followers', 'subscribers', 'private']).optional(),
+    frameSize: z.string().optional(),
+    frameWidth: z.number().optional(),
+    frameHeight: z.number().optional(),
+    frameAspectRatio: z.number().optional(),
+    dateTaken: z.string().optional(),
   }),
 });
 
@@ -17,6 +22,11 @@ const update = z.object({
     mediaUrl: z.string().min(1).max(500).optional(),
     tags: z.string().max(500).optional(),
     visibility: z.enum(['public', 'followers', 'subscribers', 'private']).optional(),
+    frameSize: z.string().optional(),
+    frameWidth: z.number().optional(),
+    frameHeight: z.number().optional(),
+    frameAspectRatio: z.number().optional(),
+    dateTaken: z.string().optional(),
   }),
 });
 

@@ -227,6 +227,11 @@ export function TierCard({
           ? <StatusBadge tone="info">{previewLabel || t('tiers.preview')}</StatusBadge>
           : <StatusBadge tone={hasAccess ? 'success' : 'neutral'}>{accessLabel}</StatusBadge>}
       </div>
+      {tier.creator && (
+        <p className="muted wrap-anywhere tier-creator">
+          {t('ux.fromCreator')}: <AuthorLink author={tier.creator} authorId={tier.creator.id} compact />
+        </p>
+      )}
       <div className="tier-price"><strong>{priceNode || <Money value={tier.price} currency={priceCurrency} />}</strong></div>
       <p className="muted wrap-anywhere">{baseLabel || t('ux.baseAmount')} {priceCurrency} · {selectedCurrencyLabel || t('ux.selectedCurrency')} {currency || priceCurrency}</p>
       <p className="muted wrap-anywhere">{benefitsLabel}</p>

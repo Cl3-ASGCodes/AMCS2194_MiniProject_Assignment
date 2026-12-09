@@ -10,8 +10,8 @@ import PageState from '../../components/PageState';
 import Pagination from '../../components/Pagination';
 import { ConfirmDialog, InlineAlert, LimitedText, Modal, PagedCollection, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
-const LIMIT = 20;
 const EMPTY_CATEGORY = { categoryName: '', description: '' };
 const EMPTY_ROWS = [];
 
@@ -20,6 +20,15 @@ export default function ForumCategoriesPage() {
   const { user, reloadUser } = useAuth();
   const canManageForum = ['admin', 'moderator', 'forum_moderator', 'forum_owner'].some((role) => hasRole(user, role));
   const [page, setPage] = useState(1);
+  const limit = useResponsivePageSize({
+    minItemWidth: 260,
+    gap: 16,
+    itemHeight: 220,
+    minRows: 2,
+    maxRows: 5,
+    min: 6,
+    max: 40,
+  });
   const [form, setForm] = useState(EMPTY_CATEGORY);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -41,9 +50,9 @@ export default function ForumCategoriesPage() {
     ),
   }), []);
   const params = useMemo(() => ({
-    categories: { page, limit: LIMIT },
+    categories: { page, limit },
     moderators: { enabled: canManageForum },
-  }), [page, canManageForum]);
+  }), [page, limit, canManageForum]);
   const { sections, retry } = useAsyncSections(loaders, params);
   const categorySection = sections.categories;
   const moderatorSection = sections.moderators;

@@ -11,6 +11,27 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false,
       defaultValue: 'public',
     },
+    frameWidth: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'frame_width',
+    },
+    frameHeight: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'frame_height',
+    },
+    frameSize: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      defaultValue: '1920x1080',
+      field: 'frame_size',
+    },
+    dateTaken: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'date_taken',
+    },
   }, {
     tableName: 'artwork_posts',
     pk: 'artwork_id',

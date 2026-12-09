@@ -29,7 +29,6 @@ function DiscoveryCard({ to, image, imageAlt, label, title, meta, badge, icon = 
       <MediaFrame className="discovery-media" src={image} alt={imageAlt || title} label={label || title} icon={icon} ratio="feed" />
       <div className="discovery-body">
         {badge && <StatusBadge tone="info">{badge}</StatusBadge>}
-        {label && <p className="eyebrow">{label}</p>}
         <h3>{title}</h3>
         {meta && <p className="muted clamp-two wrap-anywhere">{meta}</p>}
       </div>
@@ -65,17 +64,16 @@ export default function DiscoveryShelves({ showActiveAds = false }) {
       <Shelf
         key={name}
         title={title}
-        description={t('ux.discover')}
         actions={section?.error ? <button type="button" className="btn ghost" onClick={() => retry(name)}>{t('common.retry')}</button> : null}
       >
         {section?.loading && rows.length === 0 ? (
-          <div className="discovery-grid"><Skeleton count={3} /></div>
+          <div className="discovery-grid discovery-row"><Skeleton count={CAP} /></div>
         ) : section?.error ? (
           <InlineAlert tone="error">{section.error}</InlineAlert>
         ) : rows.length === 0 ? (
           <p className="muted">{emptyText}</p>
         ) : (
-          <div className="discovery-grid">{rows.map(renderCard)}</div>
+          <div className="discovery-grid discovery-row">{rows.map(renderCard)}</div>
         )}
       </Shelf>
     );
@@ -115,12 +113,15 @@ export default function DiscoveryShelves({ showActiveAds = false }) {
       {renderSection('tiers', t('links.tiers'), (tier, index) => (
         <DiscoveryCard
           key={tier?.id || `tier-${index}`}
-          to="/tiers"
+          to={tier?.creatorId != null ? `/tiers?creatorId=${encodeURIComponent(tier.creatorId)}` : '/tiers'}
           image={firstValue(tier, ['imageUrl', 'coverUrl', 'artUrl'])}
           imageAlt={tier?.tierName}
           label={t('links.tiers')}
           title={titleOf(tier?.tierName, t('links.tiers'))}
-          meta={tier?.benefits}
+          meta={[
+            tier?.creator?.displayName || tier?.creator?.username,
+            tier?.benefits,
+          ].filter(Boolean).join(' · ')}
           icon="sparkles"
         />
       ), t('common.empty'))}

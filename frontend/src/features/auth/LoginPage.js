@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/AuthContext';
 import { errorMessage, fieldErrors } from '../../api/client';
-import DevRoleSwitcher from '../../components/DevRoleSwitcher';
 import Field from '../../components/Field';
 import { FormNotice } from '../../components/ui';
 import AuthShell from './AuthShell';
@@ -39,9 +38,6 @@ export default function LoginPage() {
         <button disabled={busy}>{t('auth.loginBtn')}</button>
         <p className="muted"><Link to="/forgot-password">{t('auth.forgot')}</Link></p>
         <p className="muted">{t('auth.noAccount')} <Link to="/register">{t('nav.register')}</Link></p>
-        <div className="auth-dev-tools">
-          <DevRoleSwitcher />
-        </div>
       </form>
     </AuthShell>
   );

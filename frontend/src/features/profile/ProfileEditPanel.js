@@ -7,6 +7,7 @@ import Field from '../../components/Field';
 import { Avatar, FormNotice, FormPartial, InlineAlert } from '../../components/ui';
 import SkinSelectionPanel from '../marketplace/SkinSelectionPanel';
 import useSkinCatalog from '../marketplace/useSkinCatalog';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 import { isOwnedSkin } from '../marketplace/skinUtils';
 
 export default function ProfileEditPanel({ onSaved }) {
@@ -27,7 +28,16 @@ export default function ProfileEditPanel({ onSaved }) {
   const [violation, setViolation] = useState(null);
   const file = useRef(null);
   const defaultSkin = useMemo(() => ({ id: null, itemName: t('skins.none'), default: true, price: 0 }), [t]);
-  const { sections, rows, meta, ownedIds, retry } = useSkinCatalog(user?.id, page, open);
+  const skinLimit = useResponsivePageSize({
+    minItemWidth: 180,
+    gap: 10,
+    itemHeight: 260,
+    minRows: 2,
+    maxRows: 3,
+    min: 4,
+    max: 24,
+  });
+  const { sections, rows, meta, ownedIds, retry } = useSkinCatalog(user?.id, page, open, skinLimit);
 
   useEffect(() => {
     if (!open) setForm({ displayName: user?.displayName || '', bio: user?.bio || '' });

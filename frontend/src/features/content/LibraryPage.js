@@ -9,9 +9,9 @@ import Pagination from '../../components/Pagination';
 import Skeleton from '../../components/Skeleton';
 import { ChipFilter, EmptyState, PageHeader, Tabs } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 import ContentCard from './ContentCard';
 
-const LIMIT = 20;
 const TYPES = ['comic', 'manga', 'novel', 'other'];
 const SKELETONS = Array.from({ length: 8 }, (_, index) => index);
 
@@ -26,6 +26,17 @@ export default function LibraryPage() {
   const q = searchParams.get('q') || '';
   const type = TYPES.includes(searchParams.get('type')) ? searchParams.get('type') : '';
   const page = Math.max(Number(searchParams.get('page')) || 1, 1);
+
+  // Library covers are compact posters, so more of them fit per row.
+  const limit = useResponsivePageSize({
+    minItemWidth: 160,
+    gap: 20,
+    itemHeight: 280,
+    minRows: 2,
+    maxRows: 5,
+    min: 8,
+    max: 48,
+  });
 
   const [query, setQuery] = useState(q);
 
@@ -44,11 +55,11 @@ export default function LibraryPage() {
   const loaders = useMemo(() => ({
     items: (params, { signal }) => {
       if (params.skip) {
-        return Promise.resolve({ data: [], meta: { page: 1, limit: LIMIT, total: 0 } });
+        return Promise.resolve({ data: [], meta: { page: 1, limit, total: 0 } });
       }
       return api.get(params.url, { params: params.query, signal }).then((response) => response.data);
     },
-  }), []);
+  }), [limit]);
 
   const params = useMemo(() => ({
     items: {
@@ -57,11 +68,11 @@ export default function LibraryPage() {
         ...(q ? { q } : {}),
         ...(type ? { type } : {}),
         page,
-        limit: LIMIT,
+        limit,
       },
       skip: tab === 'mine' && !user,
     },
-  }), [tab, q, type, page, user]);
+  }), [tab, q, type, page, limit, user]);
 
   const { sections, retry } = useAsyncSections(loaders, params);
   const section = sections.items;
@@ -164,7 +175,9 @@ export default function LibraryPage() {
                 {refreshing ? ` · ${t('common.loading', 'Loading…')}` : ''}
               </p>
               <div className="lib-grid">
-                {rows.map((content) => <ContentCard key={content.id} content={content} />)}
+                {rows.map((content) => (
+                  <ContentCard key={content.id} content={content} />
+                ))}
               </div>
               <Pagination meta={section.meta} onChange={({ page: nextPage }) => updateParams({ page: nextPage })} />
             </>

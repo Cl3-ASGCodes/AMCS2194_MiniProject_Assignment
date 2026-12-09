@@ -11,6 +11,7 @@ import LocalizedMoney from '../../components/LocalizedMoney';
 import PagedState from '../../components/PagedState';
 import { FilterPagedGrid, FilterRail, ItemCard, PageHeader, itemTypeLabel, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize, { shellReserve } from '../../hooks/useResponsivePageSize';
 
 const ITEM_TYPES = ['', 'commission', 'skin', 'tip', 'other'];
 const SORTS = [
@@ -18,6 +19,19 @@ const SORTS = [
   { value: 'itemName', dir: 'asc', label: 'common.sortName' },
   { value: 'price', dir: 'asc', label: 'common.sortPrice' },
 ];
+
+// The card grid lives in the marketplace main column, beside the filter rail
+// (220px + --space-5 gap) while the two-column layout is active (>900px, see
+// commerce.css). Reserve that width too, or the page size would assume more
+// columns than the grid can actually fit.
+const MARKETPLACE_RAIL_RESERVE = 244;
+const marketplaceHorizontalReserve = (width) => (
+  shellReserve(width) + (width > 900 ? MARKETPLACE_RAIL_RESERVE : 0)
+);
+
+// Card minimum width mirrors .item-grid in app.css: 210px on desktop, 160px
+// at <=768px (single column at <=360px clamps via the min page size).
+const itemMinWidth = (width) => (width <= 768 ? 160 : 210);
 
 export default function ItemBrowsePage() {
   const { t } = useTranslation();
@@ -33,7 +47,24 @@ export default function ItemBrowsePage() {
   const [page, setPage] = useState(1);
   const { currency, setCurrency } = useCurrency();
 
+  // Adaptive page size: columns from the real main-column width (shell +
+  // marketplace rail reserved) divided by the CSS card width; rows from the
+  // viewport height minus the page header / filters card above the grid,
+  // divided by the rendered card height (~180px art + ~180px body).
+  const limit = useResponsivePageSize({
+    minItemWidth: itemMinWidth,
+    gap: 16,
+    itemHeight: 360,
+    minRows: 2,
+    maxRows: 4,
+    min: 6,
+    max: 36,
+    horizontalReserve: marketplaceHorizontalReserve,
+    verticalReserve: 420,
+  });
+
   useEffect(() => { setQuery(q); }, [q]);
+  useEffect(() => { setPage(1); }, [q, creatorId, itemType, sort, dir]);
 
   const loaders = useMemo(() => ({
     list: (params, { signal }) => items.list(params, { signal }),
@@ -45,9 +76,10 @@ export default function ItemBrowsePage() {
       ...(q ? { q } : {}),
       sort,
       dir,
+      limit,
       ...(page > 1 ? { page } : {}),
     },
-  }), [creatorId, itemType, q, sort, dir, page]);
+  }), [creatorId, itemType, q, sort, dir, page, limit]);
   const { sections, retry } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
   const rows = pagedRows(sections.list.data);
@@ -153,6 +185,9 @@ export default function ItemBrowsePage() {
       state={(
         <PagedState loading={sections.list.loading} error={sections.list.error} empty={!rows.length} onRetry={() => retry('list')} meta={meta} onPageChange={setPage}>
           <>
+            <p className="muted browse-count" aria-live="polite">
+              {Number(meta?.total || rows.length)} {t('links.items')}
+            </p>
             <div className="item-grid item-browse-grid">
               {rows.map((item) => {
                 const label = itemTypeLabel(t, item.itemType);

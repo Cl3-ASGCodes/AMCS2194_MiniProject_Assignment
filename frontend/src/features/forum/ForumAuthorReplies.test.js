@@ -91,7 +91,7 @@ describe('Forum author links and replies', () => {
 
     expect(screen.getAllByRole('link', { name: 'social.viewProfile: Alice' })).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'social.viewProfile: Bob' }).getAttribute('href')).toBe('/u/bob');
-    expect(forum.listReplies).toHaveBeenCalledWith('7', { page: 1, limit: 20 });
+    expect(forum.listReplies).toHaveBeenCalledWith('7', expect.objectContaining({ page: 1, limit: expect.any(Number) }));
   });
 
   it('creates a reply from an accessible modal and reports success', async () => {

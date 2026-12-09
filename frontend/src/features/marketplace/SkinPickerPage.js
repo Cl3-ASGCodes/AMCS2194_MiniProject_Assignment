@@ -10,6 +10,7 @@ import { ConfirmDialog, InlineAlert, PageHeader } from '../../components/ui';
 import { useToast } from '../../components/Toast';
 import SkinSelectionPanel from './SkinSelectionPanel';
 import useSkinCatalog from './useSkinCatalog';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 export default function SkinPickerPage() {
   const { t } = useTranslation();
@@ -24,7 +25,16 @@ export default function SkinPickerPage() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
-  const { sections, rows, meta, ownedIds, retry } = useSkinCatalog(user?.id, page);
+  const limit = useResponsivePageSize({
+    minItemWidth: 240,
+    gap: 14,
+    itemHeight: 320,
+    minRows: 2,
+    maxRows: 4,
+    min: 6,
+    max: 36,
+  });
+  const { sections, rows, meta, ownedIds, retry } = useSkinCatalog(user?.id, page, true, limit);
 
   const clearMessages = useMemo(() => () => { setMsg(''); setError(''); setErrors({}); }, []);
 

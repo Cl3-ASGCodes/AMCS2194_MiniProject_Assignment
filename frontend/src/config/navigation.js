@@ -69,17 +69,15 @@ export function buildNavGroups({ t, permissions }) {
   ].filter((group) => group.links.length > 0);
 }
 
-export function buildMobileNav({ t, permissions }) {
-  const links = [
+// Phones keep only four primary destinations in the bottom bar; every other
+// destination (Library, Gallery, Tiers, Messages, Settings, creator/admin
+// tools, ...) lives in the Menu sheet, which renders the same groups as the
+// desktop rail — so no functionality is phone-only unreachable.
+export function buildMobileNav({ t }) {
+  return [
     { to: '/', label: t('nav.home'), icon: 'home' },
     { to: '/feed', label: t('links.feed'), icon: 'feed' },
     { to: '/forum', label: t('links.forum'), icon: 'forum' },
     { to: '/items', label: t('links.items'), icon: 'market' },
   ];
-
-  if (permissions.signedIn) {
-    links.push({ to: '/profile', label: t('nav.profile'), icon: 'profile' });
-  }
-
-  return links;
 }

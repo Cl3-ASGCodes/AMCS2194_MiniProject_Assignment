@@ -9,6 +9,7 @@ exports.summary = async (c) => ({
   coverUrl: c.coverImage ? await storage.urlFor(c.coverImage) : null,
   status: c.status,
   isMature: c.isMature,
+  tags: (c.get ? c.get('tags') : c.tags) || [],
   chapterCount: c.get ? c.get('chapterCount') : undefined,
   creator: c.creator ? {
     id: c.creator.id,

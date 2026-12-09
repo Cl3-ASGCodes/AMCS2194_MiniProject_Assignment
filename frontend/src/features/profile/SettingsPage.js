@@ -68,19 +68,17 @@ export default function SettingsPage() {
     <div className="settings-layout">
       <form className="card" onSubmit={save}>
         <h1>{t('profile.settingsTitle')}</h1>
-        <div className="form-grid">
-          <Field as="select" label={t('language')} value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
-            {LANGUAGES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
-          </Field>
-          <CountryField value={form.country} onChange={(country) => setForm({ ...form, country })} error={errors.country} />
-          <Field label={t('profile.birthDate')} type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} error={errors.birthDate} />
-          <Field as="select" label={t('landingPage.title')} value={form.landingPage} onChange={(e) => setForm({ ...form, landingPage: e.target.value })}>
-            <option value="home">{t('landingPage.home')}</option>
-            <option value="profile">{t('landingPage.profile')}</option>
-            <option value="settings">{t('landingPage.settings')}</option>
-            <option value="reports">{t('landingPage.reports')}</option>
-          </Field>
-        </div>
+        <Field as="select" label={t('language')} value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
+          {LANGUAGES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+        </Field>
+        <CountryField value={form.country} onChange={(country) => setForm({ ...form, country })} error={errors.country} />
+        <Field label={t('profile.birthDate')} type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} error={errors.birthDate} />
+        <Field as="select" label={t('landingPage.title')} value={form.landingPage} onChange={(e) => setForm({ ...form, landingPage: e.target.value })}>
+          <option value="home">{t('landingPage.home')}</option>
+          <option value="profile">{t('landingPage.profile')}</option>
+          <option value="settings">{t('landingPage.settings')}</option>
+          <option value="reports">{t('landingPage.reports')}</option>
+        </Field>
         <p className="muted">{t('landingPage.help')}</p>
         <label className="check"><input type="checkbox" checked={Boolean(form.tutorialDismissed)} onChange={(e) => setForm({ ...form, tutorialDismissed: e.target.checked })} /> {t('profile.tutorial')}</label>
         {errors._ && <InlineAlert tone="error">{errors._}</InlineAlert>}

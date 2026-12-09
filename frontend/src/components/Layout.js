@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { hasRole, MODERATION_ROLES, useAuth } from '../auth/AuthContext';
 import { debugToolsEnabled } from '../config/features';
@@ -7,9 +7,9 @@ import { buildMobileNav, buildNavGroups } from '../config/navigation';
 import CommandSheet from './CommandSheet';
 import LanguageSwitcher from './LanguageSwitcher';
 import NotificationBell from '../features/notifications/NotificationBell';
+import MobileNavSheet from './MobileNavSheet';
 import ShellBottomNav from './ShellBottomNav';
 import ShellRail from './ShellRail';
-import TutorialBanner from './TutorialBanner';
 import UserMenu from './UserMenu';
 import VerifyBanner from './VerifyBanner';
 import Icon from './Icon';
@@ -18,8 +18,10 @@ export default function Layout() {
   const { user, logout, logoutAll, hasRole: canRole } = useAuth();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const [query, setQuery] = useState('');
   const [commandOpen, setCommandOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const can = (role) => (canRole ? canRole(role) : hasRole(user, role));
   const creator = can('creator');
   const admin = can('admin');
@@ -35,6 +37,20 @@ export default function Layout() {
   const groups = buildNavGroups({ t, permissions });
   const mobileLinks = buildMobileNav({ t, permissions });
   const closeCommand = useCallback(() => setCommandOpen(false), []);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const openMenu = useCallback(() => {
+    setCommandOpen(false);
+    setMenuOpen(true);
+  }, []);
+  const openCommand = useCallback(() => {
+    setMenuOpen(false);
+    setCommandOpen(true);
+  }, []);
+
+  // Navigating (including back/forward) always dismisses the mobile menu.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
 
   const runSearch = (value) => {
     const term = value.trim();
@@ -46,6 +62,7 @@ export default function Layout() {
     function handleKeyDown(event) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
+        setMenuOpen(false);
         setCommandOpen(true);
       }
     }
@@ -71,7 +88,7 @@ export default function Layout() {
               title={t('ux.searchPosts')}
               aria-label={t('ux.searchPosts')}
               aria-keyshortcuts="Control+K Meta+K"
-              onClick={() => setCommandOpen(true)}
+              onClick={openCommand}
             >
               <Icon name="search" size={18} />
               <span className="shell-search-text">{query || t('ux.searchPlaceholder')}</span>
@@ -94,11 +111,11 @@ export default function Layout() {
             </div>
           </header>
           <VerifyBanner />
-          <TutorialBanner />
           <main className="page" id="main-content"><Outlet /></main>
         </div>
       </div>
-      <ShellBottomNav links={mobileLinks} />
+      <ShellBottomNav links={mobileLinks} onMenu={openMenu} menuOpen={menuOpen} />
+      <MobileNavSheet open={menuOpen} onClose={closeMenu} onSearch={openCommand} groups={groups} signedIn={!!user} />
       <CommandSheet
         open={commandOpen}
         onClose={closeCommand}

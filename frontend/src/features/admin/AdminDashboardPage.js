@@ -11,6 +11,7 @@ import {
 } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 const GROUPINGS = ['day', 'category', 'status', 'targetType'];
 const ERROR_LEVELS = ['400', '500'];
@@ -23,16 +24,25 @@ export default function AdminDashboardPage() {
   const [statusMin, setStatusMin] = useState('400');
   const [adsPage, setAdsPage] = useState(1);
   const [errorsPage, setErrorsPage] = useState(1);
+  const tableLimit = useResponsivePageSize({
+    fixedColumns: 1,
+    itemHeight: 56,
+    gap: 0,
+    minRows: 6,
+    maxRows: 15,
+    min: 10,
+    max: 50,
+  });
 
   const params = useMemo(() => {
     const base = { ...rangeParams(debouncedRange, 1), groupBy, statusMin };
     return {
       overview: base,
-      ads: { ...base, page: adsPage },
+      ads: { ...base, page: adsPage, limit: tableLimit },
       reports: base,
-      errors: { ...base, page: errorsPage },
+      errors: { ...base, page: errorsPage, limit: tableLimit },
     };
-  }, [debouncedRange, groupBy, statusMin, adsPage, errorsPage]);
+  }, [debouncedRange, groupBy, statusMin, adsPage, errorsPage, tableLimit]);
 
   const { sections, refresh, retry } = useAsyncSections({
     overview: admin.dashboardOverview,

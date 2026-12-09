@@ -8,6 +8,7 @@ import PagedState from '../../components/PagedState';
 import { useToast } from '../../components/Toast';
 import { ChipFilter, ConfirmDialog, DataTable, FilterPagedTable, FormNotice, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusLine, formatDate, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 const BLANK = {
   adTitle: '',
@@ -37,6 +38,15 @@ export default function AdminAdsPage() {
   const [to, setTo] = useState('');
   const [sort, setSort] = useState('startDate');
   const [page, setPage] = useState(1);
+  const limit = useResponsivePageSize({
+    fixedColumns: 1,
+    itemHeight: 64,
+    gap: 0,
+    minRows: 6,
+    maxRows: 16,
+    min: 10,
+    max: 60,
+  });
   const [detailId, setDetailId] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(BLANK);
@@ -59,7 +69,7 @@ export default function AdminAdsPage() {
       to: to || undefined,
       sort,
       page,
-      limit: 20,
+      limit,
     },
     { formatError: (err) => errorMessage(err) },
   );

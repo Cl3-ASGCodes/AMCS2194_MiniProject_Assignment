@@ -12,6 +12,7 @@ import {
 } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
+import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 const SECTION_LABELS = {
   overview: 'social.creatorDashboard',
@@ -34,6 +35,15 @@ export default function CreatorDashboardPage() {
   const debouncedRange = useDebouncedValue(range, 300);
   const [supportersPage, setSupportersPage] = useState(1);
   const [activityPage, setActivityPage] = useState(1);
+  const tableLimit = useResponsivePageSize({
+    fixedColumns: 1,
+    itemHeight: 56,
+    gap: 0,
+    minRows: 6,
+    maxRows: 15,
+    min: 10,
+    max: 50,
+  });
 
   useEffect(() => {
     setSupportersPage(1);
@@ -44,11 +54,11 @@ export default function CreatorDashboardPage() {
     const base = rangeParams(debouncedRange);
     return {
       overview: base,
-      supporters: { ...base, page: supportersPage },
+      supporters: { ...base, page: supportersPage, limit: tableLimit },
       income: base,
-      activity: { ...base, page: activityPage },
+      activity: { ...base, page: activityPage, limit: tableLimit },
     };
-  }, [debouncedRange, supportersPage, activityPage]);
+  }, [debouncedRange, supportersPage, activityPage, tableLimit]);
 
   const { sections, refresh, retry } = useAsyncSections({
     overview: creatorDashboard.overview,
