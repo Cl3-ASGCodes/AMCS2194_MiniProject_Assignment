@@ -41,7 +41,7 @@ const updateContent = z.object({
     title:       z.string().trim().min(1).max(255),
     description: z.string().max(5000).nullable(),
     contentType: z.enum(['comic', 'manga', 'novel', 'other']),
-    coverKey:    z.string().max(300).nullable(),
+    coverKey:    z.string().max(2048).nullable(),
     status:      z.enum(['draft', 'published', 'hidden', 'removed']),
     isMature:    z.boolean(),
     genres:      genreInput,

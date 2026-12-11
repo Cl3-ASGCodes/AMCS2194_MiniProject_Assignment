@@ -3,7 +3,7 @@ export const EXACT_NAV_PATHS = new Set(['/', '/forum']);
 export const railLinkClass = ({ isActive }) => (isActive ? 'nav-link shell-rail-link active' : 'nav-link shell-rail-link');
 
 export function buildNavGroups({ t, permissions }) {
-  const { signedIn, verified, creator, manageItems, admin, moderate, debug } = permissions;
+  const { signedIn, verified, admin, moderate, debug } = permissions;
   return [
     {
       key: 'explore',
@@ -40,10 +40,10 @@ export function buildNavGroups({ t, permissions }) {
         ...(signedIn && verified ? [{ to: '/subscriptions/me', label: t('links.subscriptions'), icon: 'wallet' }] : []),
         ...(signedIn && verified ? [{ to: '/purchases/me', label: t('links.purchases'), icon: 'receipt' }] : []),
         ...(signedIn && verified ? [{ to: '/skins', label: t('links.skins'), icon: 'skin' }] : []),
-        ...(creator && verified ? [{ to: '/creator/dashboard', label: t('social.creatorDashboard'), icon: 'chart' }] : []),
-        ...(creator && verified ? [{ to: '/creator/content', label: t('nav.creatorContent', 'Content Hub'), icon: 'image' }] : []),
-        ...(creator && verified ? [{ to: '/creator/tiers', label: t('links.creatorTiers'), icon: 'star' }] : []),
-        ...(manageItems && verified ? [{ to: '/creator/items', label: t('links.creatorItems'), icon: 'market' }] : []),
+        ...(signedIn && verified ? [{ to: '/creator/dashboard', label: t('social.creatorDashboard'), icon: 'chart' }] : []),
+        ...(signedIn && verified ? [{ to: '/creator/content', label: t('nav.creatorContent', 'Content Hub'), icon: 'image' }] : []),
+        ...(signedIn && verified ? [{ to: '/creator/tiers', label: t('links.creatorTiers'), icon: 'star' }] : []),
+        ...(signedIn && verified ? [{ to: '/creator/items', label: t('links.creatorItems'), icon: 'market' }] : []),
       ],
     },
     {

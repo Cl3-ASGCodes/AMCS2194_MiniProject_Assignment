@@ -2,7 +2,7 @@ const router = require('express').Router();
 const asyncHandler = require('../../utils/asyncHandler');
 const validate = require('../../middleware/validate');
 const pagination = require('../../middleware/pagination');
-const { requireAuth, requireRole } = require('../../middleware/auth');
+const { requireAuth } = require('../../middleware/auth');
 const { requireVerifiedEmail } = require('../../middleware/guards');
 const rate = require('../../middleware/rateLimit');
 const openapi = require('../../utils/openapi');
@@ -18,7 +18,7 @@ router.get('/:id/access', requireAuth, validate(schema.idParam), asyncHandler(as
   res.json({ data: { hasAccess: await service.hasAccess(req.user.id, req.params.id) } });
 }));
 
-router.post('/', requireAuth, requireVerifiedEmail, requireRole('creator'), rate.strict, validate(schema.create), asyncHandler(async (req, res) => {
+router.post('/', requireAuth, requireVerifiedEmail, rate.strict, validate(schema.create), asyncHandler(async (req, res) => {
   res.status(201).json({ data: await service.create(req.user.id, req.body) });
 }));
 

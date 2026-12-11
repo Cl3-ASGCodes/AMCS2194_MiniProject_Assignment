@@ -60,6 +60,16 @@ describe('Layout navigation', () => {
     expect(screen.queryByText('links.dashboard')).toBeNull();
   });
 
+  it('shows Creator Hub links to normal verified users without the creator role', () => {
+    useAuth.mockReturnValue({ user: { id: 7, roles: ['user'], accountStatus: 'active' }, logout: jest.fn() });
+    renderLayout();
+    ['social.creatorDashboard', 'nav.creatorContent', 'links.creatorTiers', 'links.creatorItems'].forEach((key) => {
+      expect(screen.getAllByText(key).length).toBeGreaterThan(0);
+    });
+    expect(screen.getAllByText('links.creatorTiers')[0].closest('a').getAttribute('href')).toBe('/creator/tiers');
+    expect(screen.getAllByText('nav.creatorContent')[0].closest('a').getAttribute('href')).toBe('/creator/content');
+  });
+
   it('hides verified-only links from unverified users', () => {
     useAuth.mockReturnValue({ user: { id: 2, roles: ['user'], accountStatus: 'pending' }, logout: jest.fn() });
     renderLayout();

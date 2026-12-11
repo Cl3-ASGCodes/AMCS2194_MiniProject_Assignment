@@ -58,7 +58,14 @@ export default function ContentModal({ content, onClose, onSave }) {
         genres: selectedGenres,
         tags: tagsText.split(',').map((s) => s.trim()).filter(Boolean),
       };
-      if (!payload.coverKey) payload.coverKey = null;
+      // On edit, form.coverKey starts as the serializer's signed coverUrl, not
+      // the stored key. Resubmitting it unchanged can exceed the schema limit
+      // and fails the owned-key check — omit it to keep the current cover.
+      if (isEditing && payload.coverKey && payload.coverKey === content?.coverUrl) {
+        delete payload.coverKey;
+      } else if (!payload.coverKey) {
+        payload.coverKey = null;
+      }
       
       if (isEditing) await api.patch(`/contents/${content.id}`, payload);
       else await api.post('/contents', payload);

@@ -19,13 +19,7 @@ router.get('/:id', validate(schema.idParam), asyncHandler(async (req, res) => {
 }));
 
 router.post('/', requireAuth, requireVerifiedEmail, rate.strict, validate(schema.create), asyncHandler(async (req, res) => {
-  const roles = req.actor?.roles || [];
-  if (req.body.itemType === 'skin' && !['admin', 'creator'].some((r) => roles.includes(r))) {
-    return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Only creators and admins may create skins', requestId: req.id } });
-  }
-  if (!['creator', 'admin'].some((r) => roles.includes(r))) {
-    return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Only creators may create items', requestId: req.id } });
-  }
+  // Self-service Creator Hub: any verified user may sell items/skins.
   res.status(201).json({ data: await service.create(req.user.id, req.body) });
 }));
 

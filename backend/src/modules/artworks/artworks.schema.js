@@ -19,7 +19,7 @@ const update = z.object({
   body: z.object({
     title: z.string().min(1).max(255).optional(),
     description: z.string().optional(),
-    mediaUrl: z.string().min(1).max(500).optional(),
+    mediaUrl: z.string().min(1).max(2048).optional(),
     tags: z.string().max(500).optional(),
     visibility: z.enum(['public', 'followers', 'subscribers', 'private']).optional(),
     frameSize: z.string().optional(),

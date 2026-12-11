@@ -76,12 +76,24 @@ exports.update = async (id, userId, data) => {
     err.status = 404;
     throw err;
   }
-  if (artwork.creatorId !== userId) {
+  if (String(artwork.creatorId) !== String(userId)) {
     const err = new Error('Unauthorized to edit this artwork');
     err.status = 403;
     throw err;
   }
-  return serialize(await artwork.update(data));
+  const patch = { ...data };
+  // Clients editing an artwork may resubmit the serializer's signed media URL
+  // instead of the stored key. Never persist that (it expires and can exceed
+  // the 500-char column): keep the stored value when the incoming URL merely
+  // wraps it, or is too long to store at all.
+  if (patch.mediaUrl && patch.mediaUrl.length > 500) delete patch.mediaUrl;
+  else if (
+    patch.mediaUrl
+    && artwork.mediaUrl
+    && !/^https?:\/\//.test(artwork.mediaUrl)
+    && patch.mediaUrl.includes(artwork.mediaUrl)
+  ) delete patch.mediaUrl;
+  return serialize(await artwork.update(patch));
 };
 
 exports.remove = async (id, userId, userRole) => {
@@ -92,7 +104,7 @@ exports.remove = async (id, userId, userRole) => {
     throw err;
   }
   // Allow if owner OR if user is an admin/moderator
-  if (artwork.creatorId !== userId && !['admin', 'moderator'].includes(userRole)) {
+  if (String(artwork.creatorId) !== String(userId) && !['admin', 'moderator'].includes(userRole)) {
     const err = new Error('Unauthorized to delete this artwork');
     err.status = 403;
     throw err;

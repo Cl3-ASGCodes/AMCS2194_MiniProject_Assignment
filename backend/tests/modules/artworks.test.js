@@ -56,4 +56,27 @@ describeDb('Artworks gallery', () => {
     expect(detail.status).toBe(200);
     expect(detail.body.data.title).toBe(title);
   });
+
+  test('editing with a long signed media URL keeps the stored key instead of 400', async () => {
+    const key = `artworks/edit-${Date.now()}.png`;
+    const create = await request(app).post('/api/v1/artworks').set('Authorization', bearer(creator))
+      .send({ title: 'Edit target', mediaUrl: key, tags: 'test', visibility: 'public' });
+    expect(create.status).toBe(201);
+    const target = create.body.data;
+
+    try {
+      const signed = `https://test-bucket.s3.us-east-1.amazonaws.com/${key}?X-Amz-Signature=${'x'.repeat(600)}`;
+      const patch = await request(app).patch(`/api/v1/artworks/${target.id}`).set('Authorization', bearer(creator))
+        .send({ title: 'Edited title', mediaUrl: signed });
+
+      expect(patch.status).toBe(200);
+      expect(patch.body.data.title).toBe('Edited title');
+      // The stored key is kept (serializer resolves it to a fresh URL);
+      // the resubmitted expiring signature must not be persisted.
+      expect(patch.body.data.mediaUrl).toContain(key);
+      expect(patch.body.data.mediaUrl).not.toContain('x'.repeat(600));
+    } finally {
+      await Artwork.destroy({ where: { id: target.id } });
+    }
+  });
 });

@@ -34,11 +34,12 @@ describeDb('M4 tiers, subscriptions, purchases and tips', () => {
     return r.body.data;
   };
 
-  test('tier create requires auth and the creator role', async () => {
+  test('tier create requires auth; any verified user may create a tier (self-service Creator Hub)', async () => {
     expect((await request(app).post('/api/v1/tiers').send({ tierName: 'x', price: 1 })).status).toBe(401);
     const r = await request(app).post('/api/v1/tiers').set('Authorization', bearer(user))
-      .send({ tierName: 'x', price: 1 });
-    expect(r.status).toBe(403);
+      .send({ tierName: `Normal user tier ${Date.now()}`, price: 1, billingCycle: 'monthly', currency: 'MYR' });
+    expect(r.status).toBe(201);
+    expect((await request(app).delete(`/api/v1/tiers/${r.body.data.id}`).set('Authorization', bearer(user))).status).toBe(200);
   });
 
   test('tier create validates price and billing cycle', async () => {

@@ -72,9 +72,11 @@ describeDb('Creator dashboard', () => {
     await sequelize.close();
   });
 
-  test('requires authenticated creator role', async () => {
+  test('requires authentication; any verified user (incl. normal users) may open the Creator Hub', async () => {
     expect((await request(app).get('/api/v1/creator/dashboard/overview')).status).toBe(401);
-    expect((await request(app).get('/api/v1/creator/dashboard/overview').set('Authorization', bearer(plain))).status).toBe(403);
+    const plainResponse = await request(app).get('/api/v1/creator/dashboard/overview').set('Authorization', bearer(plain));
+    expect(plainResponse.status).toBe(200);
+    expect(plainResponse.body.data.tierCount).toBe(0);
     const adminResponse = await request(app).get('/api/v1/creator/dashboard/overview').set('Authorization', bearer(admin));
     expect(adminResponse.status).toBe(200);
     expect(adminResponse.body.data.tierCount).toBe(0);

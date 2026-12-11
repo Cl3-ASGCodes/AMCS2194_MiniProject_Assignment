@@ -88,7 +88,13 @@ export default function ArtworkModal({ artwork, onClose, onSave }) {
 
     try {
       if (isEditing) {
-        await api.patch(`/artworks/${artwork.id}`, form);
+        // `artwork.mediaUrl` here is the serializer's signed URL, not the stored
+        // key. Resubmitting it unchanged would both fail the 500-char schema
+        // limit and overwrite the key with an expiring URL — omit it unless a
+        // new file was uploaded in this session (which sets a fresh key).
+        const payload = { ...form };
+        if (payload.mediaUrl === artwork.mediaUrl) delete payload.mediaUrl;
+        await api.patch(`/artworks/${artwork.id}`, payload);
       } else {
         await api.post('/artworks', form);
       }

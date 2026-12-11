@@ -410,7 +410,11 @@ exports.updateContent = async (req, actor, contentId, body) => {
   if ('isMature' in body) patch.isMature = body.isMature;
   if ('status' in body) patch.status = body.status;
 
-  if ('coverKey' in body) {
+  // A full http(s) URL here is the serializer's signed cover URL resubmitted
+  // by an edit form, not a storage key — keep the current cover instead of
+  // failing the owned-key check or storing an expiring link.
+  const isSignedCoverUrl = typeof body.coverKey === 'string' && /^https?:\/\//.test(body.coverKey);
+  if ('coverKey' in body && !isSignedCoverUrl) {
     if (body.coverKey) await uploads.assertOwnedKey({ id: actor.id }, body.coverKey, 'cover');
     if (content.coverImage && content.coverImage !== body.coverKey) {
       storage.remove(content.coverImage).catch((e) => logger.warn('cover cleanup failed', { err: e.message }));

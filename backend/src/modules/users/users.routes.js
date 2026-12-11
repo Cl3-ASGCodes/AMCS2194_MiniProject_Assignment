@@ -29,7 +29,7 @@ router.put('/me/avatar', me, rate.strict, validate(schema.avatar), asyncHandler(
 }));
 router.delete('/me', me, rate.auth, validate(schema.deleteAccount), asyncHandler(async (req, res) => {
   await service.deleteAccount(req, req.user.id, req.body.password);
-  tokens.clearRefreshCookie(res);
+  tokens.clearRefreshCookie(req, res);
   res.json({ data: { deleted: true } });
 }));
 

@@ -2,13 +2,16 @@ const router = require('express').Router();
 const asyncHandler = require('../../utils/asyncHandler');
 const validate = require('../../middleware/validate');
 const pagination = require('../../middleware/pagination');
-const { requireAuth, requireRole } = require('../../middleware/auth');
+const { requireAuth } = require('../../middleware/auth');
 const { requireVerifiedEmail } = require('../../middleware/guards');
 const openapi = require('../../utils/openapi');
 const schema = require('./creator.schema');
 const service = require('./creator.service');
 
-const creator = [requireAuth, requireVerifiedEmail, requireRole('creator', 'admin')];
+// Creator Hub is self-service: any verified signed-in user may use it
+// (publishing already only needs auth). Passing the old 'creator' role
+// requirement would lock normal users out of their own empty dashboard.
+const creator = [requireAuth, requireVerifiedEmail];
 
 router.get('/overview', creator, validate(schema.overview), asyncHandler(async (req, res) => {
   res.json({ data: await service.overview(req.user.id, req.validated.query) });

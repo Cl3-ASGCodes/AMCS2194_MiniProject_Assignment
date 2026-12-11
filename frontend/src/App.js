@@ -87,10 +87,10 @@ export default function App() {
                 <Route path="/skins" element={<RoleRoute requireVerified><SkinPickerPage /></RoleRoute>} />
                 <Route path="/subscriptions/me" element={<ProtectedRoute><SubscriptionListPage /></ProtectedRoute>} />
                 <Route path="/purchases/me" element={<ProtectedRoute><PurchaseHistoryPage /></ProtectedRoute>} />
-                <Route path="/creator/dashboard" element={<RoleRoute roles={['creator', 'admin']} requireVerified><CreatorDashboardPage /></RoleRoute>} />
-                <Route path="/creator/content" element={<RoleRoute roles={['creator', 'admin']} requireVerified><ContentDashboard /></RoleRoute>} />
-                <Route path="/creator/tiers" element={<RoleRoute roles={['creator']} requireVerified><CreatorTierManagePage /></RoleRoute>} />
-                <Route path="/creator/items" element={<RoleRoute roles={['creator', 'admin']} requireVerified><CreatorItemManagePage /></RoleRoute>} />
+                <Route path="/creator/dashboard" element={<RoleRoute requireVerified><CreatorDashboardPage /></RoleRoute>} />
+                <Route path="/creator/content" element={<RoleRoute requireVerified><ContentDashboard /></RoleRoute>} />
+                <Route path="/creator/tiers" element={<RoleRoute requireVerified><CreatorTierManagePage /></RoleRoute>} />
+                <Route path="/creator/items" element={<RoleRoute requireVerified><CreatorItemManagePage /></RoleRoute>} />
                 <Route path="/admin/dashboard" element={<RoleRoute roles={['admin']}><AdminDashboardPage /></RoleRoute>} />
                 <Route path="/admin/ads" element={<RoleRoute roles={['admin']}><AdminAdsPage /></RoleRoute>} />
                 <Route path="/admin/users" element={<RoleRoute roles={['admin']}><AdminUsersPage /></RoleRoute>} />
