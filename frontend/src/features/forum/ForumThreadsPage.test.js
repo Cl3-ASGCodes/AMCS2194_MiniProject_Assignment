@@ -23,8 +23,8 @@ jest.mock('../../auth/AuthContext', () => ({
   hasRole: (user, role) => (user?.roles || []).includes(role),
   useAuth: jest.fn(),
 }));
-jest.mock('../moderation/ReportForm', () => ({ targetType, targetId, variant }) => (
-  <button type="button" data-variant={variant}>{`report:${targetType}:${targetId}`}</button>
+jest.mock('../moderation/ReportLink', () => ({ targetType, targetId, reportedUserId }) => (
+  <a href={`/reports?targetType=${targetType}&targetId=${targetId}&reportedUserId=${reportedUserId}`}>{`report:${targetType}:${targetId}`}</a>
 ));
 
 import { forum } from '../../api/modules';
@@ -67,7 +67,8 @@ describe('ForumThreadsPage envelope handling', () => {
 
     const article = findThreadCard();
     expect(article).toBeTruthy();
-    expect(screen.getByText('report:forum_thread:4').getAttribute('data-variant')).toBe('modal');
+    expect(screen.getByText('report:forum_thread:4').getAttribute('href'))
+      .toBe('/reports?targetType=forum_thread&targetId=4&reportedUserId=99');
     fireEvent.click(within(article).getByRole('button', { name: 'common.edit' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('forum.titleField'), { target: { value: 'Updated title' } });

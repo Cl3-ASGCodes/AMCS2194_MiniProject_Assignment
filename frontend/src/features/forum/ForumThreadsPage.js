@@ -12,7 +12,7 @@ import Pagination from '../../components/Pagination';
 import { AuthorLink, ConfirmDialog, FilterLink, FilterPagedGrid, FilterRail, formatDate, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useResponsivePageSize from '../../hooks/useResponsivePageSize';
-import ReportForm from '../moderation/ReportForm';
+import ReportLink from '../moderation/ReportLink';
 
 const EMPTY_THREAD = { categoryId: '', title: '', threadBody: '' };
 const EMPTY_ROWS = [];
@@ -304,7 +304,13 @@ export default function ForumThreadsPage() {
                               )}
                               <Link to={`/forum/threads/${row.id}`}><StatusBadge tone="info">{t('ux.openThread')}</StatusBadge></Link>
                               {canWrite && String(row.creatorId) !== String(user.id) && (
-                                <ReportForm targetType="forum_thread" targetId={row.id} variant="modal" />
+                                <ReportLink
+                                  targetType="forum_thread"
+                                  targetId={row.id}
+                                  reportedUserId={row.creatorId}
+                                  ownerId={row.creatorId}
+                                  className="link"
+                                />
                               )}
                             </div>
                             {canManage(row) && (

@@ -11,7 +11,7 @@ import Pagination from '../../components/Pagination';
 import { AuthorLink, ConfirmDialog, formatDate, InlineAlert, LimitedText, Modal, PageHeader, StatusBadge, StatusDialog } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useResponsivePageSize from '../../hooks/useResponsivePageSize';
-import ReportForm from '../moderation/ReportForm';
+import ReportLink from '../moderation/ReportLink';
 
 const EMPTY_ROWS = [];
 
@@ -274,7 +274,13 @@ export default function ForumThreadPage() {
                 {thread?.isPinned && <StatusBadge tone="warning">{t('forum.pinned')}</StatusBadge>}
                 {threadLocked && <StatusBadge tone="neutral">{t('forum.locked')}</StatusBadge>}
                 {canWrite && thread && String(thread?.creatorId) !== String(user.id) && (
-                  <ReportForm targetType="forum_thread" targetId={thread?.id} variant="modal" />
+                  <ReportLink
+                    targetType="forum_thread"
+                    targetId={thread?.id}
+                    reportedUserId={thread?.creatorId}
+                    ownerId={thread?.creatorId}
+                    className="link"
+                  />
                 )}
               </div>
               <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(thread?.threadBody || '') }} />

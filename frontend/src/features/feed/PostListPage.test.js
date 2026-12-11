@@ -20,8 +20,8 @@ jest.mock('../../auth/AuthContext', () => ({
   hasRole: (user, role) => (user?.roles || []).includes(role),
   useAuth: jest.fn(),
 }));
-jest.mock('../moderation/ReportForm', () => ({ targetType, targetId }) => (
-  <button type="button">{`report:${targetType}:${targetId}`}</button>
+jest.mock('../moderation/ReportLink', () => ({ targetType, targetId, reportedUserId }) => (
+  <a href={`/reports?targetType=${targetType}&targetId=${targetId}&reportedUserId=${reportedUserId}`}>{`report:${targetType}:${targetId}`}</a>
 ));
 
 import { engagement, posts } from '../../api/modules';
@@ -63,7 +63,7 @@ describe('PostListPage', () => {
     await screen.findByText('foreign post');
 
     expect(screen.getByRole('button', { name: 'posts.edit' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'report:feed_post:5' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'report:feed_post:5' })).toBeTruthy();
   });
 
   it('adds a created post to the top of the list', async () => {
@@ -104,7 +104,7 @@ describe('PostListPage', () => {
     await screen.findByText('foreign post');
 
     expect(screen.queryByRole('button', { name: 'posts.edit' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'report:feed_post:5' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'report:feed_post:5' })).toBeTruthy();
   });
 
   it('shows a load error with retry and an empty state', async () => {

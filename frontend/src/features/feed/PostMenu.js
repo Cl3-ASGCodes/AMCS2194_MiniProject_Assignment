@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import ConfirmButton from '../../components/ConfirmButton';
-import ReportForm from '../moderation/ReportForm';
+import ReportLink from '../moderation/ReportLink';
 import TranslateButton from './TranslateButton';
 
 export default function PostMenu({
@@ -23,7 +23,13 @@ export default function PostMenu({
           </ConfirmButton>
         )}
         {canReport && post?.id && (
-          <ReportForm targetType="feed_post" targetId={post.id} reportedUserId={post.authorId} />
+          <ReportLink
+            targetType="feed_post"
+            targetId={post.id}
+            reportedUserId={post.authorId}
+            ownerId={post.authorId}
+            className="link"
+          />
         )}
         {canTranslate && <TranslateButton post={post} target={translateTarget} notice={translateNotice} />}
       </div>

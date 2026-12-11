@@ -15,6 +15,7 @@ import SubscribeDialog from '../marketplace/SubscribeDialog';
 import TipModal from '../marketplace/TipModal';
 import ProfileEditPanel from './ProfileEditPanel';
 import ReportForm from '../moderation/ReportForm';
+import ReportLink from '../moderation/ReportLink';
 import { MyContentPanel, buildMyTabs, useMyContentCounts } from '../creator/MyContentTabs';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
@@ -278,6 +279,15 @@ export default function PublicProfilePage({ self = false }) {
                         mediaLabel={t('posts.mediaUrl')}
                         viewLabel={t('ux.viewPost')}
                         detailTo={`/posts/${post.id}`}
+                        actions={(
+                          <ReportLink
+                            targetType="feed_post"
+                            targetId={post.id}
+                            reportedUserId={post.authorId ?? profile?.id}
+                            ownerId={post.authorId ?? profile?.id}
+                            className="link"
+                          />
+                        )}
                       />
                     ))}
                   </div>

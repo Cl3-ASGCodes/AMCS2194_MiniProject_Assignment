@@ -24,7 +24,9 @@ jest.mock('../../auth/AuthContext', () => ({
   hasRole: (user, role) => (user?.roles || []).includes(role),
   useAuth: jest.fn(),
 }));
-jest.mock('../moderation/ReportForm', () => () => <button type="button">report</button>);
+jest.mock('../moderation/ReportLink', () => ({ targetType, targetId }) => (
+  <a href={`/reports?targetType=${targetType}&targetId=${targetId}`}>report</a>
+));
 
 import { forum } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';

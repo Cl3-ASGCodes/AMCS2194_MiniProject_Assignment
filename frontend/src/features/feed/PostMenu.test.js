@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
-jest.mock('../moderation/ReportForm', () => ({ targetType, targetId }) => (
-  <button type="button">{`report:${targetType}:${targetId}`}</button>
+jest.mock('../moderation/ReportLink', () => ({ targetType, targetId, reportedUserId }) => (
+  <a href={`/reports?targetType=${targetType}&targetId=${targetId}&reportedUserId=${reportedUserId}`}>{`report:${targetType}:${targetId}`}</a>
 ));
 jest.mock('./TranslateButton', () => ({ post, target, notice }) => (
   <span>{`translate:${post.id}:${target}:${notice || ''}`}</span>
@@ -45,7 +45,8 @@ describe('PostMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
     expect(onDelete).toHaveBeenCalledTimes(1);
 
-    expect(screen.getByRole('button', { name: 'report:feed_post:5' })).toBeTruthy();
+    const reportLink = screen.getByRole('link', { name: 'report:feed_post:5' });
+    expect(reportLink.getAttribute('href')).toBe('/reports?targetType=feed_post&targetId=5&reportedUserId=9');
     expect(screen.getByText('translate:5:ja:1 credit')).toBeTruthy();
   });
 
@@ -55,6 +56,6 @@ describe('PostMenu', () => {
     expect(screen.queryByRole('button', { name: 'posts.edit' })).toBeNull();
     expect(screen.getByRole('button', { name: 'posts.delete' }).disabled).toBe(true);
     expect(screen.queryByText(/translate:/)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'report:feed_post:5' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'report:feed_post:5' })).toBeNull();
   });
 });

@@ -25,8 +25,8 @@ jest.mock('../../auth/AuthContext', () => ({
   hasRole: (user, role) => (user?.roles || []).includes(role),
   useAuth: jest.fn(),
 }));
-jest.mock('../moderation/ReportForm', () => ({ targetType, targetId, variant }) => (
-  <button type="button" data-variant={variant}>{`report:${targetType}:${targetId}`}</button>
+jest.mock('../moderation/ReportLink', () => ({ targetType, targetId, reportedUserId }) => (
+  <a href={`/reports?targetType=${targetType}&targetId=${targetId}&reportedUserId=${reportedUserId}`}>{`report:${targetType}:${targetId}`}</a>
 ));
 
 import { forum } from '../../api/modules';
@@ -73,7 +73,8 @@ describe('ForumThreadPage envelope handling', () => {
     expect(await screen.findByText('Thread title')).toBeTruthy();
     expect(forum.getThread).toHaveBeenCalledWith('7', expect.objectContaining({ signal: expect.anything() }));
     expect(screen.getByText('Thread body')).toBeTruthy();
-    expect(screen.getByText('report:forum_thread:7').getAttribute('data-variant')).toBe('modal');
+    expect(screen.getByText('report:forum_thread:7').getAttribute('href'))
+      .toBe('/reports?targetType=forum_thread&targetId=7&reportedUserId=99');
 
     fireEvent.click(screen.getByText('forum.pin'));
     const dialog = await screen.findByRole('dialog');

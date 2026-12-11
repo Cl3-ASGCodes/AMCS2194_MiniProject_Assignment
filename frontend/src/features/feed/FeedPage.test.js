@@ -19,8 +19,8 @@ jest.mock('../../api/modules', () => ({
 jest.mock('../../auth/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
-jest.mock('../moderation/ReportForm', () => ({ targetType, targetId }) => (
-  <button type="button">{`report:${targetType}:${targetId}`}</button>
+jest.mock('../moderation/ReportLink', () => ({ targetType, targetId, reportedUserId }) => (
+  <a href={`/reports?targetType=${targetType}&targetId=${targetId}&reportedUserId=${reportedUserId}`}>{`report:${targetType}:${targetId}`}</a>
 ));
 
 import { engagement, feed, posts } from '../../api/modules';
@@ -116,8 +116,8 @@ describe('FeedPage', () => {
     expect(await screen.findByText('Foreign post')).toBeTruthy();
     expect(screen.getByText('Sponsored item')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'common.showMore' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'report:feed_post:11' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'report:feed_post:12' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'report:feed_post:11' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'report:feed_post:12' })).toBeNull();
   });
 
   it('shows loading, error with retry, and empty states', async () => {
