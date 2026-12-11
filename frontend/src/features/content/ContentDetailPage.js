@@ -106,7 +106,7 @@ export default function ContentDetailPage() {
                   )}
 
                   {genres.length > 0 && (
-                    <div className="lib-genres content-detail-genres" aria-label={t('content.genres', 'Genres')}>
+                    <div className="lib-genres content-detail-genres" aria-label={t('content.genresLabel', 'Genres')}>
                       {genres.map((genre) => (
                         <Link
                           key={genre.slug}

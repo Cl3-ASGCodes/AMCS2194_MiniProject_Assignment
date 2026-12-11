@@ -126,7 +126,7 @@ export default function ArtworkModal({ artwork, onClose, onSave }) {
               <span style={{ fontSize: 13, color: 'var(--mut)' }}>{t('artwork.preview', 'Preview')}</span>
               <img
                 src={preview || artworkImageSrc({ mediaUrl: form.mediaUrl, id: artwork?.id, title: form.title })}
-                alt="Preview"
+                alt={t('artwork.preview', 'Preview')}
                 onError={(event) => onArtworkImageError(event, { id: artwork?.id, title: form.title })}
                 style={{ width: '100%', borderRadius: 8, marginTop: 4 }}
               />
@@ -138,7 +138,7 @@ export default function ArtworkModal({ artwork, onClose, onSave }) {
 
           <Field label={t('artwork.title', 'Title')} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required maxLength={255} error={errors.title} />
           <Field as="textarea" rows={3} label={t('artwork.description', 'Description')} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} error={errors.description} />
-          <Field label={t('artwork.tags', 'Tags (comma separated)')} value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder="fantasy, original, anime" error={errors.tags} />
+          <Field label={t('artwork.tags', 'Tags (comma separated)')} value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder={t('artwork.tagsPlaceholder', 'fantasy, original, anime')} error={errors.tags} />
 
           <Field as="select" label={t('artwork.frameSize', 'Image Frame Size')} value={form.frameSize} onChange={(e) => setForm({ ...form, frameSize: e.target.value })}>
             <option value="1920x1080">1920 x 1080 (Landscape)</option>

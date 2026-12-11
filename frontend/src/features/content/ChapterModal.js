@@ -168,7 +168,7 @@ export default function ChapterModal({ contentId, chapter, contentType, nextChap
               )}
               {form.pages.length > 0 && (
                 <ul style={{ marginTop: 12, fontSize: 13, color: 'var(--mut)' }}>
-                  {form.pages.map((p, i) => <li key={p.key}>Page {i + 1} (Uploaded)</li>)}
+                  {form.pages.map((p, i) => <li key={p.key}>{t('chapter.page', 'Page')} {i + 1} ({t('chapter.uploaded', 'Uploaded')})</li>)}
                 </ul>
               )}
             </div>

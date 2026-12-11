@@ -69,9 +69,50 @@ describe('authentication form feedback', () => {
     useAuth.mockReturnValue({ register });
     render(router(<RegisterPage />));
 
+    fireEvent.change(screen.getByLabelText('username'), { target: { value: 'new_user1' } });
+    fireEvent.change(screen.getByLabelText('email'), { target: { value: 'new@example.com' } });
+    fireEvent.change(screen.getByLabelText('password'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByRole('button', { name: 'auth.registerBtn' }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('try again'));
-    expect(register).toHaveBeenCalled();
+    expect(register).toHaveBeenCalledWith({ username: 'new_user1', email: 'new@example.com', password: 'password123', language: 'en' });
+  });
+
+  it('prompts for each unfulfilled registration field and does not submit', async () => {
+    const register = jest.fn(() => Promise.resolve());
+    useAuth.mockReturnValue({ register });
+    render(router(<RegisterPage />));
+
+    fireEvent.click(screen.getByRole('button', { name: 'auth.registerBtn' }));
+
+    expect(await screen.findByText('auth.usernameRequired')).toBeTruthy();
+    expect(screen.getByText('auth.emailRequired')).toBeTruthy();
+    expect(screen.getByText('auth.passwordRequired')).toBeTruthy();
+    expect(screen.getByText('auth.fixRegistrationErrors')).toBeTruthy();
+    expect(register).not.toHaveBeenCalled();
+    expect(document.activeElement.id).toBe('register-username');
+  });
+
+  it('prompts for invalid registration values and clears fixed fields', async () => {
+    const register = jest.fn(() => Promise.resolve());
+    useAuth.mockReturnValue({ register });
+    render(router(<RegisterPage />));
+
+    fireEvent.change(screen.getByLabelText('username'), { target: { value: 'a!' } });
+    fireEvent.change(screen.getByLabelText('email'), { target: { value: 'not-an-email' } });
+    fireEvent.change(screen.getByLabelText('password'), { target: { value: 'short' } });
+    fireEvent.click(screen.getByRole('button', { name: 'auth.registerBtn' }));
+
+    expect(await screen.findByText('auth.usernameInvalid')).toBeTruthy();
+    expect(screen.getByText('auth.emailInvalid')).toBeTruthy();
+    expect(screen.getByText('auth.passwordShort')).toBeTruthy();
+    expect(register).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('username'), { target: { value: 'good_user1' } });
+    await waitFor(() => expect(screen.queryByText('auth.usernameInvalid')).toBeNull());
+
+    fireEvent.change(screen.getByLabelText('email'), { target: { value: 'good@example.com' } });
+    fireEvent.change(screen.getByLabelText('password'), { target: { value: 'password123' } });
+    await waitFor(() => expect(screen.queryByText('auth.fixRegistrationErrors')).toBeNull());
   });
 
   it('reports forgot-password errors and maps the email field', async () => {

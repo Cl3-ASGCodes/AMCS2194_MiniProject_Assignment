@@ -132,7 +132,7 @@ export default function ReaderOverlay({ contentId, chapterNumber, onClose }) {
     event.preventDefault();
     if (!commentInput.trim()) return;
     setComments((prev) => [
-      { id: Date.now(), author: 'You', text: commentInput.trim(), time: 'Just now' },
+      { id: Date.now(), author: t('reader.you', 'You'), text: commentInput.trim(), time: t('reader.justNow', 'Just now') },
       ...prev,
     ]);
     setCommentInput('');
@@ -141,7 +141,7 @@ export default function ReaderOverlay({ contentId, chapterNumber, onClose }) {
   const isNovel = toc?.content?.contentType === 'novel';
   const title = toc?.content?.title || t('artwork.title', 'Reader');
   const subtitle = chapter
-    ? `Ch. ${chapter.chapterNumber}${chapter.title ? ` - ${chapter.title}` : ''}`
+    ? `${t('reader.chapterShort', 'Ch.')} ${chapter.chapterNumber}${chapter.title ? ` - ${chapter.title}` : ''}`
     : '';
 
   return createPortal(
@@ -216,7 +216,7 @@ export default function ReaderOverlay({ contentId, chapterNumber, onClose }) {
               onClick={() => setBookmarked((value) => !value)}
               style={{ padding: '6px 12px', fontSize: '13px', color: bookmarked ? '#f59e0b' : 'inherit' }}
             >
-              {bookmarked ? '🔖 Bookmarked' : '📑 Bookmark'}
+              {bookmarked ? `🔖 ${t('reader.bookmarked', 'Bookmarked')}` : `📑 ${t('reader.bookmark', 'Bookmark')}`}
             </button>
 
             <input
@@ -237,8 +237,8 @@ export default function ReaderOverlay({ contentId, chapterNumber, onClose }) {
               onChange={(event) => setSortOrder(event.target.value)}
               style={{ background: '#27272a', color: '#fff', border: '1px solid #3f3f46', padding: '6px', borderRadius: '4px', fontSize: '13px' }}
             >
-              <option value="asc">Oldest first</option>
-              <option value="desc">Newest first</option>
+              <option value="asc">{t('reader.oldestFirst', 'Oldest first')}</option>
+              <option value="desc">{t('reader.newestFirst', 'Newest first')}</option>
             </select>
 
             <select
@@ -250,7 +250,7 @@ export default function ReaderOverlay({ contentId, chapterNumber, onClose }) {
             >
               {filteredChapters.map((ch) => (
                 <option key={ch.chapterNumber} value={ch.chapterNumber}>
-                  Ch. {ch.chapterNumber}{ch.title ? ` - ${ch.title}` : ''}
+                  {t('reader.chapterShort', 'Ch.')} {ch.chapterNumber}{ch.title ? ` - ${ch.title}` : ''}
                 </option>
               ))}
             </select>
@@ -262,7 +262,7 @@ export default function ReaderOverlay({ contentId, chapterNumber, onClose }) {
               onClick={() => nextChapter && goToChapter(nextChapter.chapterNumber)}
               style={{ padding: '6px 12px', fontSize: '13px' }}
             >
-              Next &rarr;
+              {t('common.next', 'Next')} &rarr;
             </button>
           </div>
         </div>
@@ -303,7 +303,7 @@ export default function ReaderOverlay({ contentId, chapterNumber, onClose }) {
                           <img
                             key={page.pageNumber}
                             src={page.mediaUrl}
-                            alt={`Page ${page.pageNumber}`}
+                            alt={t('reader.pageAlt', `Page ${page.pageNumber}`, { number: page.pageNumber })}
                             loading="lazy"
                             style={{ width: '100%', height: 'auto', display: 'block' }}
                           />
@@ -321,7 +321,7 @@ export default function ReaderOverlay({ contentId, chapterNumber, onClose }) {
                         className="comic-pages"
                         style={{ width: '800px', maxWidth: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}
                       >
-                        <img src={chapter.mediaUrl} alt="Comic chapter" style={{ width: '100%', maxWidth: '800px', height: 'auto', display: 'block' }} />
+                        <img src={chapter.mediaUrl} alt={t('reader.comicChapterAlt', 'Comic chapter')} style={{ width: '100%', maxWidth: '800px', height: 'auto', display: 'block' }} />
                       </div>
                     ) : (
                       <p className="muted">{t('reader.emptyChapter', 'This chapter has no pages yet.')}</p>

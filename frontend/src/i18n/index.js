@@ -7,7 +7,7 @@ const resources = {
   en: { translation: {
     appName: 'ACG Platform', loading: 'Loading…', save: 'Save', saved: 'Saved', skip: 'Skip', delete: 'Delete', language: 'Language',
     email: 'Email', password: 'Password', username: 'Username',
-    nav: { home: 'Home', profile: 'Profile', settings: 'Settings', login: 'Sign in', register: 'Sign up', logout: 'Sign out', logoutAll: 'Sign out all devices' },
+    nav: { home: 'Home', profile: 'Profile', settings: 'Settings', login: 'Sign in', register: 'Sign up', logout: 'Sign out', logoutAll: 'Sign out all devices', gallery: 'Gallery', library: 'Library', messages: 'Messages', creatorContent: 'Content Hub' },
     auth: {
       loginTitle: 'Sign in', identifier: 'Email or username', loginBtn: 'Sign in', registerTitle: 'Create an account', registerBtn: 'Sign up',
       forgot: 'Forgot password?', forgotTitle: 'Reset your password', sendLink: 'Send reset link', linkSent: 'If that email exists, a link is on its way.',
@@ -15,6 +15,10 @@ const resources = {
       verifying: 'Verifying your email…', verified: 'Email verified. Welcome!', verifyFailed: 'This link is invalid or has expired.',
       noAccount: 'No account yet?', haveAccount: 'Already have an account?',
       verifyBanner: 'Please verify your email to unlock posting.', resend: 'Resend email', resent: 'Verification email sent.',
+      usernameRequired: 'Username is required.', usernameInvalid: 'Username must be 3–30 characters: letters, numbers, or underscores only.', usernameReserved: 'That username is reserved. Please choose another.',
+      emailRequired: 'Email is required.', emailInvalid: 'Please enter a valid email address.',
+      passwordRequired: 'Password is required.', passwordShort: 'Password must be at least 8 characters.', passwordTooLong: 'Password must be 128 characters or fewer.',
+      fixRegistrationErrors: 'Please complete the highlighted fields to create your account.',
     },
     profile: {
       title: 'Your profile', displayName: 'Display name', bio: 'Bio', avatar: 'Avatar', uploading: 'Uploading…', role: 'Role',
@@ -35,7 +39,7 @@ const resources = {
   ms: { translation: {
     appName: 'Platform ACG', loading: 'Memuatkan…', save: 'Simpan', saved: 'Disimpan', skip: 'Langkau', delete: 'Padam', language: 'Bahasa',
     email: 'E-mel', password: 'Kata laluan', username: 'Nama pengguna',
-    nav: { home: 'Utama', profile: 'Profil', settings: 'Tetapan', login: 'Log masuk', register: 'Daftar', logout: 'Log keluar' },
+    nav: { home: 'Utama', profile: 'Profil', settings: 'Tetapan', login: 'Log masuk', register: 'Daftar', logout: 'Log keluar', logoutAll: 'Log keluar semua peranti', gallery: 'Galeri', library: 'Perpustakaan', messages: 'Mesej', creatorContent: 'Hab Kandungan' },
     auth: {
       loginTitle: 'Log masuk', identifier: 'E-mel atau nama pengguna', loginBtn: 'Log masuk', registerTitle: 'Cipta akaun', registerBtn: 'Daftar',
       forgot: 'Lupa kata laluan?', forgotTitle: 'Tetapkan semula kata laluan', sendLink: 'Hantar pautan', linkSent: 'Jika e-mel itu wujud, pautan sedang dihantar.',
@@ -43,6 +47,10 @@ const resources = {
       verifying: 'Mengesahkan e-mel anda…', verified: 'E-mel disahkan. Selamat datang!', verifyFailed: 'Pautan ini tidak sah atau telah tamat tempoh.',
       noAccount: 'Belum ada akaun?', haveAccount: 'Sudah ada akaun?',
       verifyBanner: 'Sila sahkan e-mel anda untuk membuka kunci siaran.', resend: 'Hantar semula', resent: 'E-mel pengesahan dihantar.',
+      usernameRequired: 'Nama pengguna diperlukan.', usernameInvalid: 'Nama pengguna mesti 3–30 aksara: huruf, nombor, atau garis bawah sahaja.', usernameReserved: 'Nama pengguna itu dikhaskan. Sila pilih yang lain.',
+      emailRequired: 'E-mel diperlukan.', emailInvalid: 'Sila masukkan alamat e-mel yang sah.',
+      passwordRequired: 'Kata laluan diperlukan.', passwordShort: 'Kata laluan mesti sekurang-kurangnya 8 aksara.', passwordTooLong: 'Kata laluan mesti 128 aksara atau kurang.',
+      fixRegistrationErrors: 'Sila lengkapkan medan yang diserlahkan untuk mencipta akaun anda.',
     },
     profile: {
       title: 'Profil anda', displayName: 'Nama paparan', bio: 'Bio', avatar: 'Avatar', uploading: 'Memuat naik…', role: 'Peranan',
@@ -63,7 +71,7 @@ const resources = {
   zh: { translation: {
     appName: 'ACG 平台', loading: '加载中…', save: '保存', saved: '已保存', skip: '跳过', delete: '删除', language: '语言',
     email: '邮箱', password: '密码', username: '用户名',
-    nav: { home: '首页', profile: '个人资料', settings: '设置', login: '登录', register: '注册', logout: '退出' },
+    nav: { home: '首页', profile: '个人资料', settings: '设置', login: '登录', register: '注册', logout: '退出', logoutAll: '退出所有设备', gallery: '画廊', library: '图书馆', messages: '消息', creatorContent: '内容中心' },
     auth: {
       loginTitle: '登录', identifier: '邮箱或用户名', loginBtn: '登录', registerTitle: '创建账号', registerBtn: '注册',
       forgot: '忘记密码？', forgotTitle: '重置密码', sendLink: '发送重置链接', linkSent: '如果该邮箱存在，链接已发送。',
@@ -71,6 +79,10 @@ const resources = {
       verifying: '正在验证邮箱…', verified: '邮箱已验证，欢迎！', verifyFailed: '链接无效或已过期。',
       noAccount: '还没有账号？', haveAccount: '已有账号？',
       verifyBanner: '请验证邮箱以解锁发布功能。', resend: '重新发送', resent: '验证邮件已发送。',
+      usernameRequired: '用户名为必填项。', usernameInvalid: '用户名必须为 3–30 个字符：仅限字母、数字或下划线。', usernameReserved: '该用户名为保留名称。请选择其他用户名。',
+      emailRequired: '邮箱为必填项。', emailInvalid: '请输入有效的邮箱地址。',
+      passwordRequired: '密码为必填项。', passwordShort: '密码至少需要 8 个字符。', passwordTooLong: '密码不能超过 128 个字符。',
+      fixRegistrationErrors: '请完善高亮显示的字段以创建账号。',
     },
     profile: {
       title: '你的资料', displayName: '显示名称', bio: '简介', avatar: '头像', uploading: '上传中…', role: '角色',
@@ -91,7 +103,7 @@ const resources = {
   ja: { translation: {
     appName: 'ACG プラットフォーム', loading: '読み込み中…', save: '保存', saved: '保存しました', skip: 'スキップ', delete: '削除', language: '言語',
     email: 'メール', password: 'パスワード', username: 'ユーザー名',
-    nav: { home: 'ホーム', profile: 'プロフィール', settings: '設定', login: 'ログイン', register: '新規登録', logout: 'ログアウト' },
+    nav: { home: 'ホーム', profile: 'プロフィール', settings: '設定', login: 'ログイン', register: '新規登録', logout: 'ログアウト', logoutAll: 'すべてのデバイスからログアウト', gallery: 'ギャラリー', library: 'ライブラリ', messages: 'メッセージ', creatorContent: 'コンテンツハブ' },
     auth: {
       loginTitle: 'ログイン', identifier: 'メールまたはユーザー名', loginBtn: 'ログイン', registerTitle: 'アカウント作成', registerBtn: '登録',
       forgot: 'パスワードをお忘れですか？', forgotTitle: 'パスワードの再設定', sendLink: '再設定リンクを送信', linkSent: 'そのメールが存在する場合、リンクを送信しました。',
@@ -99,6 +111,10 @@ const resources = {
       verifying: 'メールを確認しています…', verified: 'メールを確認しました。ようこそ！', verifyFailed: 'このリンクは無効か、期限切れです。',
       noAccount: 'アカウントをお持ちでないですか？', haveAccount: 'すでにアカウントをお持ちですか？',
       verifyBanner: '投稿を有効にするにはメールを確認してください。', resend: '再送信', resent: '確認メールを送信しました。',
+      usernameRequired: 'ユーザー名は必須です。', usernameInvalid: 'ユーザー名は3〜30文字で、英字・数字・アンダースコアのみ使用できます。', usernameReserved: 'そのユーザー名は予約されています。別の名前を選んでください。',
+      emailRequired: 'メールアドレスは必須です。', emailInvalid: '有効なメールアドレスを入力してください。',
+      passwordRequired: 'パスワードは必須です。', passwordShort: 'パスワードは8文字以上必要です。', passwordTooLong: 'パスワードは128文字以下にしてください。',
+      fixRegistrationErrors: 'アカウントを作成するには、強調表示された項目を入力してください。',
     },
     profile: {
       title: 'プロフィール', displayName: '表示名', bio: '自己紹介', avatar: 'アイコン', uploading: 'アップロード中…', role: '役割',

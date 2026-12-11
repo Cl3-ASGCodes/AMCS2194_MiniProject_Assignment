@@ -79,21 +79,20 @@ export default function ContentModal({ content, onClose, onSave }) {
           <Field as="textarea" rows={3} label={t('content.desc', 'Description')} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} error={errors.description} />
           
           <div style={{ display: 'flex', gap: 16 }}>
-            <Field as="select" label={t('content.type', 'Type')} value={form.contentType} onChange={(e) => setForm({ ...form, contentType: e.target.value })} error={errors.contentType}>
-              <option value="comic">Comic</option>
-              <option value="manga">Manga</option>
-              <option value="novel">Novel</option>
-              <option value="other">Other</option>
+            <Field as="select" label={t('content.typeLabel', 'Type')} value={form.contentType} onChange={(e) => setForm({ ...form, contentType: e.target.value })} error={errors.contentType}>
+              {['comic', 'manga', 'novel', 'other'].map((value) => (
+                <option key={value} value={value}>{t(`content.type.${value}`, value)}</option>
+              ))}
             </Field>
-            <Field as="select" label={t('content.status', 'Status')} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} error={errors.status}>
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-              <option value="hidden">Hidden</option>
+            <Field as="select" label={t('content.statusLabel', 'Status')} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} error={errors.status}>
+              {['draft', 'published', 'hidden'].map((value) => (
+                <option key={value} value={value}>{t(`content.status.${value}`, value)}</option>
+              ))}
             </Field>
           </div>
 
           <div className="field">
-            <span>{t('content.genres', 'Genres')}</span>
+            <span>{t('content.genresLabel', 'Genres')}</span>
             <div className="genre-picker">
               {GENRES.map((genre) => (
                 <label key={genre.slug} className="check">
@@ -130,7 +129,7 @@ export default function ContentModal({ content, onClose, onSave }) {
           ) : (
             <div style={{ marginBottom: 16 }}>
               <span style={{ fontSize: 13, color: 'var(--mut)' }}>{t('content.coverPreview', 'Cover Preview')}</span>
-              <img src={form.coverKey.length > 50 ? form.coverKey : '#'} alt="Cover" style={{ width: 100, borderRadius: 4, marginTop: 4, display: 'block' }} />
+              <img src={form.coverKey.length > 50 ? form.coverKey : '#'} alt={t('content.coverAlt', 'Cover')} style={{ width: 100, borderRadius: 4, marginTop: 4, display: 'block' }} />
               <button type="button" className="link" onClick={() => setForm({ ...form, coverKey: '' })}>{t('changeFile', 'Change File')}</button>
             </div>
           )}

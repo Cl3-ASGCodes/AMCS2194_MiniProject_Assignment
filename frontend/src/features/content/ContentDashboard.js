@@ -34,7 +34,7 @@ export default function ContentDashboard() {
   useEffect(() => { fetchMyContent(); /* eslint-disable-next-line */ }, []);
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this content?')) return;
+    if (!window.confirm(t('content.deleteConfirm', 'Delete this content?'))) return;
     try { await api.delete(`/contents/${id}`); fetchMyContent(); } catch (err) { alert(errorMessage(err)); }
   };
 
@@ -45,7 +45,7 @@ export default function ContentDashboard() {
         <button onClick={() => setContentModal({ open: true, data: null })}>{t('content.new', '+ New Series/Novel')}</button>
       </div>
 
-      {loading ? <p className="muted">Loading...</p> : contents.length === 0 ? <p className="muted">No content yet.</p> : (
+      {loading ? <p className="muted">{t('common.loading', 'Loading...')}</p> : contents.length === 0 ? <p className="muted">{t('content.empty', 'No content yet.')}</p> : (
         <div className="dash-list">
           {contents.map((c) => {
             const genres = contentGenres(c);
@@ -54,10 +54,10 @@ export default function ContentDashboard() {
               <div key={c.id} className="dash-row">
                 {c.coverUrl ? <img src={c.coverUrl} alt="" /> : <div className="lib-cover" style={{ width: 60, height: 90 }} />}
                 <div className="dash-row-info">
-                  <h3>{c.title} <span className="pill">{c.status}</span></h3>
-                  <div className="muted">{c.contentType} · {c.isMature ? 'Mature' : 'Safe'}</div>
+                  <h3>{c.title} <span className="pill">{t(`content.status.${c.status}`, c.status)}</span></h3>
+                  <div className="muted">{t(`content.type.${c.contentType}`, c.contentType)} · {c.isMature ? t('content.mature', 'Mature') : t('content.safe', 'Safe')}</div>
                   {genres.length > 0 && (
-                    <div className="lib-genres" aria-label={t('content.genres', 'Genres')}>
+                    <div className="lib-genres" aria-label={t('content.genresLabel', 'Genres')}>
                       {genres.map((genre) => (
                         <span key={genre.slug} className="lib-genre">{genreLabel(t, genre)}</span>
                       ))}
@@ -74,7 +74,7 @@ export default function ContentDashboard() {
                   <div className="dash-row-actions" style={{ marginTop: 8 }}>
                     <button className="link" onClick={() => setContentModal({ open: true, data: c })}>{t('edit', 'Edit')}</button>
                     <Link to={`/read/${c.id}`} className="link">{t('view', 'View')}</Link>
-                    <button className="link" onClick={() => setChapterModal({ open: true, contentId: c.id, contentType: c.contentType, chapter: null, nextNum: (c.chapterCount || 0) + 1 })}>+ Chapter</button>
+                    <button className="link" onClick={() => setChapterModal({ open: true, contentId: c.id, contentType: c.contentType, chapter: null, nextNum: (c.chapterCount || 0) + 1 })}>{t('content.addChapter', '+ Chapter')}</button>
                     <button className="link" style={{ color: 'var(--bad)' }} onClick={() => handleDelete(c.id)}>{t('delete', 'Delete')}</button>
                   </div>
                 </div>

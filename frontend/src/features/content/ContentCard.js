@@ -90,7 +90,7 @@ export default function ContentCard({ content, showStatus = false, onOpen, onTag
         </p>
 
         {genres.length > 0 && (
-          <div className="lib-genres" aria-label={t('content.genres', 'Genres')}>
+          <div className="lib-genres" aria-label={t('content.genresLabel', 'Genres')}>
             {genres.slice(0, 2).map((genre) => (
               onGenreClick ? (
                 <button

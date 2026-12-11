@@ -172,11 +172,11 @@ export default function MessagesPage() {
 
   const inputLocked = requestStatus !== 'accepted';
   const placeholder = requestStatus === 'blocked'
-    ? (blockedByThem && !blockedByMe ? 'This user has blocked you.' : 'You have blocked this user.')
+    ? (blockedByThem && !blockedByMe ? t('messages.blockedYouShort', 'This user has blocked you.') : t('messages.youBlockedShort', 'You have blocked this user.'))
     : requestStatus === 'pending'
-      ? 'Accept the message request to reply.'
+      ? t('messages.acceptToReply', 'Accept the message request to reply.')
       : requestStatus === 'rejected'
-        ? 'This message request was rejected.'
+        ? t('messages.requestRejected', 'This message request was rejected.')
         : t('messages.typePlaceholder', 'Type a message...');
 
   return (
@@ -234,11 +234,11 @@ export default function MessagesPage() {
         <div className="chat-area" style={{ display: 'flex', flexDirection: 'column', background: '#09090b', height: '100%' }}>
           <div className="chat-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', background: '#18181b', borderBottom: '1px solid #27272a' }}>
             <Link to={`/u/${activeUserId}`} style={{ color: '#fff', textDecoration: 'none', fontWeight: 600 }}>
-              User #{activeUserId}
+              {t('messages.userRef', `User #${activeUserId}`, { id: activeUserId })}
             </Link>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
               {blockedByThem && !blockedByMe ? (
-                <span style={{ fontSize: '12px', color: '#fca5a5' }}>Blocked you</span>
+                <span style={{ fontSize: '12px', color: '#fca5a5' }}>{t('messages.blockedYou', 'Blocked you')}</span>
               ) : (
                 <button
                   type="button"
@@ -247,11 +247,11 @@ export default function MessagesPage() {
                   disabled={actionBusy}
                   style={{ padding: '4px 10px', fontSize: '12px', borderColor: blockedByMe ? '#ef4444' : '#3f3f46', color: blockedByMe ? '#ef4444' : '#fff' }}
                 >
-                  {blockedByMe ? 'Unblock' : 'Block'}
+                  {blockedByMe ? t('messages.unblock', 'Unblock') : t('messages.block', 'Block')}
                 </button>
               )}
               {reported ? (
-                <span style={{ fontSize: '12px', color: '#f59e0b' }}>Reported</span>
+                <span style={{ fontSize: '12px', color: '#f59e0b' }}>{t('messages.reported', 'Reported')}</span>
               ) : (
                 <ReportForm
                   targetType="user"
@@ -266,18 +266,18 @@ export default function MessagesPage() {
 
           {requestStatus === 'pending' && (
             <div style={{ background: '#3b82f622', borderBottom: '1px solid #3b82f644', padding: '12px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '13px', color: '#93c5fd' }}>Incoming message request from User #{activeUserId}. Accept to start chatting.</span>
+              <span style={{ fontSize: '13px', color: '#93c5fd' }}>{t('messages.incomingRequest', `Incoming message request from User #${activeUserId}. Accept to start chatting.`, { id: activeUserId })}</span>
               <div style={{ display: 'flex', gap: '8px' }}>
-                <button type="button" className="btn" onClick={() => respondToRequest('accept')} disabled={actionBusy} style={{ padding: '4px 12px', fontSize: '12px' }}>Accept</button>
-                <button type="button" className="btn ghost" onClick={() => respondToRequest('reject')} disabled={actionBusy} style={{ padding: '4px 12px', fontSize: '12px', color: '#ef4444' }}>Reject</button>
+                <button type="button" className="btn" onClick={() => respondToRequest('accept')} disabled={actionBusy} style={{ padding: '4px 12px', fontSize: '12px' }}>{t('messages.accept', 'Accept')}</button>
+                <button type="button" className="btn ghost" onClick={() => respondToRequest('reject')} disabled={actionBusy} style={{ padding: '4px 12px', fontSize: '12px', color: '#ef4444' }}>{t('messages.reject', 'Reject')}</button>
               </div>
             </div>
           )}
 
           {requestStatus === 'rejected' && (
             <div style={{ background: '#ef444422', borderBottom: '1px solid #ef444444', padding: '12px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '13px', color: '#fca5a5' }}>This message request was rejected.</span>
-              <button type="button" className="btn" onClick={() => respondToRequest('accept')} disabled={actionBusy} style={{ padding: '4px 12px', fontSize: '12px' }}>Accept request</button>
+              <span style={{ fontSize: '13px', color: '#fca5a5' }}>{t('messages.requestRejected', 'This message request was rejected.')}</span>
+              <button type="button" className="btn" onClick={() => respondToRequest('accept')} disabled={actionBusy} style={{ padding: '4px 12px', fontSize: '12px' }}>{t('messages.acceptRequest', 'Accept request')}</button>
             </div>
           )}
 
@@ -285,15 +285,15 @@ export default function MessagesPage() {
             <div style={{ background: '#ef444422', borderBottom: '1px solid #ef444444', padding: '12px 20px', textAlign: 'center' }}>
               <span style={{ fontSize: '13px', color: '#fca5a5' }}>
                 {blockedByThem && !blockedByMe
-                  ? 'This user has blocked you. You cannot send messages.'
-                  : 'You have blocked this user. Unblock to resume conversation.'}
+                  ? t('messages.blockedYouCannot', 'This user has blocked you. You cannot send messages.')
+                  : t('messages.youBlockedResume', 'You have blocked this user. Unblock to resume conversation.')}
               </span>
             </div>
           )}
 
           {requestStatus === 'accepted' && outgoingRequest && (
             <div style={{ background: '#f59e0b22', borderBottom: '1px solid #f59e0b44', padding: '8px 20px', textAlign: 'center' }}>
-              <span style={{ fontSize: '12px', color: '#fcd34d' }}>Message request sent. They need to accept before they can reply.</span>
+              <span style={{ fontSize: '12px', color: '#fcd34d' }}>{t('messages.requestSent', 'Message request sent. They need to accept before they can reply.')}</span>
             </div>
           )}
 

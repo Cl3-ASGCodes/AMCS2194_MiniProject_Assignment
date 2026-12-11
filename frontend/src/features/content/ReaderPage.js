@@ -47,8 +47,8 @@ export default function ReaderPage() {
     window.scrollTo(0, 0); // Scroll to top on new chapter
   }, [contentId, chapterNumber]);
 
-  if (loading && !currentChapter) return <div className="reader-container"><p style={{ padding: 20 }}>Loading...</p></div>;
-  if (!toc || !currentChapter) return <div className="reader-container"><p style={{ padding: 20 }}>Chapter not found.</p></div>;
+  if (loading && !currentChapter) return <div className="reader-container"><p style={{ padding: 20 }}>{t('common.loading', 'Loading...')}</p></div>;
+  if (!toc || !currentChapter) return <div className="reader-container"><p style={{ padding: 20 }}>{t('content.chapterNotFound', 'Chapter not found.')}</p></div>;
 
   const isNovel = toc.content.contentType === 'novel';
 
@@ -72,7 +72,7 @@ export default function ReaderPage() {
   const handlePostComment = (e) => {
     e.preventDefault();
     if (!commentInput.trim()) return;
-    setComments(prev => [{ id: Date.now(), author: 'You', text: commentInput.trim(), time: 'Just now' }, ...prev]);
+    setComments(prev => [{ id: Date.now(), author: t('reader.you', 'You'), text: commentInput.trim(), time: t('reader.justNow', 'Just now') }, ...prev]);
     setCommentInput('');
   };
 
@@ -81,21 +81,21 @@ export default function ReaderPage() {
       {/* Top Functional Buttons Bar */}
       <div className="reader-top-nav" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#18181b', padding: '12px 16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #27272a' }}>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <Link to="/" className="btn ghost" style={{ padding: '6px 12px', fontSize: '14px' }}>🏠 Home</Link>
+          <Link to="/" className="btn ghost" style={{ padding: '6px 12px', fontSize: '14px' }}>🏠 {t('nav.home', 'Home')}</Link>
           <button
             type="button"
             className="btn ghost"
             onClick={() => setBookmarked(!bookmarked)}
             style={{ padding: '6px 12px', fontSize: '14px', color: bookmarked ? '#f59e0b' : 'inherit' }}
           >
-            {bookmarked ? '🔖 Bookmarked' : '📑 Bookmark'}
+            {bookmarked ? `🔖 ${t('reader.bookmarked', 'Bookmarked')}` : `📑 ${t('reader.bookmark', 'Bookmark')}`}
           </button>
         </div>
 
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           <input
             type="text"
-            placeholder="Search chapters..."
+            placeholder={t('reader.searchChapters', 'Search chapters...')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{ background: '#27272a', color: '#fff', border: '1px solid #3f3f46', padding: '6px 10px', borderRadius: '4px', fontSize: '13px' }}
@@ -105,8 +105,8 @@ export default function ReaderPage() {
             onChange={(e) => setSortOrder(e.target.value)}
             style={{ background: '#27272a', color: '#fff', border: '1px solid #3f3f46', padding: '6px', borderRadius: '4px', fontSize: '13px' }}
           >
-            <option value="asc">Oldest first</option>
-            <option value="desc">Newest first</option>
+            <option value="asc">{t('reader.oldestFirst', 'Oldest first')}</option>
+            <option value="desc">{t('reader.newestFirst', 'Newest first')}</option>
           </select>
           <button
             type="button"
@@ -115,7 +115,7 @@ export default function ReaderPage() {
             onClick={() => nextNum && navigate(`/read/${contentId}/${nextNum}`)}
             style={{ padding: '6px 12px', fontSize: '14px' }}
           >
-            Next &rarr;
+            {t('common.next', 'Next')} &rarr;
           </button>
         </div>
       </div>
@@ -123,16 +123,17 @@ export default function ReaderPage() {
       <div className="reader-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
         <div>
           <Link to={`/read/${contentId}`} style={{ color: '#3b82f6', fontWeight: 600, marginRight: 16, textDecoration: 'none' }}>{toc.content.title}</Link>
-          <span style={{ fontSize: 14, color: '#a1a1aa' }}>Ch. {currentChapter.chapterNumber} {currentChapter.title ? `- ${currentChapter.title}` : ''}</span>
+          <span style={{ fontSize: 14, color: '#a1a1aa' }}>{t('reader.chapterShort', 'Ch.')} {currentChapter.chapterNumber} {currentChapter.title ? `- ${currentChapter.title}` : ''}</span>
         </div>
         <div>
           <select
+            aria-label={t('reader.jumpToChapter', 'Jump to chapter')}
             value={chapterNumber}
             onChange={(e) => navigate(`/read/${contentId}/${e.target.value}`)}
             style={{ background: '#222', color: '#fff', border: '1px solid #444', padding: '6px', borderRadius: '4px' }}
           >
             {filteredChapters.map(ch => (
-              <option key={ch.chapterNumber} value={ch.chapterNumber}>Ch. {ch.chapterNumber} {ch.title ? `- ${ch.title}` : ''}</option>
+              <option key={ch.chapterNumber} value={ch.chapterNumber}>{t('reader.chapterShort', 'Ch.')} {ch.chapterNumber} {ch.title ? `- ${ch.title}` : ''}</option>
             ))}
           </select>
         </div>
@@ -142,7 +143,7 @@ export default function ReaderPage() {
         {currentChapter.pages && currentChapter.pages.length > 0 ? (
           <div className="comic-pages" style={{ width: '800px', maxWidth: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
             {currentChapter.pages.map(p => (
-              <img key={p.pageNumber} src={p.mediaUrl} alt={`Page ${p.pageNumber}`} loading="lazy" style={{ width: '100%', height: 'auto', display: 'block' }} />
+              <img key={p.pageNumber} src={p.mediaUrl} alt={t('reader.pageAlt', `Page ${p.pageNumber}`, { number: p.pageNumber })} loading="lazy" style={{ width: '100%', height: 'auto', display: 'block' }} />
             ))}
           </div>
         ) : isNovel ? (
@@ -151,7 +152,7 @@ export default function ReaderPage() {
           </div>
         ) : currentChapter.mediaUrl ? (
           <div className="comic-pages" style={{ width: '800px', maxWidth: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-            <img src={currentChapter.mediaUrl} alt="Comic chapter" style={{ width: '100%', maxWidth: '800px', height: 'auto', display: 'block' }} />
+            <img src={currentChapter.mediaUrl} alt={t('reader.comicChapterAlt', 'Comic chapter')} style={{ width: '100%', maxWidth: '800px', height: 'auto', display: 'block' }} />
           </div>
         ) : (
           <p className="muted">{t('reader.emptyChapter', 'This chapter has no pages yet.')}</p>
@@ -166,7 +167,7 @@ export default function ReaderPage() {
           onClick={() => { setLiked(!liked); setLikesCount(c => liked ? c - 1 : c + 1); }}
           style={{ borderColor: liked ? '#ef4444' : '#3f3f46', color: liked ? '#ef4444' : 'inherit' }}
         >
-          ❤️ Like ({likesCount})
+          ❤️ {t('reader.like', 'Like')} ({likesCount})
         </button>
         {toc.content?.creator?.username && (
           <Link className="btn ghost" to={`/u/${encodeURIComponent(toc.content.creator.username)}`}>
@@ -186,16 +187,16 @@ export default function ReaderPage() {
 
       {/* Comment Section */}
       <section className="chapter-comments" style={{ background: '#18181b', padding: '24px', borderRadius: '8px', border: '1px solid #27272a', marginTop: '32px' }}>
-        <h3 style={{ marginBottom: '16px', fontSize: '18px' }}>Comments ({comments.length})</h3>
+        <h3 style={{ marginBottom: '16px', fontSize: '18px' }}>{t('reader.comments', 'Comments')} ({comments.length})</h3>
         <form onSubmit={handlePostComment} style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
           <input
             type="text"
-            placeholder="Write a comment..."
+            placeholder={t('reader.writeComment', 'Write a comment...')}
             value={commentInput}
             onChange={(e) => setCommentInput(e.target.value)}
             style={{ flex: 1, background: '#27272a', color: '#fff', border: '1px solid #3f3f46', padding: '10px 14px', borderRadius: '6px' }}
           />
-          <button type="submit" className="btn">Post</button>
+          <button type="submit" className="btn">{t('reader.post', 'Post')}</button>
         </form>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
