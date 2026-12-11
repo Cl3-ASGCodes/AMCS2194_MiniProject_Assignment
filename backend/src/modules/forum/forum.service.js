@@ -57,7 +57,19 @@ const createCategory = async (userId, input, req) => {
   return category;
 };
 
-const listCategories = (page) => paginate(ForumCategory, { where: {} }, page);
+const listCategories = (page, actor = null, mine = false) => {
+  let where = {};
+  if (mine) {
+    const userId = actor?.id || actor?.userId || null;
+    const scopedIds = (actor?.grants || [])
+      .filter((g) => ['forum_moderator', 'forum_owner'].includes(g.role) && g.scopeType === FORUM_SCOPE)
+      .map((g) => g.scopeId);
+    where = userId
+      ? { [Op.or]: [{ ownerId: userId }, ...(scopedIds.length ? [{ id: { [Op.in]: scopedIds } }] : [])] }
+      : { id: -1 };
+  }
+  return paginate(ForumCategory, { where }, page);
+};
 
 const findCategory = async (id) => {
   const category = await ForumCategory.findByPk(id);
@@ -146,17 +158,21 @@ const createThread = async (creatorId, input) => {
 
 const visibleThreadWhere = (query, actor) => {
   const categoryId = query.category_id || query.categoryId;
+  const creatorId = query.creatorId || query.authorId;
   const where = {
     ...(categoryId && { categoryId }),
+    ...(creatorId && { creatorId }),
     ...(query.q && { title: { [Op.like]: `%${query.q}%` } }),
   };
   if (roles.isAdmin(actor) || roles.hasRole(actor, 'moderator') || roles.hasRole(actor, 'post_moderator')) return where;
   const scoped = (actor?.grants || [])
     .filter((g) => ['forum_moderator', 'forum_owner'].includes(g.role) && g.scopeType === FORUM_SCOPE)
     .map((g) => g.scopeId);
+  const viewingOwnThreads = creatorId && actor?.id && String(creatorId) === String(actor.id);
   where[Op.or] = [
     { moderationStatus: 'visible' },
     ...(scoped.length ? [{ categoryId: { [Op.in]: scoped } }] : []),
+    ...(viewingOwnThreads ? [{ creatorId: actor.id }] : []),
   ];
   return where;
 };

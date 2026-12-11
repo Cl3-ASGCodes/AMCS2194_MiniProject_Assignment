@@ -39,6 +39,18 @@ describe('TierBrowsePage', () => {
     subscriptions.create.mockResolvedValue({ data: { charge: { ref: 'r1', status: 'paid' } } });
   });
 
+  it('renders the tier manager in manage mode for the signed-in user', async () => {
+    render(
+      <MemoryRouter initialEntries={['/tiers?creatorId=self&manage=1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <TierBrowsePage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('social.myTiers')).toBeTruthy();
+    expect(await screen.findByText('Gold')).toBeTruthy();
+    expect(tiers.list).toHaveBeenCalledWith(expect.objectContaining({ creator_id: 1 }), expect.anything());
+  });
+
   it('loads tiers and retries on error', async () => {
     tiers.list.mockRejectedValueOnce(new Error('boom'));
     render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><TierBrowsePage /></MemoryRouter>);

@@ -73,6 +73,44 @@ describeDb('Forum and post visibility', () => {
     expect(foreignModerate.status).toBe(403);
   });
 
+  test('regular verified users own the categories they create', async () => {
+    const category = await createCategory(owner, 'OwnedByRegularUser');
+    expect(String(category.ownerId)).toBe(String(owner.id));
+
+    const mine = await request(app).get('/api/v1/forum/categories?mine=1').set('Authorization', bearer(owner));
+    expect(mine.status).toBe(200);
+    expect(mine.body.data.some((row) => String(row.id) === String(category.id))).toBe(true);
+
+    const strangerMine = await request(app).get('/api/v1/forum/categories?mine=1').set('Authorization', bearer(stranger));
+    expect(strangerMine.status).toBe(200);
+    expect(strangerMine.body.data.some((row) => String(row.id) === String(category.id))).toBe(false);
+
+    const anonMine = await request(app).get('/api/v1/forum/categories?mine=1');
+    expect(anonMine.status).toBe(401);
+  });
+
+  test('thread list filters by creatorId and owners see their own hidden threads', async () => {
+    const category = await createCategory(owner, 'CreatorFilter');
+    const ownThread = await createThread(category.id);
+    const strangerThreadRes = await request(app).post('/api/v1/forum/threads').set('Authorization', bearer(stranger))
+      .send({ categoryId: category.id, title: 'Stranger thread', threadBody: '<p>body</p>' });
+    expect(strangerThreadRes.status).toBe(201);
+
+    const hidden = await request(app).patch(`/api/v1/forum/threads/${ownThread.id}/moderate`)
+      .set('Authorization', bearer(admin))
+      .send({ moderationStatus: 'hidden' });
+    expect(hidden.status).toBe(200);
+
+    const ownList = await request(app).get(`/api/v1/forum/threads?creatorId=${owner.id}`).set('Authorization', bearer(owner));
+    expect(ownList.status).toBe(200);
+    expect(ownList.body.data.some((row) => String(row.id) === String(ownThread.id))).toBe(true);
+    expect(ownList.body.data.some((row) => String(row.id) === String(strangerThreadRes.body.data.id))).toBe(false);
+
+    const strangerView = await request(app).get(`/api/v1/forum/threads?creatorId=${owner.id}`).set('Authorization', bearer(stranger));
+    expect(strangerView.status).toBe(200);
+    expect(strangerView.body.data.some((row) => String(row.id) === String(ownThread.id))).toBe(false);
+  });
+
   test('hidden linked feed posts follow the same visibility rules', async () => {
     const category = await createCategory(owner, 'Posts');
     const thread = await createThread(category.id);

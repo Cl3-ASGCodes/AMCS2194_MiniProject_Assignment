@@ -34,6 +34,7 @@ export default function ArtGalleryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const q = searchParams.get('q') || '';
+  const mine = searchParams.get('mine') === '1' && Boolean(user);
   const tag = searchParams.get('tag') || '';
   const sort = SORTS.some((option) => option.value === searchParams.get('sort'))
     ? searchParams.get('sort')
@@ -96,15 +97,16 @@ export default function ArtGalleryPage() {
       dir,
       ...(q ? { q } : {}),
       ...(tag ? { tags: tag } : {}),
+      ...(mine ? { creatorId: user.id } : {}),
     },
-  }), [page, limit, dir, q, tag]);
+  }), [page, limit, dir, q, tag, mine, user]);
 
   const { sections, retry } = useAsyncSections(loaders, params);
   const section = sections.artworks;
   const rows = section.data || [];
   const total = Number(section.meta?.total || 0);
   const refreshing = section.loading && rows.length > 0;
-  const hasFilters = Boolean(q || tag);
+  const hasFilters = Boolean(q || tag || mine);
 
   // Keep tag chips stable while a tag filter is active by remembering every tag
   // seen during this visit instead of only the currently filtered rows.
@@ -141,7 +143,7 @@ export default function ArtGalleryPage() {
   };
   const resetFilters = () => {
     setQuery('');
-    updateParams({ q: '', tag: '' }, { resetPage: true });
+    updateParams({ q: '', tag: '', mine: '' }, { resetPage: true });
   };
 
   const handleCreate = () => {
@@ -207,6 +209,16 @@ export default function ArtGalleryPage() {
               ))}
             </select>
           </div>
+          {user && (
+            <button
+              type="button"
+              className={mine ? 'chip active' : 'chip'}
+              aria-pressed={mine}
+              onClick={() => updateParams({ mine: mine ? '' : '1' }, { resetPage: true })}
+            >
+              {t('social.myGallery', 'My Gallery')}
+            </button>
+          )}
           {hasFilters && (
             <button type="button" className="ghost" onClick={resetFilters}>
               {t('common.reset', 'Reset')}
@@ -232,9 +244,11 @@ export default function ArtGalleryPage() {
         <PageState
           error={section.error}
           empty={!rows.length}
-          emptyText={hasFilters
-            ? t('artwork.emptyFiltered', 'No artworks matched your filters.')
-            : t('artwork.empty', 'No artworks found.')}
+          emptyText={mine
+            ? t('social.myGalleryEmpty', 'No artworks yet.')
+            : hasFilters
+              ? t('artwork.emptyFiltered', 'No artworks matched your filters.')
+              : t('artwork.empty', 'No artworks found.')}
           onRetry={() => retry('artworks')}
         >
           {() => (

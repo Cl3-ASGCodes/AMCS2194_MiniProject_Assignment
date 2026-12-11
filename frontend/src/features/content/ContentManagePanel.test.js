@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import ContentDashboard from './ContentDashboard';
+import ContentManagePanel from './ContentManagePanel';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key, fallback) => (typeof fallback === 'string' ? fallback : key) }),
@@ -41,23 +41,23 @@ const own = (overrides = {}) => ({
   ...overrides,
 });
 
-const renderDashboard = (rows) => {
+const renderPanel = (rows) => {
   useAuth.mockReturnValue({ user: { id: 9, username: 'aria_creator' } });
   api.get.mockResolvedValue({ data: { data: rows } });
   return render(
     <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <ContentDashboard />
+      <ContentManagePanel />
     </MemoryRouter>,
   );
 };
 
-describe('ContentDashboard', () => {
+describe('ContentManagePanel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it('shows genre and tag badges on the creator\'s own rows only', async () => {
-    renderDashboard([
+    renderPanel([
       own(),
       own({ id: 8, title: 'Someone Else', creatorId: 3 }),
     ]);
@@ -71,14 +71,14 @@ describe('ContentDashboard', () => {
   });
 
   it('shows draft rows so newly created series are visible in Creator Hub', async () => {
-    renderDashboard([own({ id: 10, title: 'Brand New Draft', status: 'draft' })]);
+    renderPanel([own({ id: 10, title: 'Brand New Draft', status: 'draft' })]);
 
     expect(await screen.findByText('Brand New Draft')).toBeTruthy();
     expect(screen.getByText('draft')).toBeTruthy();
   });
 
   it('renders cleanly when a row has no genres or tags', async () => {
-    renderDashboard([own({ title: 'Untagged', genres: [], tags: [] })]);
+    renderPanel([own({ title: 'Untagged', genres: [], tags: [] })]);
 
     expect(await screen.findByText('Untagged')).toBeTruthy();
     expect(screen.queryByText('Mystery')).toBeNull();
@@ -86,7 +86,7 @@ describe('ContentDashboard', () => {
 
   it('caps tag badges and shows the overflow count', async () => {
     const tags = ['a', 'b', 'c', 'd', 'e', 'f'].map((slug, i) => ({ id: i + 1, name: slug, slug }));
-    renderDashboard([own({ tags, genres: [] })]);
+    renderPanel([own({ tags, genres: [] })]);
 
     expect(await screen.findByText('Skyline Harbor')).toBeTruthy();
     expect(screen.getByText('#e')).toBeTruthy();
@@ -94,7 +94,7 @@ describe('ContentDashboard', () => {
   });
 
   it('hands the row genres and tags to the edit modal', async () => {
-    renderDashboard([own()]);
+    renderPanel([own()]);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
 

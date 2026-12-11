@@ -17,11 +17,10 @@ import PublicProfilePage from './features/profile/PublicProfilePage';
 import UnauthorizedPage from './features/misc/UnauthorizedPage';
 import NotFoundPage from './features/misc/NotFoundPage';
 import TierBrowsePage from './features/marketplace/TierBrowsePage';
-import CreatorTierManagePage from './features/marketplace/CreatorTierManagePage';
 import SubscriptionListPage from './features/marketplace/SubscriptionListPage';
 import ItemBrowsePage from './features/marketplace/ItemBrowsePage';
-import CreatorItemManagePage from './features/marketplace/CreatorItemManagePage';
 import CreatorDashboardPage from './features/creator/CreatorDashboardPage';
+import { CreatorContentRedirect, CreatorManageRedirect } from './features/creator/CreatorRouteRedirects';
 import CheckoutPage from './features/marketplace/CheckoutPage';
 import TipPage from './features/marketplace/TipPage';
 import PurchaseHistoryPage from './features/marketplace/PurchaseHistoryPage';
@@ -42,7 +41,6 @@ import ArtGalleryPage from './features/artworks/ArtGalleryPage';
 import ArtworkDetailPage from './features/artworks/ArtworkDetailPage';
 import LibraryPage from './features/content/LibraryPage';
 import ContentDetailPage from './features/content/ContentDetailPage';
-import ContentDashboard from './features/content/ContentDashboard';
 import ReaderPage from './features/content/ReaderPage';
 import MessagesPage from './features/messages/MessagesPage';
 
@@ -88,9 +86,9 @@ export default function App() {
                 <Route path="/subscriptions/me" element={<ProtectedRoute><SubscriptionListPage /></ProtectedRoute>} />
                 <Route path="/purchases/me" element={<ProtectedRoute><PurchaseHistoryPage /></ProtectedRoute>} />
                 <Route path="/creator/dashboard" element={<RoleRoute requireVerified><CreatorDashboardPage /></RoleRoute>} />
-                <Route path="/creator/content" element={<RoleRoute requireVerified><ContentDashboard /></RoleRoute>} />
-                <Route path="/creator/tiers" element={<RoleRoute requireVerified><CreatorTierManagePage /></RoleRoute>} />
-                <Route path="/creator/items" element={<RoleRoute requireVerified><CreatorItemManagePage /></RoleRoute>} />
+                <Route path="/creator/content" element={<RoleRoute requireVerified><CreatorContentRedirect /></RoleRoute>} />
+                <Route path="/creator/tiers" element={<RoleRoute requireVerified><CreatorManageRedirect target="/tiers" /></RoleRoute>} />
+                <Route path="/creator/items" element={<RoleRoute requireVerified><CreatorManageRedirect target="/items" /></RoleRoute>} />
                 <Route path="/admin/dashboard" element={<RoleRoute roles={['admin']}><AdminDashboardPage /></RoleRoute>} />
                 <Route path="/admin/ads" element={<RoleRoute roles={['admin']}><AdminAdsPage /></RoleRoute>} />
                 <Route path="/admin/users" element={<RoleRoute roles={['admin']}><AdminUsersPage /></RoleRoute>} />

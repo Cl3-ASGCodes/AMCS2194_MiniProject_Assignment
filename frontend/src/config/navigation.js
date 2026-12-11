@@ -41,9 +41,6 @@ export function buildNavGroups({ t, permissions }) {
         ...(signedIn && verified ? [{ to: '/purchases/me', label: t('links.purchases'), icon: 'receipt' }] : []),
         ...(signedIn && verified ? [{ to: '/skins', label: t('links.skins'), icon: 'skin' }] : []),
         ...(signedIn && verified ? [{ to: '/creator/dashboard', label: t('social.creatorDashboard'), icon: 'chart' }] : []),
-        ...(signedIn && verified ? [{ to: '/creator/content', label: t('nav.creatorContent', 'Content Hub'), icon: 'image' }] : []),
-        ...(signedIn && verified ? [{ to: '/creator/tiers', label: t('links.creatorTiers'), icon: 'star' }] : []),
-        ...(signedIn && verified ? [{ to: '/creator/items', label: t('links.creatorItems'), icon: 'market' }] : []),
       ],
     },
     {

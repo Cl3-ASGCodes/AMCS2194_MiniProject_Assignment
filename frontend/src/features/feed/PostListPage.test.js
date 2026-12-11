@@ -50,8 +50,8 @@ describe('PostListPage', () => {
 
   afterEach(() => clearAsyncSectionCache());
 
-  const renderPage = () => render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+  const renderPage = (path = '/posts') => render(
+    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <PostListPage />
     </MemoryRouter>,
   );
@@ -64,6 +64,13 @@ describe('PostListPage', () => {
 
     expect(screen.getByRole('button', { name: 'posts.edit' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'report:feed_post:5' })).toBeTruthy();
+  });
+
+  it('resolves authorId=self to the signed-in user', async () => {
+    renderPage('/posts?authorId=self');
+    await screen.findByText('foreign post');
+    expect(posts.list).toHaveBeenCalledWith(expect.objectContaining({ authorId: '1' }), expect.anything());
+    expect(screen.getByRole('link', { name: 'social.myPosts' })).toBeTruthy();
   });
 
   it('adds a created post to the top of the list', async () => {

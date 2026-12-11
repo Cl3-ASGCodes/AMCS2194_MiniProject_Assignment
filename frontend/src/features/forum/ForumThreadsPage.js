@@ -23,6 +23,9 @@ export default function ForumThreadsPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryId = searchParams.get('category_id') || '';
+  const creatorParam = searchParams.get('creatorId') || searchParams.get('authorId') || '';
+  const isMine = creatorParam === 'self';
+  const creatorId = isMine ? (user?.id ? String(user.id) : '') : creatorParam;
   const q = searchParams.get('q') || '';
   const requestedSort = searchParams.get('sort');
   const sort = SORTS.includes(requestedSort) ? requestedSort : 'new';
@@ -56,13 +59,14 @@ export default function ForumThreadsPage() {
   const params = useMemo(() => ({
     threads: {
       ...(categoryId ? { category_id: categoryId } : {}),
+      ...(creatorId ? { creatorId } : {}),
       ...(q ? { q } : {}),
       sort,
       page,
       limit,
     },
     categories: { page: 1, limit: 100 },
-  }), [categoryId, q, sort, page, limit]);
+  }), [categoryId, creatorId, q, sort, page, limit]);
   const { sections, retry } = useAsyncSections(loaders, params);
   const threadSection = sections.threads;
   const categorySection = sections.categories;
@@ -76,6 +80,7 @@ export default function ForumThreadsPage() {
   const canManage = (row) => canWrite && (String(row.creatorId) === String(user.id) || canModerate);
 
   useEffect(() => { setQuery(q); }, [q]);
+  useEffect(() => { setPage(1); }, [creatorId, categoryId]);
 
   const closeDialog = () => setDialog(null);
   const showStatus = (message, tone = 'success') => setStatus({ title: t('forum.statusTitle'), message, tone });
@@ -104,9 +109,10 @@ export default function ForumThreadsPage() {
     setPage(1);
   };
 
-  const threadHref = (nextCategoryId, nextSort = sort) => {
+  const threadHref = (nextCategoryId, nextSort = sort, nextCreator = creatorParam) => {
     const next = new URLSearchParams();
     if (nextCategoryId) next.set('category_id', nextCategoryId);
+    if (nextCreator) next.set('creatorId', nextCreator);
     if (q) next.set('q', q);
     if (nextSort && nextSort !== 'new') next.set('sort', nextSort);
     const query = next.toString();
@@ -259,14 +265,21 @@ export default function ForumThreadsPage() {
           />
         )}
         filters={(
-          <InlineSearchBox
-            label={t('forum.search')}
-            value={query}
-            disabled={threadSection.loading}
-            onChange={setQuery}
-            onApply={applySearch}
-            onClear={clearSearch}
-          />
+          <>
+            <InlineSearchBox
+              label={t('forum.search')}
+              value={query}
+              disabled={threadSection.loading}
+              onChange={setQuery}
+              onApply={applySearch}
+              onClear={clearSearch}
+            />
+            {user && (
+              <Link className={isMine ? 'chip active' : 'chip'} to={isMine ? threadHref(categoryId, sort, '') : threadHref(categoryId, sort, 'self')}>
+                {t('social.myThreads', 'My Threads')}
+              </Link>
+            )}
+          </>
         )}
         state={(
           <>

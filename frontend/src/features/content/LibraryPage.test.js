@@ -11,6 +11,7 @@ jest.mock('../../api/client', () => ({
   errorMessage: (err) => err.message,
 }));
 jest.mock('../../auth/AuthContext', () => ({ useAuth: jest.fn() }));
+jest.mock('./ContentManagePanel', () => () => <div data-testid="content-manage-panel">manage-panel</div>);
 
 import api from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
@@ -79,6 +80,16 @@ describe('LibraryPage', () => {
     expect(api.get).toHaveBeenCalledWith('/contents', expect.objectContaining({
       params: expect.objectContaining({ page: 1, limit: expect.any(Number) }),
     }));
+  });
+
+  it('shows the manage panel on the My contents tab for signed-in users', async () => {
+    useAuth.mockReturnValue({ user: { id: 9, username: 'creator9' } });
+    mockList([content()]);
+
+    renderPage('/library?tab=manage');
+
+    expect(await screen.findByTestId('content-manage-panel')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'My contents' })).toBeTruthy();
   });
 
   it('loads subscribed and followed creators on the my-library tab', async () => {

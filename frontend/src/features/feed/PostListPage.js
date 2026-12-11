@@ -47,7 +47,9 @@ export default function PostListPage() {
   const { user, hasRole: canRole } = useAuth();
   const { notify } = useToast();
   const [searchParams] = useSearchParams();
-  const authorId = searchParams.get('authorId') || '';
+  const authorIdParam = searchParams.get('authorId') || '';
+  const isMine = authorIdParam === 'self';
+  const authorId = isMine ? (user?.id ? String(user.id) : '') : authorIdParam;
   const q = searchParams.get('q') || '';
   const sort = searchParams.get('sort') || '';
   const [page, setPage] = useState(1);
@@ -75,6 +77,8 @@ export default function PostListPage() {
   }), [authorId, q, sort, page]);
   const { sections, retry } = useAsyncSections(loaders, params);
   const section = sections.posts;
+
+  useEffect(() => { setPage(1); }, [authorId, q, sort]);
 
   useEffect(() => {
     if (!section.data) return;
@@ -245,9 +249,12 @@ export default function PostListPage() {
         eyebrow={t('ux.community')}
         title={t('posts.title')}
         description={t('ux.homeText')}
-        actions={q ? (
-          <Link className="chip" to="/posts">{t('common.reset')}: {q}</Link>
-        ) : null}
+        actions={(
+          <>
+            {isMine && <Link className="chip active" to="/posts">{t('social.myPosts', 'My Posts')}</Link>}
+            {q ? <Link className="chip" to="/posts">{t('common.reset')}: {q}</Link> : null}
+          </>
+        )}
       />
       {editError && !editing && <InlineAlert tone="error">{editError}</InlineAlert>}
       <EngagementNotice gate={engagement.gate} notice={engagement.notice} />

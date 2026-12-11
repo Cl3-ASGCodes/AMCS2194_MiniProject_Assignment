@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { creatorDashboard } from '../../api/modules';
+import { hasRole, useAuth } from '../../auth/AuthContext';
+import BecomeCreatorPrompt from './BecomeCreatorPrompt';
 import { RANGES, rangeParams } from '../../config/dashboard';
 import { statusLabel, statusTone } from '../../config/status';
 import PageState from '../../components/PageState';
@@ -31,6 +33,8 @@ const ACTIVITY_KEYS = {
 
 export default function CreatorDashboardPage() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const isCreator = hasRole(user, 'creator') || hasRole(user, 'admin');
   const [range, setRange] = useState('7d');
   const debouncedRange = useDebouncedValue(range, 300);
   const [supportersPage, setSupportersPage] = useState(1);
@@ -170,7 +174,7 @@ export default function CreatorDashboardPage() {
           )}
         />
       )}
-      controls={(
+      controls={isCreator ? (
         <>
           <span className="muted">{t('dashboard.range')}</span>
           <ChipFilter
@@ -180,14 +184,19 @@ export default function CreatorDashboardPage() {
             options={RANGES.map((key) => ({ value: key, label: t(`dashboard.${key}`) }))}
           />
         </>
+      ) : null}
+      alerts={(
+        <>
+          {!isCreator && <BecomeCreatorPrompt />}
+          {isCreator && failed.map(([name, section]) => (
+            <InlineAlert key={name} tone="error">
+              {t(SECTION_LABELS[name] || 'social.creatorDashboard')}: {section.error}
+              <button type="button" className="link" onClick={() => retry(name)}>{t('common.retry')}</button>
+            </InlineAlert>
+          ))}
+        </>
       )}
-      alerts={failed.length > 0 ? failed.map(([name, section]) => (
-        <InlineAlert key={name} tone="error">
-          {t(SECTION_LABELS[name] || 'social.creatorDashboard')}: {section.error}
-          <button type="button" className="link" onClick={() => retry(name)}>{t('common.retry')}</button>
-        </InlineAlert>
-      )) : null}
-      kpis={(
+      kpis={isCreator ? (
         <PageState
           loading={sections.overview.loading}
           error={sections.overview.error}
@@ -209,8 +218,8 @@ export default function CreatorDashboardPage() {
             </>
           )}
         </PageState>
-      )}
-      sections={(
+      ) : null}
+      sections={isCreator ? (
         <>
           <SectionPanel title={t('social.supporters')}>
         <PageState
@@ -310,7 +319,7 @@ export default function CreatorDashboardPage() {
         <Pagination meta={sections.activity.meta} onChange={({ page }) => setActivityPage(page)} />
       </SectionPanel>
         </>
-      )}
+      ) : null}
     />
   );
 }

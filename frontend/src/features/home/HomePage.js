@@ -38,8 +38,8 @@ export default function HomePage() {
     ['/items', t('links.items'), t('ux.explore'), 'market'],
     ['/feed', t('links.feed'), t('ux.connect'), 'feed'],
     ...(user ? [['/tips', t('links.tips'), t('ux.supportTitle'), 'gift']] : []),
-    ...(isCreator ? [['/creator/tiers', t('links.creatorTiers'), t('ux.manage'), 'studio']] : []),
-    ...(canManageItems ? [['/creator/items', t('links.creatorItems'), t('ux.manage'), 'skin']] : []),
+    ...(isCreator ? [['/tiers?creatorId=self&manage=1', t('links.creatorTiers'), t('ux.manage'), 'studio']] : []),
+    ...(canManageItems ? [['/items?creatorId=self&manage=1', t('links.creatorItems'), t('ux.manage'), 'skin']] : []),
     ...(isAdmin ? [['/admin/ads', t('links.adminAds'), t('ux.manage'), 'chart']] : []),
   ];
   return (

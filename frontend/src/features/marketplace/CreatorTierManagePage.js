@@ -10,7 +10,6 @@ import PagedState from '../../components/PagedState';
 import { useToast } from '../../components/Toast';
 import { ConfirmDialog, DataTable, EntityForm, FilterPagedTable, FormNotice, Money, PageHeader, StatusBadge, TierCard, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
-import BecomeCreatorPrompt from '../creator/BecomeCreatorPrompt';
 import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 const emptyForm = { tierName: '', price: '', benefits: '', billingCycle: 'monthly', currency: 'MYR' };
@@ -172,7 +171,6 @@ export default function CreatorTierManagePage({ embedded = false, onChanged }) {
 
   return (
     <>
-      <BecomeCreatorPrompt />
     <FilterPagedTable
       header={embedded ? null : (
         <PageHeader

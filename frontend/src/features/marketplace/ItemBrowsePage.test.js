@@ -5,7 +5,10 @@ import ItemBrowsePage from './ItemBrowsePage';
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key, i18n: { language: 'en' } }) }));
 jest.mock('../../api/client', () => ({ errorMessage: (err) => err.message }));
 jest.mock('../../api/modules', () => ({ items: { list: jest.fn() }, purchases: { quote: jest.fn() } }));
-jest.mock('../../auth/AuthContext', () => ({ useAuth: jest.fn() }));
+jest.mock('../../auth/AuthContext', () => ({
+  hasRole: (user, role) => (user?.roles || []).includes(role),
+  useAuth: jest.fn(),
+}));
 
 import { items, purchases } from '../../api/modules';
 import { useAuth } from '../../auth/AuthContext';
@@ -20,6 +23,18 @@ describe('ItemBrowsePage', () => {
     purchases.quote.mockResolvedValue({ data: { amountCharged: 45, currency: 'JPY' } });
     useAuth.mockReturnValue({ user: { id: 1, roles: ['user'], accountStatus: 'active' } });
     items.list.mockResolvedValue({ data: [{ id: 5, itemName: 'Skin', itemType: 'skin', price: 10, creatorId: 2, description: 'desc', creator: { id: 2, displayName: 'Creator Two' } }], meta: { page: 1, limit: 20, total: 1, hasMore: false } });
+  });
+
+  it('renders the item manager in manage mode for the signed-in user', async () => {
+    render(
+      <MemoryRouter initialEntries={['/items?creatorId=self&manage=1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <ItemBrowsePage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('social.myItems')).toBeTruthy();
+    expect(await screen.findByText('Skin')).toBeTruthy();
+    expect(items.list).toHaveBeenCalledWith(expect.objectContaining({ creator_id: 1 }), expect.anything());
   });
 
   it('loads items and retries on error', async () => {

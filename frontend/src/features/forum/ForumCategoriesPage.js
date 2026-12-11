@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorCode, errorMessage, fieldErrors } from '../../api/client';
 import { forum, moderation } from '../../api/modules';
@@ -18,7 +18,16 @@ const EMPTY_ROWS = [];
 export default function ForumCategoriesPage() {
   const { t } = useTranslation();
   const { user, reloadUser } = useAuth();
-  const canManageForum = ['admin', 'moderator', 'forum_moderator', 'forum_owner'].some((role) => hasRole(user, role));
+  const [searchParams] = useSearchParams();
+  const mine = searchParams.get('mine') === '1' || searchParams.get('mine') === 'true';
+  const canCreate = Boolean(user) && user.accountStatus === 'active';
+  const canManageCategory = (row) => {
+    if (!user || !row) return false;
+    if (hasRole(user, 'admin') || hasRole(user, 'moderator')) return true;
+    if (row.ownerId != null && String(row.ownerId) === String(user.id)) return true;
+    const scope = { scopeType: 'forum_category', scopeId: row.id };
+    return hasRole(user, 'forum_owner', scope) || hasRole(user, 'forum_moderator', scope);
+  };
   const [page, setPage] = useState(1);
   const limit = useResponsivePageSize({
     minItemWidth: 260,
@@ -50,9 +59,9 @@ export default function ForumCategoriesPage() {
     ),
   }), []);
   const params = useMemo(() => ({
-    categories: { page, limit },
-    moderators: { enabled: canManageForum },
-  }), [page, limit, canManageForum]);
+    categories: { page, limit, ...(mine ? { mine: 1 } : {}) },
+    moderators: { enabled: Boolean(user) },
+  }), [page, limit, mine, user]);
   const { sections, retry } = useAsyncSections(loaders, params);
   const categorySection = sections.categories;
   const moderatorSection = sections.moderators;
@@ -78,6 +87,9 @@ export default function ForumCategoriesPage() {
     setErrors({});
     try {
       await forum.createCategory({ categoryName: form.categoryName, description: form.description || undefined });
+      if (reloadUser) {
+        try { await reloadUser(); } catch (_) { /* scoped grant reload is best-effort */ }
+      }
       setForm(EMPTY_CATEGORY);
       setRowOverrides({});
       setRemovedIds([]);
@@ -232,7 +244,7 @@ export default function ForumCategoriesPage() {
         </h3>
         {row.description && <p className="clamp-two wrap-anywhere" title={typeof row.description === 'string' ? row.description : undefined}>{row.description}</p>}
         <p>{t('common.view')} <Icon name="arrowRight" size={14} /></p>
-        {canManageForum && (
+        {canManageCategory(row) && (
           <div className="forum-manage">
             <div className="actions">
               <button type="button" className="ghost" onClick={() => startEdit(row)}>{t('forum.editCategory')}</button>
@@ -251,12 +263,14 @@ export default function ForumCategoriesPage() {
       <PagedCollection
         header={(
           <>
-            {canManageForum && (
-              <div className="actions">
+            <div className="actions">
+              {canCreate && (
                 <button type="button" onClick={openCreate}>{t('forum.createCategory')}</button>
-              </div>
-            )}
-            <PageHeader eyebrow={t('ux.community')} title={t('forum.categoryTitle')} />
+              )}
+              <Link className={mine ? 'chip' : 'chip active'} to="/forum">{t('forum.categoryTitle')}</Link>
+              {user && <Link className={mine ? 'chip active' : 'chip'} to="/forum?mine=1">{t('social.myForums', 'My Forums')}</Link>}
+            </div>
+            <PageHeader eyebrow={t('ux.community')} title={mine ? t('social.myForums', 'My Forums') : t('forum.categoryTitle')} />
           </>
         )}
         state={(
@@ -271,7 +285,7 @@ export default function ForumCategoriesPage() {
               {() => (
                 <>
                   <div className="quick-grid forum-hub-grid">
-                    {rows.map((row) => (canManageForum
+                    {rows.map((row) => (canManageCategory(row)
                       ? <article className="quick-card" key={row.id}>{cardBody(row, false)}</article>
                       : <Link className="quick-card" key={row.id} to={`/forum/threads?category_id=${row.id}`}>{cardBody(row, true)}</Link>))}
                   </div>

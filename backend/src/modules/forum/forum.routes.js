@@ -7,12 +7,15 @@ const { requireAuth } = require('../../middleware/auth');
 const { requireVerifiedEmail } = require('../../middleware/guards');
 const rate = require('../../middleware/rateLimit');
 const openapi = require('../../utils/openapi');
+const AppError = require('../../utils/AppError');
 const schema = require('./forum.schema');
 const engagementSchema = require('../engagement/engagement.schema');
 const service = require('./forum.service');
 
 router.get('/categories', validate(schema.categoryList), pagination({ sortable: ['createdAt'] }), cacheResponse(60), asyncHandler(async (req, res) => {
-  const { rows, meta } = await service.listCategories(req.page);
+  const mine = ['1', 'true'].includes(req.validated.query.mine);
+  if (mine && !req.user) throw AppError.unauthorized();
+  const { rows, meta } = await service.listCategories(req.page, req.actor || req.user, mine);
   res.json({ data: rows, meta });
 }));
 

@@ -13,9 +13,15 @@ jest.mock('../../api/modules', () => ({
     income: jest.fn(),
     activity: jest.fn(),
   },
+  users: { becomeCreator: jest.fn() },
+}));
+jest.mock('../../auth/AuthContext', () => ({
+  hasRole: (user, role) => (user?.roles || []).includes(role),
+  useAuth: jest.fn(),
 }));
 
 import { creatorDashboard } from '../../api/modules';
+import { useAuth } from '../../auth/AuthContext';
 
 const renderPage = () => render(
   <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -27,6 +33,7 @@ describe('CreatorDashboardPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearAsyncSectionCache();
+    useAuth.mockReturnValue({ user: { id: 9, roles: ['creator'], accountStatus: 'active' }, reloadUser: jest.fn() });
     creatorDashboard.overview.mockResolvedValue({
       range: { from: '2026-11-14T00:00:00.000Z', to: '2026-11-21T00:00:00.000Z' },
       activeSupporters: 14,
@@ -127,6 +134,15 @@ describe('CreatorDashboardPage', () => {
     expect((await screen.findAllByText(/Supporters failed/)).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: 'common.retry' }).length).toBeGreaterThan(0);
     expect(await screen.findByText('Grace Fan')).toBeTruthy();
+  });
+
+  it('shows the become-creator prompt and hides stats for normal users', async () => {
+    useAuth.mockReturnValue({ user: { id: 10, roles: ['user'], accountStatus: 'active' }, reloadUser: jest.fn() });
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: /becomeCreator/i })).toBeTruthy();
+    expect(screen.queryByText('social.activeSupporters')).toBeNull();
+    expect(screen.queryByRole('table', { name: 'social.supporters' })).toBeNull();
   });
 
   it('shows empty states when sections have no rows', async () => {

@@ -32,12 +32,18 @@ const threadList = z.object({
   query: z.object({
     category_id: z.coerce.number().int().positive().optional(),
     categoryId: z.coerce.number().int().positive().optional(),
+    creatorId: z.coerce.number().int().positive().optional(),
+    authorId: z.coerce.number().int().positive().optional(),
     q: z.string().max(200).optional(),
     sort: z.enum(['new', 'hot', 'top']).optional(),
   }).partial(),
 });
 
-const categoryList = z.object({ query: z.object({}).partial() });
+const categoryList = z.object({
+  query: z.object({
+    mine: z.enum(['1', 'true']).optional(),
+  }).partial(),
+});
 
 const categoryUpdate = z.object({
   params: idParam.shape.params,

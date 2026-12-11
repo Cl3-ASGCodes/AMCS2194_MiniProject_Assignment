@@ -74,6 +74,19 @@ describe('ArtGalleryPage', () => {
     expect(image.getAttribute('src')).toMatch(/\/artwork-placeholders\/art-0[1-6]\.svg$/);
   });
 
+  it('filters to the signed-in user\'s own artworks with mine=1', async () => {
+    useAuth.mockReturnValue({ user: { id: 7, username: 'artist7' } });
+    mockList([artwork({ creator: { id: 7, username: 'artist7', displayName: 'Me' } })]);
+
+    renderPage('/artworks?mine=1');
+
+    expect(await screen.findByAltText('Skyline')).toBeTruthy();
+    expect(api.get).toHaveBeenCalledWith('/artworks', expect.objectContaining({
+      params: expect.objectContaining({ creatorId: 7 }),
+    }));
+    expect(screen.getByRole('button', { name: 'My Gallery' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('drives search, tag, sort and page state from the URL', async () => {
     mockList([artwork()]);
 

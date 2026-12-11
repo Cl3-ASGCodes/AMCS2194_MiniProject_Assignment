@@ -52,22 +52,25 @@ describe('Layout navigation', () => {
     useAuth.mockReturnValue({ user: { id: 1, roles: ['user', 'creator'], accountStatus: 'active' }, logout: jest.fn() });
     renderLayout();
     expect(screen.getAllByText('ux.mySpace').length).toBeGreaterThan(0);
-    ['nav.profile', 'nav.settings', 'links.subscriptions', 'links.purchases', 'links.skins', 'links.creatorTiers', 'links.creatorItems'].forEach((key) => {
+    ['nav.profile', 'nav.settings', 'links.subscriptions', 'links.purchases', 'links.skins', 'social.creatorDashboard'].forEach((key) => {
       expect(screen.getAllByText(key).length).toBeGreaterThan(0);
     });
+    expect(screen.queryByText('links.creatorTiers')).toBeNull();
+    expect(screen.queryByText('links.creatorItems')).toBeNull();
+    expect(screen.queryByText('nav.creatorContent')).toBeNull();
     expect(screen.queryByText('links.tips')).toBeNull();
     expect(screen.queryByText('ux.debug')).toBeNull();
     expect(screen.queryByText('links.dashboard')).toBeNull();
   });
 
-  it('shows Creator Hub links to normal verified users without the creator role', () => {
+  it('shows only the Creator Dashboard link to normal verified users without the creator role', () => {
     useAuth.mockReturnValue({ user: { id: 7, roles: ['user'], accountStatus: 'active' }, logout: jest.fn() });
     renderLayout();
-    ['social.creatorDashboard', 'nav.creatorContent', 'links.creatorTiers', 'links.creatorItems'].forEach((key) => {
-      expect(screen.getAllByText(key).length).toBeGreaterThan(0);
-    });
-    expect(screen.getAllByText('links.creatorTiers')[0].closest('a').getAttribute('href')).toBe('/creator/tiers');
-    expect(screen.getAllByText('nav.creatorContent')[0].closest('a').getAttribute('href')).toBe('/creator/content');
+    expect(screen.getAllByText('social.creatorDashboard').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('social.creatorDashboard')[0].closest('a').getAttribute('href')).toBe('/creator/dashboard');
+    expect(screen.queryByText('nav.creatorContent')).toBeNull();
+    expect(screen.queryByText('links.creatorTiers')).toBeNull();
+    expect(screen.queryByText('links.creatorItems')).toBeNull();
   });
 
   it('hides verified-only links from unverified users', () => {
@@ -164,7 +167,7 @@ describe('Layout navigation', () => {
     fireEvent.click(within(document.querySelector('.shell-bottom-nav')).getByRole('button', { name: 'ux.menu' }));
 
     const dialog = screen.getByRole('dialog');
-    ['nav.library', 'nav.gallery', 'links.tiers', 'links.items', 'nav.messages', 'nav.profile', 'nav.settings', 'links.creatorTiers'].forEach((key) => {
+    ['nav.library', 'nav.gallery', 'links.tiers', 'links.items', 'nav.messages', 'nav.profile', 'nav.settings', 'social.creatorDashboard'].forEach((key) => {
       expect(within(dialog).getByText(key).closest('a').getAttribute('href')).toBeTruthy();
     });
 
@@ -199,7 +202,8 @@ describe('Layout navigation', () => {
     const input = within(dialog).getByPlaceholderText('ux.searchPlaceholder');
     fireEvent.change(input, { target: { value: 'creator' } });
 
-    expect(within(dialog).getByText('links.creatorTiers')).toBeTruthy();
+    expect(within(dialog).getByText('social.creatorDashboard')).toBeTruthy();
+    expect(within(dialog).queryByText('links.creatorTiers')).toBeNull();
     expect(within(dialog).queryByText('nav.home')).toBeNull();
   });
 

@@ -28,7 +28,7 @@ describe('HomePage', () => {
     useAuth.mockReturnValue({ user: { id: 1, roles: ['admin'] } });
     renderPage();
     expect(screen.getByText('links.adminAds').closest('a').getAttribute('href')).toBe('/admin/ads');
-    expect(screen.getByText('links.creatorItems').closest('a').getAttribute('href')).toBe('/creator/items');
+    expect(screen.getByText('links.creatorItems').closest('a').getAttribute('href')).toBe('/items?creatorId=self&manage=1');
   });
 
   it('does not render the module inventory table', () => {

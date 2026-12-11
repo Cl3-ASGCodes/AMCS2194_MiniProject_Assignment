@@ -9,7 +9,6 @@ import Field from '../../components/Field';
 import PagedState from '../../components/PagedState';
 import { DataTable, EntityForm, FilterPagedTable, FormNotice, Money, PageHeader, StatusBadge, itemTypeLabel, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
-import BecomeCreatorPrompt from '../creator/BecomeCreatorPrompt';
 import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 const emptyForm = { itemName: '', description: '', price: '', itemType: 'other', mediaUrl: '' };
@@ -147,7 +146,6 @@ export default function CreatorItemManagePage({ embedded = false, onChanged }) {
 
   return (
     <>
-      <BecomeCreatorPrompt />
     <FilterPagedTable
       header={embedded ? null : (
         <PageHeader

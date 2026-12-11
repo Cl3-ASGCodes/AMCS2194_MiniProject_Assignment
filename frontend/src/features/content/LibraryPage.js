@@ -11,6 +11,7 @@ import { ChipFilter, EmptyState, PageHeader, Tabs } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 import ContentCard from './ContentCard';
+import ContentManagePanel from './ContentManagePanel';
 import { GENRES, genreLabel } from './genres';
 
 const TYPES = ['comic', 'manga', 'novel', 'other'];
@@ -25,7 +26,8 @@ export default function LibraryPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const tab = searchParams.get('tab') === 'mine' ? 'mine' : 'browse';
+  const tabParam = searchParams.get('tab');
+  const tab = tabParam === 'mine' || tabParam === 'manage' ? tabParam : 'browse';
   const q = searchParams.get('q') || '';
   const type = TYPES.includes(searchParams.get('type')) ? searchParams.get('type') : '';
   const genre = searchParams.get('genre') || '';
@@ -107,7 +109,7 @@ export default function LibraryPage() {
         page,
         limit,
       },
-      skip: tab === 'mine' && !user,
+      skip: (tab === 'mine' && !user) || tab === 'manage',
     },
   }), [tab, q, type, genre, selectedTags, page, limit, user]);
 
@@ -134,10 +136,14 @@ export default function LibraryPage() {
     updateParams({ tag: next.join(',') }, { resetPage: true });
   };
 
-  const tabLabel = tab === 'mine' ? t('library.mine', 'My library') : t('library.browse', 'Browse');
-  const description = tab === 'mine'
-    ? t('library.mineDescription', 'Comics and novels from the creators you follow or subscribe to.')
-    : t('library.browseDescription', 'Discover comics and novels from creators across the platform.');
+  const tabLabel = tab === 'manage'
+    ? t('social.myContents', 'My contents')
+    : tab === 'mine' ? t('library.mine', 'My library') : t('library.browse', 'Browse');
+  const description = tab === 'manage'
+    ? t('library.manageDescription', 'Manage your own comics and novels, chapters, and drafts.')
+    : tab === 'mine'
+      ? t('library.mineDescription', 'Comics and novels from the creators you follow or subscribe to.')
+      : t('library.browseDescription', 'Discover comics and novels from creators across the platform.');
   const emptyText = tab === 'mine'
     ? t('library.emptyMine', 'Nothing here yet. Follow or subscribe to a creator to fill your library.')
     : t('library.emptyBrowse', 'No comics or novels matched your filters.');
@@ -153,10 +159,17 @@ export default function LibraryPage() {
         tabs={[
           { value: 'browse', label: t('library.browse', 'Browse') },
           { value: 'mine', label: t('library.mine', 'My library') },
+          ...(user ? [{ value: 'manage', label: t('social.myContents', 'My contents') }] : []),
         ]}
       />
 
-      {tab === 'mine' && !user ? (
+      {tab === 'manage' ? (
+        user ? <ContentManagePanel /> : (
+          <EmptyState text={t('library.signIn', 'Sign in to see the comics and novels from creators you support.')}>
+            <Link className="btn" to="/login">{t('nav.login', 'Sign in')}</Link>
+          </EmptyState>
+        )
+      ) : tab === 'mine' && !user ? (
         <EmptyState text={t('library.signIn', 'Sign in to see the comics and novels from creators you support.')}>
           <Link className="btn" to="/login">{t('nav.login', 'Sign in')}</Link>
         </EmptyState>

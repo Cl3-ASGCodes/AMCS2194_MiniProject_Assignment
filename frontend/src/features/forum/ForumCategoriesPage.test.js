@@ -38,7 +38,7 @@ describe('ForumCategoriesPage', () => {
     jest.clearAllMocks();
     clearAsyncSectionCache();
     jest.spyOn(window, 'confirm').mockReturnValue(true);
-    useAuth.mockReturnValue({ user: { id: 1, roles: ['admin'] }, reloadUser: jest.fn() });
+    useAuth.mockReturnValue({ user: { id: 1, roles: ['admin'], accountStatus: 'active' }, reloadUser: jest.fn() });
     forum.listCategories.mockResolvedValue({ data: [category], meta: { page: 1, limit: 20, total: 1, hasMore: false } });
     moderation.listModerators.mockResolvedValue({ data: [] });
     forum.createCategory.mockResolvedValue({ data: { id: 2, categoryName: 'Created', description: '' } });
@@ -67,6 +67,49 @@ describe('ForumCategoriesPage', () => {
     fireEvent.change(screen.getByLabelText('forum.categoryName'), { target: { value: 'Created' } });
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'forum.createCategory' }));
     await waitFor(() => expect(forum.createCategory).toHaveBeenCalledWith({ categoryName: 'Created', description: undefined }));
+  });
+
+  it('lets a regular verified user create a category and reloads their scoped grant', async () => {
+    const reloadUser = jest.fn().mockResolvedValue({});
+    useAuth.mockReturnValue({ user: { id: 5, roles: ['user'], accountStatus: 'active' }, reloadUser });
+    renderPage();
+    await screen.findByText('Announcements');
+
+    expect(screen.queryByRole('button', { name: 'forum.editCategory' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'forum.createCategory' }));
+    fireEvent.change(screen.getByLabelText('forum.categoryName'), { target: { value: 'Mine Club' } });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'forum.createCategory' }));
+
+    await waitFor(() => expect(forum.createCategory).toHaveBeenCalledWith({ categoryName: 'Mine Club', description: undefined }));
+    await waitFor(() => expect(reloadUser).toHaveBeenCalled());
+  });
+
+  it('shows manage controls only on the signed-in user\'s own categories', async () => {
+    useAuth.mockReturnValue({ user: { id: 5, roles: ['user'], accountStatus: 'active' }, reloadUser: jest.fn() });
+    forum.listCategories.mockResolvedValue({
+      data: [
+        { ...category, ownerId: 5 },
+        { id: 2, categoryName: 'Others Den', description: '', ownerId: 99 },
+      ],
+      meta: { page: 1, limit: 20, total: 2, hasMore: false },
+    });
+    renderPage();
+    await screen.findByText('Announcements');
+    await screen.findByText('Others Den');
+
+    expect(screen.getAllByRole('button', { name: 'forum.editCategory' })).toHaveLength(1);
+  });
+
+  it('passes mine=1 when the My Forums filter is active', async () => {
+    const renderMine = () => render(
+      <MemoryRouter initialEntries={['/forum?mine=1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <ForumCategoriesPage />
+      </MemoryRouter>,
+    );
+    useAuth.mockReturnValue({ user: { id: 5, roles: ['user'], accountStatus: 'active' }, reloadUser: jest.fn() });
+    renderMine();
+    await screen.findByText('Announcements');
+    expect(forum.listCategories).toHaveBeenCalledWith(expect.objectContaining({ mine: 1 }), expect.anything());
   });
 
   it('lets an admin edit a category from a dialog and renders the resulting name', async () => {

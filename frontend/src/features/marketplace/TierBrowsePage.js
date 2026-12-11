@@ -15,6 +15,7 @@ import useAsyncSections from '../../hooks/useAsyncSections';
 import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 import SubscribeDialog from './SubscribeDialog';
 import TipModal from './TipModal';
+import CreatorTierManagePage from './CreatorTierManagePage';
 
 const SORTS = [
   { value: 'createdAt', dir: 'desc', label: 'common.sortNewest' },
@@ -25,10 +26,30 @@ const SORTS = [
 export default function TierBrowsePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const manage = searchParams.get('manage') === '1';
+  if (manage && user) {
+    return (
+      <>
+        <PageHeader
+          eyebrow={t('ux.manage')}
+          title={t('social.myTiers', 'My Tiers')}
+          description={t('ux.creatorFeeText')}
+        />
+        <CreatorTierManagePage embedded />
+      </>
+    );
+  }
+  const creatorId = searchParams.get('creatorId') === 'self' ? (user?.id || '') : (searchParams.get('creatorId') || '');
+  return <TierBrowseContent creatorId={String(creatorId)} />;
+}
+
+function TierBrowseContent({ creatorId = '' }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
   const { notify } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const q = searchParams.get('q') || '';
-  const creatorId = searchParams.get('creatorId') || '';
   const requestedSort = searchParams.get('sort') || 'createdAt';
   const sort = SORTS.some((entry) => entry.value === requestedSort) ? requestedSort : 'createdAt';
   const dir = searchParams.get('dir') === 'asc' ? 'asc' : 'desc';

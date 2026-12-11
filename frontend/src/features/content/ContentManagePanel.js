@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
-import BecomeCreatorPrompt from '../creator/BecomeCreatorPrompt';
 import ContentModal from './ContentModal';
 import ChapterModal from './ChapterModal';
 import { contentGenres, contentTagObjects } from './ContentCard';
@@ -48,7 +47,6 @@ export default function ContentManagePanel({ onChanged }) {
 
   return (
     <div>
-      <BecomeCreatorPrompt />
       <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: 12 }}>
         <button onClick={() => setContentModal({ open: true, data: null })}>{t('content.new', '+ New Series/Novel')}</button>
       </div>

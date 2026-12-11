@@ -12,6 +12,7 @@ import PagedState from '../../components/PagedState';
 import { FilterPagedGrid, FilterRail, ItemCard, PageHeader, itemTypeLabel, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useResponsivePageSize, { shellReserve } from '../../hooks/useResponsivePageSize';
+import CreatorItemManagePage from './CreatorItemManagePage';
 
 const ITEM_TYPES = ['', 'commission', 'skin', 'tip', 'other'];
 const SORTS = [
@@ -36,9 +37,29 @@ const itemMinWidth = (width) => (width <= 768 ? 160 : 210);
 export default function ItemBrowsePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const manage = searchParams.get('manage') === '1';
+  if (manage && user) {
+    return (
+      <>
+        <PageHeader
+          eyebrow={t('ux.manage')}
+          title={t('social.myItems', 'My Items')}
+          description={t('checkout.ownershipNote')}
+        />
+        <CreatorItemManagePage embedded />
+      </>
+    );
+  }
+  const creatorId = searchParams.get('creatorId') === 'self' ? (user?.id || '') : (searchParams.get('creatorId') || '');
+  return <ItemBrowseContent creatorId={String(creatorId)} />;
+}
+
+function ItemBrowseContent({ creatorId = '' }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const q = searchParams.get('q') || '';
-  const creatorId = searchParams.get('creatorId') || '';
   const itemType = searchParams.get('type') || '';
   const requestedSort = searchParams.get('sort') || 'createdAt';
   const sort = SORTS.some((entry) => entry.value === requestedSort) ? requestedSort : 'createdAt';
