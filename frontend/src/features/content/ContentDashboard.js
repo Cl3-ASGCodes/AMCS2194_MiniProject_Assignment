@@ -22,10 +22,11 @@ export default function ContentDashboard() {
   const fetchMyContent = async () => {
     setLoading(true);
     try {
-      // The backend list allows status filter, but to get ONLY my content, we rely on the fact that we are fetching all and filtering client side, 
-      // OR we need a creatorId filter in the backend. Assuming we filter client side based on creatorId:
-      const res = await api.get('/contents', { params: { limit: 50 } });
-      setContents(res.data.data.filter(c => c.creatorId === user.id));
+      // creatorId=self makes the backend return ALL of my rows (drafts and
+      // hidden included), not just published ones. Without it the list is
+      // force-filtered to status=published and new drafts never show up.
+      const res = await api.get('/contents', { params: { creatorId: user.id, limit: 50 } });
+      setContents(res.data.data.filter(c => String(c.creatorId) === String(user.id)));
     } catch (err) { alert(errorMessage(err)); } 
     finally { setLoading(false); }
   };

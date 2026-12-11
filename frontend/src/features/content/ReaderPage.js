@@ -139,20 +139,22 @@ export default function ReaderPage() {
       </div>
 
       <div className="reader-content" style={{ display: 'flex', justifyContent: 'center', background: '#09090b', padding: '24px 0', borderRadius: '8px', border: '1px solid #27272a' }}>
-        {isNovel ? (
+        {currentChapter.pages && currentChapter.pages.length > 0 ? (
+          <div className="comic-pages" style={{ width: '800px', maxWidth: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+            {currentChapter.pages.map(p => (
+              <img key={p.pageNumber} src={p.mediaUrl} alt={`Page ${p.pageNumber}`} loading="lazy" style={{ width: '100%', height: 'auto', display: 'block' }} />
+            ))}
+          </div>
+        ) : isNovel ? (
           <div className="novel-content" style={{ maxWidth: '750px', padding: '0 24px', lineHeight: '1.8', fontSize: '18px', color: '#f4f4f5' }}>
             {currentChapter.contentBody}
           </div>
-        ) : (
+        ) : currentChapter.mediaUrl ? (
           <div className="comic-pages" style={{ width: '800px', maxWidth: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-            {currentChapter.pages && currentChapter.pages.length > 0 ? (
-              currentChapter.pages.map(p => (
-                <img key={p.pageNumber} src={p.mediaUrl} alt={`Page ${p.pageNumber}`} loading="lazy" style={{ width: '100%', height: 'auto', display: 'block' }} />
-              ))
-            ) : (
-              <img src={currentChapter.mediaUrl} alt="Comic chapter" style={{ width: '100%', maxWidth: '800px', height: 'auto', display: 'block' }} />
-            )}
+            <img src={currentChapter.mediaUrl} alt="Comic chapter" style={{ width: '100%', maxWidth: '800px', height: 'auto', display: 'block' }} />
           </div>
+        ) : (
+          <p className="muted">{t('reader.emptyChapter', 'This chapter has no pages yet.')}</p>
         )}
       </div>
 

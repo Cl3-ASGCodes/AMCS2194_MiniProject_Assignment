@@ -294,34 +294,37 @@ export default function ReaderOverlay({ contentId, chapterNumber, onClose }) {
                       border: '1px solid #27272a',
                     }}
                   >
-                    {isNovel ? (
+                    {chapter.pages && chapter.pages.length > 0 ? (
+                      <div
+                        className="comic-pages"
+                        style={{ width: '800px', maxWidth: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}
+                      >
+                        {chapter.pages.map((page) => (
+                          <img
+                            key={page.pageNumber}
+                            src={page.mediaUrl}
+                            alt={`Page ${page.pageNumber}`}
+                            loading="lazy"
+                            style={{ width: '100%', height: 'auto', display: 'block' }}
+                          />
+                        ))}
+                      </div>
+                    ) : isNovel ? (
                       <div
                         className="novel-content"
                         style={{ maxWidth: '750px', padding: '0 24px', lineHeight: 1.8, fontSize: '18px', color: '#f4f4f5', whiteSpace: 'pre-wrap' }}
                       >
                         {chapter.contentBody || t('reader.emptyChapter', 'This chapter has no text yet.')}
                       </div>
-                    ) : (
+                    ) : chapter.mediaUrl ? (
                       <div
                         className="comic-pages"
                         style={{ width: '800px', maxWidth: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}
                       >
-                        {chapter.pages && chapter.pages.length > 0 ? (
-                          chapter.pages.map((page) => (
-                            <img
-                              key={page.pageNumber}
-                              src={page.mediaUrl}
-                              alt={`Page ${page.pageNumber}`}
-                              loading="lazy"
-                              style={{ width: '100%', height: 'auto', display: 'block' }}
-                            />
-                          ))
-                        ) : chapter.mediaUrl ? (
-                          <img src={chapter.mediaUrl} alt="Comic chapter" style={{ width: '100%', maxWidth: '800px', height: 'auto', display: 'block' }} />
-                        ) : (
-                          <p className="muted">{t('reader.emptyChapter', 'This chapter has no pages yet.')}</p>
-                        )}
+                        <img src={chapter.mediaUrl} alt="Comic chapter" style={{ width: '100%', maxWidth: '800px', height: 'auto', display: 'block' }} />
                       </div>
+                    ) : (
+                      <p className="muted">{t('reader.emptyChapter', 'This chapter has no pages yet.')}</p>
                     )}
                   </div>
                 ) : null}

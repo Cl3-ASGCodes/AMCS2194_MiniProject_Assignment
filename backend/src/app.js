@@ -19,7 +19,14 @@ app.set('trust proxy', 1); // behind Caddy / nginx
 app.use(serverTiming);
 app.use(requestId);
 app.use(requestLogger);
-app.use(helmet());
+// upgrade-insecure-requests must stay off: deployments may be served over
+// plain HTTP (local Tailscale/LAN demo, EC2 :80) and the directive makes
+// browsers rewrite http:// upload/media fetches to https://, which those
+// hosts cannot serve (requests then die with status 0 before reaching us).
+app.use(helmet({
+  contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
+  hsts: env.NODE_ENV === 'production' ? undefined : false,
+}));
 app.use(cors({ origin: corsOptions.origin, credentials: true }));
 if (env.NODE_ENV !== 'production') app.use('/dev', require('./modules/devtools/devtools.static')); // tester page
 

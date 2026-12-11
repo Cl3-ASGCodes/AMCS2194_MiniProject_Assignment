@@ -554,6 +554,7 @@ th { color:var(--mut); font-size:12px; font-weight:700; }
 .lib-genre-button:hover, .lib-genre-link:hover { border-color: var(--acc); }
 .lib-genre-more { color: var(--fg); }
 .genre-picker { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; }
+.chapter-source-options { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; }
 .lib-creator { font-size: 12px; color: var(--mut); min-width: 0; }
 
 /* Content detail (/contents/:contentId) */

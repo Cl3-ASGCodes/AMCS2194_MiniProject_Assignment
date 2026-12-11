@@ -63,10 +63,18 @@ describe('ContentDashboard', () => {
     ]);
 
     expect(await screen.findByText('Skyline Harbor')).toBeTruthy();
+    expect(api.get).toHaveBeenCalledWith('/contents', { params: { creatorId: 9, limit: 50 } });
     expect(screen.getByText('Mystery')).toBeTruthy();
     expect(screen.getByText('Drama')).toBeTruthy();
     expect(screen.getByText('#harbor-noir')).toBeTruthy();
     expect(screen.queryByText('Someone Else')).toBeNull();
+  });
+
+  it('shows draft rows so newly created series are visible in Creator Hub', async () => {
+    renderDashboard([own({ id: 10, title: 'Brand New Draft', status: 'draft' })]);
+
+    expect(await screen.findByText('Brand New Draft')).toBeTruthy();
+    expect(screen.getByText('draft')).toBeTruthy();
   });
 
   it('renders cleanly when a row has no genres or tags', async () => {

@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { Op } = require('sequelize');
 const {
   Content, Chapter, ChapterPage, User, sequelize, Follow, SubscriptionTier, UserSubscription, Tag, Tagging,
@@ -8,6 +9,8 @@ const sanitize = require('../../utils/sanitize');
 const AppError = require('../../utils/AppError');
 const logger = require('../../utils/logger');
 const uploads = require('../uploads/uploads.service');
+const pdfConverter = require('../../services/pdfConverter');
+const imageModeration = require('../../services/imageModeration');
 const tagsSvc = require('../../services/tags');
 const { GENRES, resolveGenres } = require('./genres');
 
@@ -27,6 +30,51 @@ async function assertCanRead(content, user) {
   }
   if (content.isMature && !user) throw AppError.unauthorized('Sign in to view mature content');
 }
+
+async function removeStorageKeys(keys) {
+  await Promise.all([...new Set((keys || []).filter(Boolean))].map((key) => (
+    storage.remove(key).catch((err) => logger.warn('storage cleanup failed', { key, err: err.message }))
+  )));
+}
+
+// Convert an uploaded chapter PDF into stored page images. Each generated
+// image is moderated before the chapter references it; on any failure the
+// partially uploaded pages are removed and the caller's DB rows stay intact.
+async function convertPdfUpload(actor, pdfKey) {
+  const stored = await storage.getObjectBuffer(pdfKey);
+  if (!stored?.buffer) throw AppError.badRequest('PDF file was not uploaded');
+
+  const converted = await pdfConverter.convertPdfToImages(stored.buffer);
+  const uploadedKeys = [];
+  const pages = [];
+  try {
+    for (const page of converted) {
+      const key = `page/${actor.id}/${crypto.randomUUID()}-p${page.pageNumber}.webp`;
+      // eslint-disable-next-line no-await-in-loop
+      await storage.putObjectBuffer(key, page.buffer, page.contentType);
+      uploadedKeys.push(key);
+
+      // eslint-disable-next-line no-await-in-loop
+      const scan = await imageModeration.scanKey(key);
+      if (!scan.allowed) {
+        throw new AppError(422, 'IMAGE_MODERATION_BLOCKED', 'A generated PDF page failed moderation checks');
+      }
+      pages.push({ key, width: page.width, height: page.height });
+    }
+    return pages;
+  } catch (err) {
+    await removeStorageKeys(uploadedKeys);
+    throw err;
+  }
+}
+
+const pageRows = (chapterId, pages) => (pages || []).map((p, i) => ({
+  chapterId,
+  pageNumber: i + 1,
+  mediaUrl: p.key,
+  width: p.width ?? null,
+  height: p.height ?? null,
+}));
 
 /* ---------- CREATE ---------- */
 exports.createContent = async (req, actor, body) => {
@@ -62,27 +110,39 @@ exports.addChapter = async (req, actor, contentId, body) => {
 
   if (body.mediaKey) await uploads.assertOwnedKey({ id: actor.id }, body.mediaKey, 'page');
   for (const p of body.pages || []) await uploads.assertOwnedKey({ id: actor.id }, p.key, 'page');
+  if (body.pdfKey) await uploads.assertOwnedKey({ id: actor.id }, body.pdfKey, 'pdf');
 
-  const chapter = await Chapter.create({
-    contentId: content.id,
-    chapterNumber: body.chapterNumber,
-    title: body.title ? sanitize.plain(body.title, 255) : null,
-    contentBody: body.contentBody ?? null,
-    mediaUrl: body.mediaKey || null,
-    publishedAt: body.publishedAt
-      ? new Date(body.publishedAt)
-      : (content.status === 'published' ? new Date() : null),
-  });
+  let generatedPages = [];
+  let chapter;
+  try {
+    if (body.pdfKey) generatedPages = await convertPdfUpload(actor, body.pdfKey);
 
-  if (body.pages?.length) {
-    await ChapterPage.bulkCreate(body.pages.map((p, i) => ({
-      chapterId: chapter.id,
-      pageNumber: i + 1,
-      mediaUrl: p.key,
-      width: p.width ?? null,
-      height: p.height ?? null,
-    })));
+    chapter = await sequelize.transaction(async (transaction) => {
+      const created = await Chapter.create({
+        contentId: content.id,
+        chapterNumber: body.chapterNumber,
+        title: body.title ? sanitize.plain(body.title, 255) : null,
+        contentBody: body.pdfKey ? null : (body.contentBody ?? null),
+        mediaUrl: body.mediaKey || null,
+        publishedAt: body.publishedAt
+          ? new Date(body.publishedAt)
+          : (content.status === 'published' ? new Date() : null),
+      }, { transaction });
+
+      const pageInputs = body.pdfKey ? generatedPages : body.pages;
+      if (pageInputs?.length) {
+        await ChapterPage.bulkCreate(pageRows(created.id, pageInputs), { transaction });
+      }
+      return created;
+    });
+  } catch (err) {
+    await removeStorageKeys(generatedPages.map((p) => p.key));
+    if (body.pdfKey) await removeStorageKeys([body.pdfKey]);
+    throw err;
   }
+
+  // The PDF was only a transport format: pages now live as images.
+  if (body.pdfKey) await removeStorageKeys([body.pdfKey]);
 
   await audit.record(req, 'content.chapter.create', 'chapter', chapter.id);
   return chapter;
@@ -224,9 +284,17 @@ exports.getFacets = async () => {
 
 exports.listContent = async (query, user) => {
   const where = applyFilters(query);
-  if (query.status) {
+  if (query.creatorId) where.creatorId = query.creatorId;
+  const privileged = user && (user.role === 'admin' || user.role === 'moderator');
+  // A creator listing their own works (Creator Hub passes creatorId=self)
+  // sees every status so drafts/hidden pieces stay manageable; everyone
+  // else only ever sees published rows — even if they pass ?status=draft
+  // or someone else's creatorId.
+  const ownList = user && query.creatorId && String(query.creatorId) === String(user.id);
+  const canSeeAllStatuses = privileged || ownList;
+  if (query.status && canSeeAllStatuses) {
     where.status = query.status;
-  } else if (!user || (user.role !== 'admin' && user.role !== 'moderator')) {
+  } else if (!canSeeAllStatuses) {
     where.status = 'published';
   }
   await applyTaxonomyFilters(where, query);
@@ -370,6 +438,12 @@ exports.updateChapter = async (req, actor, contentId, chapterNumber, body) => {
   const chapter = await Chapter.findOne({ where: { contentId, chapterNumber } });
   if (!chapter) throw AppError.notFound('Chapter not found');
 
+  const existingPages = await ChapterPage.findAll({
+    where: { chapterId: chapter.id },
+    attributes: ['mediaUrl'],
+  });
+  const existingPageKeys = existingPages.map((p) => p.mediaUrl).filter(Boolean);
+
   const patch = {};
   if ('title' in body) patch.title = body.title === null ? null : sanitize.plain(body.title, 255);
   if ('contentBody' in body) patch.contentBody = body.contentBody;
@@ -379,21 +453,42 @@ exports.updateChapter = async (req, actor, contentId, chapterNumber, body) => {
     if (body.mediaKey) await uploads.assertOwnedKey({ id: actor.id }, body.mediaKey, 'page');
     patch.mediaUrl = body.mediaKey;
   }
-
-  await chapter.update(patch);
-
+  if (body.pdfKey) await uploads.assertOwnedKey({ id: actor.id }, body.pdfKey, 'pdf');
   if (Array.isArray(body.pages)) {
     for (const p of body.pages) await uploads.assertOwnedKey({ id: actor.id }, p.key, 'page');
-    await ChapterPage.destroy({ where: { chapterId: chapter.id } });
-    if (body.pages.length) {
-      await ChapterPage.bulkCreate(body.pages.map((p, i) => ({
-        chapterId: chapter.id,
-        pageNumber: i + 1,
-        mediaUrl: p.key,
-        width: p.width ?? null,
-        height: p.height ?? null,
-      })));
+  }
+
+  let generatedPages = [];
+  let replacementPages;
+  try {
+    if (body.pdfKey) {
+      generatedPages = await convertPdfUpload(actor, body.pdfKey);
+      replacementPages = generatedPages;
+      patch.contentBody = null;
+    } else if (Array.isArray(body.pages)) {
+      replacementPages = body.pages;
+      patch.contentBody = null;
     }
+
+    await sequelize.transaction(async (transaction) => {
+      await chapter.update(patch, { transaction });
+      if (replacementPages) {
+        await ChapterPage.destroy({ where: { chapterId: chapter.id }, transaction });
+        if (replacementPages.length) {
+          await ChapterPage.bulkCreate(pageRows(chapter.id, replacementPages), { transaction });
+        }
+      }
+    });
+  } catch (err) {
+    await removeStorageKeys(generatedPages.map((p) => p.key));
+    if (body.pdfKey) await removeStorageKeys([body.pdfKey]);
+    throw err;
+  }
+
+  if (body.pdfKey) await removeStorageKeys([body.pdfKey]);
+  if (replacementPages) {
+    const retained = new Set(replacementPages.map((p) => p.key));
+    await removeStorageKeys(existingPageKeys.filter((key) => !retained.has(key)));
   }
 
   await audit.record(req, 'content.chapter.update', 'chapter', chapter.id);

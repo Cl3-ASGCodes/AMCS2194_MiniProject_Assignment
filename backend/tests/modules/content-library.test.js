@@ -11,14 +11,15 @@ describeDb('Content library', () => {
   let stranger;
   let followedContent;
   let subscribedContent;
+  let draftContent;
   let tier;
   const contentIds = [];
 
-  const createContent = async (creator, title, { type = 'comic', chapters = 0 } = {}) => {
+  const createContent = async (creator, title, { type = 'comic', chapters = 0, status = 'published' } = {}) => {
     const response = await request(app)
       .post('/api/v1/contents')
       .set('Authorization', bearer(creator))
-      .send({ title, contentType: type, status: 'published' });
+      .send({ title, contentType: type, status });
 
     expect(response.status).toBe(201);
     const content = response.body.data;
@@ -44,6 +45,7 @@ describeDb('Content library', () => {
     const stamp = Date.now();
     followedContent = await createContent(followedCreator, `Followed library ${stamp}`, { chapters: 2 });
     subscribedContent = await createContent(subscribedCreator, `Subscribed library ${stamp}`, { type: 'novel', chapters: 1 });
+    draftContent = await createContent(followedCreator, `Draft library ${stamp}`, { status: 'draft' });
 
     await Follow.create({ followerId: reader.id, followingId: followedCreator.id });
 
@@ -116,6 +118,42 @@ describeDb('Content library', () => {
   test('requires authentication', async () => {
     const response = await request(app).get('/api/v1/contents/library');
     expect(response.status).toBe(401);
+  });
+
+  test('creator listing their own works (creatorId=self) also sees drafts', async () => {
+    const response = await request(app)
+      .get(`/api/v1/contents?creatorId=${followedCreator.id}&limit=50`)
+      .set('Authorization', bearer(followedCreator));
+
+    expect(response.status).toBe(200);
+    const ids = response.body.data.map((row) => row.id);
+    expect(ids).toEqual(expect.arrayContaining([followedContent.id, draftContent.id]));
+  });
+
+  test('creator can filter their own list by status', async () => {
+    const response = await request(app)
+      .get(`/api/v1/contents?creatorId=${followedCreator.id}&status=draft&limit=50`)
+      .set('Authorization', bearer(followedCreator));
+
+    expect(response.status).toBe(200);
+    const ids = response.body.data.map((row) => row.id);
+    expect(ids).toContain(draftContent.id);
+    expect(ids).not.toContain(followedContent.id);
+  });
+
+  test('strangers never see drafts via creatorId or status filters', async () => {
+    const byCreator = await request(app)
+      .get(`/api/v1/contents?creatorId=${followedCreator.id}&limit=50`)
+      .set('Authorization', bearer(stranger));
+    expect(byCreator.status).toBe(200);
+    expect(byCreator.body.data.map((row) => row.id)).not.toContain(draftContent.id);
+
+    const byStatus = await request(app)
+      .get('/api/v1/contents?status=draft&limit=50')
+      .set('Authorization', bearer(stranger));
+    expect(byStatus.status).toBe(200);
+    expect(byStatus.body.data.map((row) => row.id)).not.toContain(draftContent.id);
+    expect(byStatus.body.data.every((row) => row.status === 'published')).toBe(true);
   });
 
   test('browse list returns chapter counts and creator identity', async () => {

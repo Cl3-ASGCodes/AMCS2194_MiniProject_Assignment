@@ -10,6 +10,13 @@ test('health', async () => {
   expect(r.headers['server-timing']).toMatch(/app;dur=/);
 });
 
+test('security headers do not force insecure-request upgrades', async () => {
+  const r = await request(app).get('/health');
+  // Plain-HTTP deployments (local demo, EC2 :80) must not be rewritten to
+  // https:// by the CSP, or same-origin uploads die before reaching nginx.
+  expect(r.headers['content-security-policy'] || '').not.toContain('upgrade-insecure-requests');
+});
+
 test('unknown route -> 404 json', async () => {
   const r = await request(app).get('/api/v1/nope');
   expect(r.status).toBe(404);
@@ -28,12 +35,34 @@ test('presign validates body', async () => {
   expect(r.body.error.code).toBe('VALIDATION');
 });
 
+test('presign accepts PDF uploads only with the pdf kind', async () => {
+  const r = await request(app).post('/api/v1/uploads/presign').set('Authorization', `Bearer ${token}`)
+    .send({ kind: 'pdf', contentType: 'application/pdf', size: 2048 });
+  expect(r.status).toBe(201);
+  expect(r.body.data.key).toMatch(/^pdf\/1\/.+\.pdf$/);
+
+  const wrongType = await request(app).post('/api/v1/uploads/presign').set('Authorization', `Bearer ${token}`)
+    .send({ kind: 'pdf', contentType: 'image/png', size: 2048 });
+  expect(wrongType.status).toBe(400);
+}, 20_000);
+
 test('presign returns a key under the caller folder', async () => {
   const r = await request(app).post('/api/v1/uploads/presign').set('Authorization', `Bearer ${token}`)
     .send({ kind: 'artwork', contentType: 'image/png', size: 1000 });
   expect(r.status).toBe(201);
   expect(r.body.data.key).toMatch(/^artwork\/1\/.+\.png$/);
-});
+}, 20_000);
+
+test('presign signs upload URLs for the browser origin in local storage mode', async () => {
+  // Page opened at http://localhost:3000 while S3_PUBLIC_ENDPOINT points at
+  // another host (e.g. a Tailscale IP): the PUT must be signed for, and sent
+  // to, the page origin so it stays same-origin through the proxy.
+  const r = await request(app).post('/api/v1/uploads/presign').set('Authorization', `Bearer ${token}`)
+    .set('Origin', 'http://localhost:3000')
+    .send({ kind: 'cover', contentType: 'image/jpeg', size: 1000 });
+  expect(r.status).toBe(201);
+  expect(r.body.data.uploadUrl).toMatch(/^http:\/\/localhost:3000\/[^/]+\/cover\/1\/.+\.jpg\?/);
+}, 20_000);
 
 test('openapi lists registered routes', async () => {
   const r = await request(app).get('/api/v1/docs.json');

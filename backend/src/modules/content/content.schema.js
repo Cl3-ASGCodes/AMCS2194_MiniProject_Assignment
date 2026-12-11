@@ -49,6 +49,12 @@ const updateContent = z.object({
   }).partial().refine((b) => Object.keys(b).length > 0, 'Nothing to update'),
 });
 
+const chapterSources = (b) => [
+  Boolean(b.contentBody),
+  Boolean(b.pages?.length),
+  Boolean(b.pdfKey),
+].filter(Boolean).length;
+
 const createChapter = z.object({
   params: idParam.shape.params,
   body: z.object({
@@ -56,10 +62,13 @@ const createChapter = z.object({
     title:         z.string().trim().max(255).nullable().optional(),
     contentBody:   z.string().max(500_000).nullable().optional(),
     mediaKey:      z.string().max(300).nullable().optional(),
+    // A full chapter PDF (kind "pdf"). Converted server-side to page images;
+    // the source PDF is deleted after a successful conversion.
+    pdfKey:        z.string().max(300).nullable().optional(),
     pages:         z.array(page).max(500).optional(),
     publishedAt:   z.string().datetime().nullable().optional(),
-  }).refine((b) => !(b.contentBody && b.pages && b.pages.length),
-    'Provide either contentBody (novel) or pages (comic), not both'),
+  }).refine((b) => chapterSources(b) <= 1,
+    'Provide only one chapter source: contentBody (novel text), pages (images), or pdfKey (PDF)'),
 });
 
 const updateChapter = z.object({
@@ -68,14 +77,19 @@ const updateChapter = z.object({
     title:       z.string().trim().max(255).nullable(),
     contentBody: z.string().max(500_000).nullable(),
     mediaKey:    z.string().max(300).nullable(),
+    pdfKey:      z.string().max(300).nullable(),
     pages:       z.array(page).max(500),
     publishedAt: z.string().datetime().nullable(),
-  }).partial().refine((b) => Object.keys(b).length > 0, 'Nothing to update'),
+  }).partial()
+    .refine((b) => Object.keys(b).length > 0, 'Nothing to update')
+    .refine((b) => chapterSources(b) <= 1,
+      'Provide only one chapter source: contentBody (novel text), pages (images), or pdfKey (PDF)'),
 });
 
 const listContent = z.object({
   query: z.object({
     type:   z.enum(['comic', 'manga', 'novel', 'other']).optional(),
+    creatorId: z.coerce.number().int().positive().optional(),
     status: z.enum(['draft', 'published', 'hidden', 'removed']).optional(),
     q:      z.string().max(255).optional(),
     // Comma-separated genre/tag slugs (e.g. genre=fantasy,adventure&tag=isekai).
