@@ -43,9 +43,9 @@ describe('MyContentLinks', () => {
     expect(buildMyLinks(t, { gallery: 2, library: 0, tiers: 1, items: 0, posts: 3, threads: 4, forums: 5 })
       .map((link) => [link.to, link.count])).toEqual([
       ['/artworks?mine=1', 2],
-      ['/tiers?creatorId=self&manage=1', 1],
-      ['/posts?authorId=self', 3],
-      ['/forum/threads?creatorId=self', 4],
+      ['/tiers?creator=self&manage=1', 1],
+      ['/posts?author=self', 3],
+      ['/forum/threads?creator=self', 4],
       ['/forum?mine=1', 5],
     ]);
     expect(buildMyLinks(t, {})).toEqual([]);
@@ -61,7 +61,7 @@ describe('MyContentLinks', () => {
 
     expect(await screen.findByRole('link', { name: /My contents/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: /My contents/ }).getAttribute('href')).toBe('/library?tab=manage');
-    expect(screen.getByRole('link', { name: /My Posts/ }).getAttribute('href')).toBe('/posts?authorId=self');
+    expect(screen.getByRole('link', { name: /My Posts/ }).getAttribute('href')).toBe('/posts?author=self');
     expect(screen.getByRole('link', { name: /My Forums/ }).getAttribute('href')).toBe('/forum?mine=1');
     expect(screen.queryByRole('link', { name: /My Gallery/ })).toBeNull();
     expect(api.get).toHaveBeenCalledWith('/forum/categories', expect.objectContaining({

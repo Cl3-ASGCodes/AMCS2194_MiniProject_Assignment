@@ -4,6 +4,7 @@ exports.one = (report) => {
     id: row.id,
     reporterId: row.reporterId,
     reportedUserId: row.reportedUserId,
+    reportedUser: row.reportedUser || null,
     targetType: row.targetType,
     targetId: row.targetId,
     category: row.category,

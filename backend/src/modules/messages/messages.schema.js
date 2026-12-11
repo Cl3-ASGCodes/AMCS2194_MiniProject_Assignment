@@ -2,7 +2,7 @@ const { z } = require('zod');
 
 const userParams = {
   params: z.object({
-    userId: z.string().regex(/^\d+$/, 'Invalid user ID'),
+    userId: z.string().trim().min(1).max(51),
   }),
 };
 
@@ -11,7 +11,7 @@ const send = z.object({
     messageBody: z.string().min(1).max(5000), // Prevent empty messages and massive payloads
   }),
   params: z.object({
-    receiverId: z.string().regex(/^\d+$/, 'Invalid user ID'),
+    receiverId: z.string().trim().min(1).max(51),
   }),
 });
 

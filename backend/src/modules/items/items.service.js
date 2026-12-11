@@ -5,6 +5,7 @@ const AppError = require('../../utils/AppError');
 const sanitize = require('../../utils/sanitize');
 const users = require('../users/users.serializer');
 const { assertOwnerOrRole } = require('../../utils/ownership');
+const { resolveUserId } = require('../users/userTag');
 
 const escapeLike = (value) => String(value).replace(/[\\%_]/g, '\\$&');
 
@@ -17,9 +18,11 @@ const create = (creatorId, input) => MarketplaceItem.create({
   mediaUrl: input.mediaUrl || null,
 });
 
-const list = async (query, page) => {
+const list = async (query, page, currentUserId = null) => {
+  const creatorParam = query.creator ?? query.creator_id ?? query.creatorId;
+  const resolvedCreatorId = creatorParam !== undefined ? await resolveUserId(creatorParam, currentUserId) : undefined;
   const where = {
-    ...(query.creator_id && { creatorId: query.creator_id }),
+    ...(resolvedCreatorId && { creatorId: resolvedCreatorId }),
     ...(query.item_type && { itemType: query.item_type }),
   };
   if (query.q) {

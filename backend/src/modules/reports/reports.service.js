@@ -166,10 +166,15 @@ const getById = async (id, actor = null) => {
 };
 
 exports.create = async (req, userId, input) => {
+  const { resolveUserId } = require('../users/userTag');
+  if (input.targetType === 'user') input = { ...input, targetId: await resolveUserId(input.targetId, userId) };
+  else if (typeof input.targetId === 'string' && /^\d+$/.test(input.targetId.trim())) input = { ...input, targetId: Number(input.targetId) };
+  const reportedTagInput = input.reportedUser ?? input.reportedUserId;
+  const resolvedReportedUserId = reportedTagInput !== undefined ? await resolveUserId(reportedTagInput, userId) : undefined;
   // Lock the target row so two simultaneous submissions for the same target cannot both pass the duplicate check.
   const report = await sequelize.transaction(async (transaction) => {
     const target = await getTarget(input.targetType, input.targetId, { transaction, forUpdate: true });
-    const reportedUserId = input.reportedUserId || target.ownerId;
+    const reportedUserId = resolvedReportedUserId || target.ownerId;
     if (Number(reportedUserId) === Number(userId)) throw AppError.forbidden('You cannot report your own content');
 
     const duplicate = await Report.findOne({
@@ -205,20 +210,41 @@ exports.create = async (req, userId, input) => {
     targetId: report.targetId,
     category: report.category,
   });
+  if (report.reportedUserId) {
+    const reported = await User.findByPk(report.reportedUserId, { attributes: ['id', 'username', 'displayName'] });
+    if (reported && typeof report.setDataValue === 'function') {
+      report.setDataValue('reportedUser', { id: reported.id, username: reported.username, displayName: reported.displayName });
+    }
+  }
   return report;
 };
 
-exports.listMine = (userId, page, filters = {}) => {
+const attachReportedUsers = async (rows) => {
+  const ids = [...new Set((rows || []).map((r) => r.reportedUserId).filter(Boolean))];
+  if (!ids.length) return rows;
+  const users = await User.findAll({ where: { id: ids }, attributes: ['id', 'username', 'displayName'] });
+  const byId = new Map(users.map((u) => [String(u.id), { id: u.id, username: u.username, displayName: u.displayName }]));
+  (rows || []).forEach((row) => {
+    if (typeof row.setDataValue === 'function') row.setDataValue('reportedUser', byId.get(String(row.reportedUserId)) || null);
+  });
+  return rows;
+};
+
+exports.listMine = async (userId, page, filters = {}) => {
   const where = { reporterId: userId };
   if (filters.status) where.status = filters.status;
   if (filters.category) where.category = filters.category;
   if (filters.targetType) where.targetType = filters.targetType;
-  return paginate(Report, { where }, page);
+  const result = await paginate(Report, { where }, page);
+  result.rows = await attachReportedUsers(result.rows);
+  return result;
 };
 
 exports.listQueue = async (page, filters = {}, actor = null) => {
   assertModerator(actor);
-  return paginate(Report, { where: await reportWhere(filters, actor) }, page);
+  const result = await paginate(Report, { where: await reportWhere(filters, actor) }, page);
+  result.rows = await attachReportedUsers(result.rows);
+  return result;
 };
 
 exports.getById = getById;

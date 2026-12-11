@@ -84,7 +84,7 @@ describe('PublicProfilePage', () => {
     expect(creators.access).toHaveBeenCalledWith(7, expect.objectContaining({ signal: expect.anything() }));
     expect(tiers.list).toHaveBeenCalledWith({ creator_id: 7 }, expect.objectContaining({ signal: expect.anything() }));
     expect(items.list).toHaveBeenCalledWith({ creator_id: 7 }, expect.objectContaining({ signal: expect.anything() }));
-    expect(screen.getByRole('link', { name: 'social.viewCreatorFeed' }).getAttribute('href')).toBe('/posts?authorId=7');
+    expect(screen.getByRole('link', { name: 'social.viewCreatorFeed' }).getAttribute('href')).toBe('/posts?author=alice');
     expect(screen.getByRole('link', { name: /social.unlockWith/ })).toBeTruthy();
   });
 
@@ -106,7 +106,7 @@ describe('PublicProfilePage', () => {
     expect(await screen.findByRole('button', { name: 'social.following' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'social.sendTip' }));
-    expect(screen.getByTestId('tip-modal').textContent).toContain('7:Alice Art');
+    expect(screen.getByTestId('tip-modal').textContent).toContain('alice:Alice Art');
   });
 
   it('shows real tier access and subscribes with MYR flow', async () => {

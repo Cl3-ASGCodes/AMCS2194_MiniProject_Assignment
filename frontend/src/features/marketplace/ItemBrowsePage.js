@@ -51,7 +51,8 @@ export default function ItemBrowsePage() {
       </>
     );
   }
-  const creatorId = searchParams.get('creatorId') === 'self' ? (user?.id || '') : (searchParams.get('creatorId') || '');
+  const creatorParam = (searchParams.get('creator') || searchParams.get('creatorId') || '').replace(/^@+/, '');
+  const creatorId = creatorParam === 'self' ? (user?.username || 'self') : creatorParam;
   return <ItemBrowseContent creatorId={String(creatorId)} />;
 }
 
@@ -92,7 +93,7 @@ function ItemBrowseContent({ creatorId = '' }) {
   }), []);
   const params = useMemo(() => ({
     list: {
-      ...(creatorId ? { creator_id: creatorId } : {}),
+      ...(creatorId ? { creator: creatorId } : {}),
       ...(itemType ? { item_type: itemType } : {}),
       ...(q ? { q } : {}),
       sort,
@@ -128,7 +129,7 @@ function ItemBrowseContent({ creatorId = '' }) {
   const browseHref = (next = {}) => {
     const nextParams = new URLSearchParams();
     if (q) nextParams.set('q', q);
-    if (creatorId) nextParams.set('creatorId', creatorId);
+    if (creatorId) nextParams.set('creator', creatorId);
     const nextType = next.type ?? itemType;
     const nextSort = next.sort ?? sort;
     const nextDir = next.dir ?? dir;
@@ -146,7 +147,7 @@ function ItemBrowseContent({ creatorId = '' }) {
       name: item.itemName || '',
       price: item.price == null ? '' : String(item.price),
       type: item.itemType || '',
-      creatorId: item.creatorId == null ? '' : String(item.creatorId),
+      creator: item.creator?.username || (item.creatorId == null ? '' : String(item.creatorId)),
     });
     return `/checkout/${item.id}?${snapshot.toString()}`;
   };

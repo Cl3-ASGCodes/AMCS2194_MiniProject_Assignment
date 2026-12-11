@@ -25,7 +25,7 @@ export default function CheckoutPage() {
   const snapName = params.get('name') || '';
   const snapPrice = params.get('price') || '';
   const snapType = params.get('type') || '';
-  const snapCreator = params.get('creatorId') || '';
+  const snapCreator = (params.get('creator') || params.get('creatorId') || '').replace(/^@+/, '');
   const snapshotItem = useMemo(() => (snapName ? {
     itemName: snapName,
     price: snapPrice,
@@ -172,7 +172,7 @@ export default function CheckoutPage() {
                   <div className="stat-row">
                     <span><strong>{t('items.itemType')}</strong> <span className="wrap-anywhere">{itemTypeLabel(t, item?.itemType)}</span></span>
                     <span><strong>{t('common.amount')}</strong> <Money value={item?.price} currency="MYR" /></span>
-                    <span><strong>{t('ux.fromCreator')}</strong> <span className="wrap-anywhere">{item?.creator?.displayName || item?.creator?.username || item?.creatorId}</span></span>
+                    <span><strong>{t('ux.fromCreator')}</strong> <span className="wrap-anywhere">{item?.creator?.displayName || (item?.creator?.username ? `@${item.creator.username}` : item?.creatorId)}</span></span>
                   </div>
                   {quoteSections.quote.loading && <p className="muted">{t('checkout.previewLoading')}</p>}
                   {!quoteSections.quote.loading && quoteSections.quote.error && (

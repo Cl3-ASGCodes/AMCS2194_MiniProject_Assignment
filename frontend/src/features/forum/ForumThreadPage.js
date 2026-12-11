@@ -277,6 +277,7 @@ export default function ForumThreadPage() {
                   <ReportLink
                     targetType="forum_thread"
                     targetId={thread?.id}
+                    reportedUser={thread?.author?.username}
                     reportedUserId={thread?.creatorId}
                     ownerId={thread?.creatorId}
                     className="link"

@@ -157,6 +157,7 @@ export default function ContentDetailPage() {
                     <ReportLink
                       targetType="content"
                       targetId={content.id}
+                      reportedUser={content.creator?.username}
                       reportedUserId={content.creatorId ?? content.creator?.id}
                       ownerId={content.creator?.id ?? content.creatorId}
                     />

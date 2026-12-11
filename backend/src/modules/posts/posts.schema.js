@@ -31,7 +31,8 @@ const update = z.object({
 
 const list = z.object({
   query: z.object({
-    authorId: z.coerce.number().int().positive().optional(),
+    author: z.string().trim().min(1).max(51).optional(),
+    authorId: z.union([z.number().int().positive(), z.string().trim().min(1).max(51)]).optional(),
     sort: z.enum(['relevance']).optional(),
     q: z.string().trim().min(1).max(100).optional(),
   }).partial(),

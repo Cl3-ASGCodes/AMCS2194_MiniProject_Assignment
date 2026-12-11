@@ -80,7 +80,7 @@ describe('ArtworkDetailPage', () => {
     renderPage();
 
     const link = await screen.findByRole('link', { name: 'Report' });
-    expect(link.getAttribute('href')).toContain('/reports?targetType=artwork&targetId=7&reportedUserId=3');
+    expect(link.getAttribute('href')).toContain('/reports?targetType=artwork&targetId=7&reportedUser=artist');
   });
 
   it('hides the report link from the artwork owner', async () => {

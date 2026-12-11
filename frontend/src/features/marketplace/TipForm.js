@@ -41,9 +41,12 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
     if (!canAct) return;
     setBusy(true);
     try {
+      const creatorValue = String(form.creatorId || '').trim().replace(/^@+/, '');
       const data = await tips.create(
         {
-          creatorId: Number(form.creatorId),
+          ...(/^\d+$/.test(creatorValue) && Number(creatorValue) > 0
+            ? { creatorId: Number(creatorValue) }
+            : { creatorTag: creatorValue }),
           amount: Number(form.amount),
           currency,
           ...(form.country ? { country: form.country.toUpperCase() } : {}),
@@ -110,7 +113,7 @@ export default function TipForm({ creatorId = '', creatorName = '', compact = fa
             </button>
           ))}
         </div>
-        {!creatorId && <ClearableInput label={t('tips.creatorId')} type="number" min="1" value={form.creatorId} required onChange={(e) => setField('creatorId', e.target.value)} onClear={() => setField('creatorId', '')} error={errors.creatorId} />}
+        {!creatorId && <ClearableInput label={t('tips.creatorId')} value={form.creatorId} required onChange={(e) => setField('creatorId', e.target.value)} onClear={() => setField('creatorId', '')} error={errors.creatorId} />}
         <ClearableInput label={t('tips.amount')} type="number" min="0.01" step="0.01" value={form.amount} required onChange={(e) => setField('amount', e.target.value)} onClear={() => setField('amount', '')} error={errors.amount} />
         <CurrencySelect label={t('tips.currency')} value={currency} onChange={setCurrency} error={errors.currency} required />
         <ClearableInput label={t('tips.country')} value={form.country} maxLength={2} onChange={(e) => setField('country', e.target.value.toUpperCase())} onClear={() => setField('country', '')} error={errors.country} />

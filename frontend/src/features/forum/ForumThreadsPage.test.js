@@ -62,9 +62,9 @@ describe('ForumThreadsPage envelope handling', () => {
   const findThreadCard = () => screen.getAllByRole('article').find((node) => within(node).queryByText('Original title') !== null);
 
   it('resolves creatorId=self to the signed-in user', async () => {
-    renderPage('/forum/threads?creatorId=self');
+    renderPage('/forum/threads?creator=self');
     await screen.findByText('Original title');
-    expect(forum.listThreads).toHaveBeenCalledWith(expect.objectContaining({ creatorId: '1' }), expect.anything());
+    expect(forum.listThreads).toHaveBeenCalledWith(expect.objectContaining({ creator: 'self' }), expect.anything());
     expect(screen.getByRole('link', { name: 'social.myThreads' })).toBeTruthy();
   });
 

@@ -97,7 +97,7 @@ export default function ArtGalleryPage() {
       dir,
       ...(q ? { q } : {}),
       ...(tag ? { tags: tag } : {}),
-      ...(mine ? { creatorId: user.id } : {}),
+      ...(mine ? { creator: user.username || 'self' } : {}),
     },
   }), [page, limit, dir, q, tag, mine, user]);
 

@@ -82,7 +82,7 @@ describe('ArtGalleryPage', () => {
 
     expect(await screen.findByAltText('Skyline')).toBeTruthy();
     expect(api.get).toHaveBeenCalledWith('/artworks', expect.objectContaining({
-      params: expect.objectContaining({ creatorId: 7 }),
+      params: expect.objectContaining({ creator: 'artist7' }),
     }));
     expect(screen.getByRole('button', { name: 'My Gallery' }).getAttribute('aria-pressed')).toBe('true');
   });

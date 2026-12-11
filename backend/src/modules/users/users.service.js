@@ -20,7 +20,11 @@ exports.getMe = async (userId) => {
 };
 
 exports.getPublic = async (username) => {
-  const u = await User.findOne({ where: { username } });
+  const { normalizeUserTag } = require('./userTag');
+  const tag = normalizeUserTag(String(username || ''));
+  const u = await User.findOne({
+    where: sequelize.where(sequelize.fn('lower', sequelize.col('username')), tag.toLowerCase()),
+  });
   if (!u || !VISIBLE.includes(u.accountStatus)) throw AppError.notFound('User not found');
   return u;
 };

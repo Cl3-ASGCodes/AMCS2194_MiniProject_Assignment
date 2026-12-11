@@ -13,6 +13,7 @@ const pdfConverter = require('../../services/pdfConverter');
 const imageModeration = require('../../services/imageModeration');
 const tagsSvc = require('../../services/tags');
 const { GENRES, resolveGenres } = require('./genres');
+const { resolveUserId } = require('../users/userTag');
 
 async function loadOwnedOrAdmin(contentId, actor) {
   const content = await Content.findByPk(contentId);
@@ -284,7 +285,10 @@ exports.getFacets = async () => {
 
 exports.listContent = async (query, user) => {
   const where = applyFilters(query);
-  if (query.creatorId) where.creatorId = query.creatorId;
+  const creatorParam = query.creator ?? query.creatorId;
+  const resolvedCreatorId = creatorParam !== undefined ? await resolveUserId(creatorParam, user?.id) : undefined;
+  if (resolvedCreatorId) where.creatorId = resolvedCreatorId;
+  query = { ...query, creatorId: resolvedCreatorId ?? query.creatorId };
   const privileged = user && (user.role === 'admin' || user.role === 'moderator');
   // A creator listing their own works (Creator Hub passes creatorId=self)
   // sees every status so drafts/hidden pieces stay manageable; everyone

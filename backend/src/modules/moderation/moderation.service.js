@@ -123,6 +123,9 @@ const createEvidenceForReport = async (report, actorId, input = {}, options = {}
 };
 
 const createReport = async (userId, input, req) => {
+  const { resolveUserId } = require('../users/userTag');
+  if (input.targetType === 'user') input = { ...input, targetId: await resolveUserId(input.targetId, userId) };
+  else if (typeof input.targetId === 'string' && /^\d+$/.test(input.targetId.trim())) input = { ...input, targetId: Number(input.targetId) };
   let reportedUserId = null;
   if (input.targetType === 'feed_post') {
     const post = await FeedPost.findByPk(input.targetId);
@@ -136,10 +139,10 @@ const createReport = async (userId, input, req) => {
     const user = await User.findByPk(input.targetId, { attributes: ['id'] });
     if (!user) throw AppError.notFound('User not found');
     reportedUserId = input.targetId;
-  } else if (input.reportedUserId) {
-    const user = await User.findByPk(input.reportedUserId, { attributes: ['id'] });
+  } else if (input.reportedUser || input.reportedUserId) {
+    reportedUserId = await resolveUserId(input.reportedUser ?? input.reportedUserId, userId);
+    const user = await User.findByPk(reportedUserId, { attributes: ['id'] });
     if (!user) throw AppError.notFound('Reported user not found');
-    reportedUserId = input.reportedUserId;
   }
   if (reportedUserId && String(reportedUserId) === String(userId)) throw AppError.badRequest('You cannot report your own content');
   const report = await Report.create({

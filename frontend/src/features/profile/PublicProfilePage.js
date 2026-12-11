@@ -95,7 +95,7 @@ export default function PublicProfilePage({ self = false }) {
       name: item.itemName || '',
       price: item.price == null ? '' : String(item.price),
       type: item.itemType || '',
-      creatorId: item.creatorId == null ? '' : String(item.creatorId),
+      creator: item.creator?.username || (item.creatorId == null ? '' : String(item.creatorId)),
     });
     return `/checkout/${item.id}?${snapshot.toString()}`;
   };
@@ -224,10 +224,10 @@ export default function PublicProfilePage({ self = false }) {
                   <button type="button" className="btn ghost" onClick={() => setTipOpen(true)}>{t('social.sendTip')}</button>
                 )}
                 {!isSelf && profile?.id && user && (
-                  <Link className="btn ghost" to={`/messages?with=${profile.id}`}>{t('nav.messages', 'Message')}</Link>
+                  <Link className="btn ghost" to={`/messages?with=${encodeURIComponent(profile.username || profile.id)}`}>{t('nav.messages', 'Message')}</Link>
                 )}
                 {!isSelf && profile?.id && user && (
-                  <ReportForm targetType="user" targetId={profile.id} reportedUserId={profile.id} variant="modal" />
+                  <ReportForm targetType="user" targetId={profile.username || profile.id} reportedUser={profile.username} reportedUserId={profile.id} variant="modal" />
                 )}
               </div>
               {subError && <InlineAlert tone="error">{subError}</InlineAlert>}
@@ -248,7 +248,7 @@ export default function PublicProfilePage({ self = false }) {
           {tab === 'posts' && (
             <Shelf
               title={t('social.postsByCreator')}
-              actions={profile?.id ? <Link className="link" to={`/posts?authorId=${profile.id}`}>{t('social.viewCreatorFeed')}</Link> : null}
+              actions={profile?.username ? <Link className="link" to={`/posts?author=${encodeURIComponent(profile.username)}`}>{t('social.viewCreatorFeed')}</Link> : null}
             >
               <PageState
                 loading={sections.posts.loading}
@@ -262,7 +262,7 @@ export default function PublicProfilePage({ self = false }) {
                     {rows('posts').map((post) => (
                       <PostCard
                         key={post.id}
-                        post={{ ...post, subscribeTo: post.locked ? `/tiers?creatorId=${profile?.id || ''}` : post.subscribeTo }}
+                        post={{ ...post, subscribeTo: post.locked ? `/tiers?creator=${encodeURIComponent(profile?.username || '')}` : post.subscribeTo }}
                         authorLabel={t('posts.author')}
                         mediaLabel={t('posts.mediaUrl')}
                         viewLabel={t('ux.viewPost')}
@@ -271,6 +271,7 @@ export default function PublicProfilePage({ self = false }) {
                           <ReportLink
                             targetType="feed_post"
                             targetId={post.id}
+                            reportedUser={post.author?.username || profile?.username}
                             reportedUserId={post.authorId ?? profile?.id}
                             ownerId={post.authorId ?? profile?.id}
                             className="link"
@@ -284,7 +285,7 @@ export default function PublicProfilePage({ self = false }) {
             </Shelf>
           )}
           {tab === 'tiers' && (
-            <Shelf title={t('tiers.browseTitle')} actions={<Link className="link" to={`/tiers?creatorId=${profile?.id}`}>{t('common.view')}</Link>}>
+            <Shelf title={t('tiers.browseTitle')} actions={<Link className="link" to={`/tiers?creator=${encodeURIComponent(profile?.username || '')}`}>{t('common.view')}</Link>}>
               <PageState
                 loading={sections.tiers.loading || sections.access.loading}
                 error={sections.tiers.error || sections.access.error}
@@ -339,7 +340,7 @@ export default function PublicProfilePage({ self = false }) {
             </Shelf>
           )}
           {tab === 'items' && (
-            <Shelf title={t('items.title')} actions={<><CurrencySelect value={subCurrency} onChange={setSubCurrency} /><Link className="link" to={`/items?creatorId=${profile?.id}`}>{t('common.view')}</Link></>}>
+            <Shelf title={t('items.title')} actions={<><CurrencySelect value={subCurrency} onChange={setSubCurrency} /><Link className="link" to={`/items?creator=${encodeURIComponent(profile?.username || '')}`}>{t('common.view')}</Link></>}>
               <PageState
                 loading={sections.items.loading}
                 error={sections.items.error}
@@ -383,7 +384,7 @@ export default function PublicProfilePage({ self = false }) {
             onClose={() => setPendingTier(null)}
             onConfirm={confirmSubscribe}
           />
-          <TipModal open={tipOpen} onClose={() => setTipOpen(false)} creatorId={profile?.id} creatorName={creatorName} />
+          <TipModal open={tipOpen} onClose={() => setTipOpen(false)} creatorId={profile?.username || profile?.id} creatorName={creatorName} />
         </>
       )}
     </PageState>

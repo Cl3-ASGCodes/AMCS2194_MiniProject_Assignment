@@ -63,7 +63,7 @@ describe('ContentManagePanel', () => {
     ]);
 
     expect(await screen.findByText('Skyline Harbor')).toBeTruthy();
-    expect(api.get).toHaveBeenCalledWith('/contents', { params: { creatorId: 9, limit: 50 } });
+    expect(api.get).toHaveBeenCalledWith('/contents', { params: { creator: 'aria_creator', limit: 50 } });
     expect(screen.getByText('Mystery')).toBeTruthy();
     expect(screen.getByText('Drama')).toBeTruthy();
     expect(screen.getByText('#harbor-noir')).toBeTruthy();

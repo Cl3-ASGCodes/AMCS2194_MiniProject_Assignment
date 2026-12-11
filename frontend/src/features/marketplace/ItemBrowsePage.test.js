@@ -27,14 +27,14 @@ describe('ItemBrowsePage', () => {
 
   it('renders the item manager in manage mode for the signed-in user', async () => {
     render(
-      <MemoryRouter initialEntries={['/items?creatorId=self&manage=1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={['/items?creator=self&manage=1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <ItemBrowsePage />
       </MemoryRouter>,
     );
 
     expect(await screen.findByText('social.myItems')).toBeTruthy();
     expect(await screen.findByText('Skin')).toBeTruthy();
-    expect(items.list).toHaveBeenCalledWith(expect.objectContaining({ creator_id: 1 }), expect.anything());
+    expect(items.list).toHaveBeenCalledWith(expect.objectContaining({ creator: 'self' }), expect.anything());
   });
 
   it('loads items and retries on error', async () => {

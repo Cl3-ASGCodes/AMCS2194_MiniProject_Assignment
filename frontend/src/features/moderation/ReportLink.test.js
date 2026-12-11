@@ -11,7 +11,7 @@ import { useAuth } from '../../auth/AuthContext';
 
 const renderLink = (props, entry = '/artworks/7') => render(
   <MemoryRouter initialEntries={[entry]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-    <ReportLink targetType="artwork" targetId={7} reportedUserId={3} ownerId={3} {...props} />
+    <ReportLink targetType="artwork" targetId={7} reportedUser="artist" reportedUserId={3} ownerId={3} {...props} />
   </MemoryRouter>,
 );
 
@@ -26,7 +26,7 @@ describe('ReportLink', () => {
 
     const link = screen.getByRole('link', { name: 'Report' });
     const href = link.getAttribute('href');
-    expect(href).toContain('/reports?targetType=artwork&targetId=7&reportedUserId=3');
+    expect(href).toContain('/reports?targetType=artwork&targetId=7&reportedUser=artist');
     expect(href).toContain(`returnTo=${encodeURIComponent('/artworks/7')}`);
   });
 

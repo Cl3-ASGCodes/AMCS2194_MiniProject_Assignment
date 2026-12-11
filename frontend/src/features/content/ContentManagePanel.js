@@ -21,7 +21,7 @@ export default function ContentManagePanel({ onChanged }) {
   const fetchMyContent = async () => {
     setLoading(true);
     try {
-      const res = await api.get('/contents', { params: { creatorId: user.id, limit: 50 } });
+      const res = await api.get('/contents', { params: { creator: user.username || 'self', limit: 50 } });
       setContents(res.data.data.filter((c) => String(c.creatorId) === String(user.id)));
     } catch (err) { alert(errorMessage(err)); }
     finally { setLoading(false); }

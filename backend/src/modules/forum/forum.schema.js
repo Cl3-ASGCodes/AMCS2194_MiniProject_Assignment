@@ -32,8 +32,9 @@ const threadList = z.object({
   query: z.object({
     category_id: z.coerce.number().int().positive().optional(),
     categoryId: z.coerce.number().int().positive().optional(),
-    creatorId: z.coerce.number().int().positive().optional(),
-    authorId: z.coerce.number().int().positive().optional(),
+    creator: z.string().trim().min(1).max(51).optional(),
+    creatorId: z.union([z.coerce.number().int().positive(), z.string().trim().min(1).max(51)]).optional(),
+    authorId: z.union([z.coerce.number().int().positive(), z.string().trim().min(1).max(51)]).optional(),
     q: z.string().max(200).optional(),
     sort: z.enum(['new', 'hot', 'top']).optional(),
   }).partial(),
@@ -55,13 +56,16 @@ const categoryUpdate = z.object({
 
 const moderatorGrant = z.object({
   params: idParam.shape.params,
-  body: z.object({ userId: z.number().int().positive() }),
+  body: z.object({
+    userId: z.union([z.number().int().positive(), z.string().trim().min(1).max(51)]).optional(),
+    userTag: z.string().trim().min(1).max(51).optional(),
+  }).refine((b) => b.userId !== undefined || b.userTag !== undefined, 'userId or userTag is required'),
 });
 
 const moderatorRevoke = z.object({
   params: z.object({
     id: z.coerce.number().int().positive(),
-    userId: z.coerce.number().int().positive(),
+    userId: z.string().trim().min(1).max(51),
   }),
 });
 

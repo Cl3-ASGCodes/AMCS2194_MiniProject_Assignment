@@ -40,7 +40,8 @@ export default function TierBrowsePage() {
       </>
     );
   }
-  const creatorId = searchParams.get('creatorId') === 'self' ? (user?.id || '') : (searchParams.get('creatorId') || '');
+  const creatorParam = (searchParams.get('creator') || searchParams.get('creatorId') || '').replace(/^@+/, '');
+  const creatorId = creatorParam === 'self' ? (user?.username || 'self') : creatorParam;
   return <TierBrowseContent creatorId={String(creatorId)} />;
 }
 
@@ -87,7 +88,7 @@ function TierBrowseContent({ creatorId = '' }) {
   }), []);
   const listParams = useMemo(() => ({
     list: {
-      ...(creatorId ? { creator_id: creatorId } : {}),
+      ...(creatorId ? { creator: creatorId } : {}),
       ...(q ? { q } : {}),
       sort,
       dir,
@@ -164,7 +165,7 @@ function TierBrowseContent({ creatorId = '' }) {
   const browseHref = (next = {}) => {
     const nextParams = new URLSearchParams();
     if (q) nextParams.set('q', q);
-    if (creatorId) nextParams.set('creatorId', creatorId);
+    if (creatorId) nextParams.set('creator', creatorId);
     const nextSort = next.sort ?? sort;
     const nextDir = next.dir ?? dir;
     if (nextSort !== 'createdAt') nextParams.set('sort', nextSort);
@@ -296,7 +297,7 @@ function TierBrowseContent({ creatorId = '' }) {
                           </Link>
                         </h3>
                       ) : (
-                        <h3>{t('tiers.creatorId')} #{group.creatorId}</h3>
+                        <h3>{group.creator?.displayName || t('tiers.creatorId')}</h3>
                       )}
                     </div>
                     <span className="muted">{group.tiers.length} {t('links.tiers')}</span>
@@ -322,7 +323,7 @@ function TierBrowseContent({ creatorId = '' }) {
                           baseLabel={t('ux.baseAmount')}
                           priceNode={<LocalizedMoney value={tier.price} currency={currency} sourceCurrency={tier.currency || 'MYR'} />}
                           selectedCurrencyLabel={t('ux.selectedCurrency')}
-                          onTip={() => setTipTarget({ id: tier.creatorId, name: tier.creator?.displayName || tier.creator?.username || '' })}
+                          onTip={() => setTipTarget({ id: tier.creator?.username || tier.creatorId, name: tier.creator?.displayName || tier.creator?.username || '' })}
                           tipLabel={t('social.sendTip')}
                           hideCurrency
                         />

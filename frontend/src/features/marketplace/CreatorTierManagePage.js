@@ -46,7 +46,7 @@ export default function CreatorTierManagePage({ embedded = false, onChanged }) {
     },
   }), []);
   const params = useMemo(() => ({
-    list: { userId, query: { creator_id: userId, limit, ...(page > 1 ? { page } : {}) } },
+    list: { userId, query: { creator: user?.username || 'self', limit, ...(page > 1 ? { page } : {}) } },
   }), [userId, page, limit]);
   const { sections, retry, loadAll } = useAsyncSections(loaders, params, { formatError: errorMessage });
 

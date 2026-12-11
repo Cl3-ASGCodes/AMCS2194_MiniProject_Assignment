@@ -12,10 +12,11 @@ const positiveId = z.union([
 const reportCreate = z.object({
   body: z.object({
     targetType: z.enum(['content', 'artwork', 'feed_post', 'forum_thread', 'user']),
-    targetId: z.number().int().positive(),
+    targetId: z.union([z.number().int().positive(), z.string().trim().min(1).max(51)]),
     category: z.enum(['inappropriate', 'cyberbullying', 'copyright', 'scam', 'other']),
     reason: z.string().trim().min(5).max(2000),
-    reportedUserId: positiveId.optional(),
+    reportedUserId: z.union([positiveId, z.string().trim().min(1).max(51)]).optional(),
+    reportedUser: z.string().trim().min(1).max(51).optional(),
   }),
 });
 

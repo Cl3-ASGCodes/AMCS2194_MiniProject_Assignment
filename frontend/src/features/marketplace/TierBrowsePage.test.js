@@ -41,14 +41,14 @@ describe('TierBrowsePage', () => {
 
   it('renders the tier manager in manage mode for the signed-in user', async () => {
     render(
-      <MemoryRouter initialEntries={['/tiers?creatorId=self&manage=1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={['/tiers?creator=self&manage=1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <TierBrowsePage />
       </MemoryRouter>,
     );
 
     expect(await screen.findByText('social.myTiers')).toBeTruthy();
     expect(await screen.findByText('Gold')).toBeTruthy();
-    expect(tiers.list).toHaveBeenCalledWith(expect.objectContaining({ creator_id: 1 }), expect.anything());
+    expect(tiers.list).toHaveBeenCalledWith(expect.objectContaining({ creator: 'self' }), expect.anything());
   });
 
   it('loads tiers and retries on error', async () => {

@@ -26,6 +26,7 @@ export default function PostMenu({
           <ReportLink
             targetType="feed_post"
             targetId={post.id}
+            reportedUser={post.author?.username || post.username}
             reportedUserId={post.authorId}
             ownerId={post.authorId}
             className="link"

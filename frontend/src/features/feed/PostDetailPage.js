@@ -34,7 +34,11 @@ const findLockedAuthor = async (postId, signal) => {
     const listing = await posts.list({ page: 1, limit: 100 }, { signal });
     const rows = listing?.rows ?? listing?.data ?? [];
     const match = (Array.isArray(rows) ? rows : []).find((row) => String(row?.id) === String(postId));
-    return match?.authorId ?? match?.author?.id ?? match?.creatorId ?? null;
+    if (!match) return null;
+    return {
+      authorId: match.authorId ?? match.author?.id ?? match.creatorId ?? null,
+      username: match.author?.username || match.username || null,
+    };
   } catch (_) {
     return null;
   }
@@ -67,8 +71,9 @@ export default function PostDetailPage() {
         if (errorCode(err) !== 'CONTENT_LOCKED') throw err;
         const details = err?.response?.data?.error?.details || {};
         const knownAuthor = details.authorId ?? details.creatorId ?? details.post?.authorId;
-        const authorId = knownAuthor ?? await findLockedAuthor(id, signal);
-        setLocked({ authorId, details });
+        const found = details.author?.username ? null : await findLockedAuthor(id, signal);
+        const authorId = knownAuthor ?? found?.authorId ?? null;
+        setLocked({ authorId, authorUsername: found?.username || null, details });
         throw err;
       }
     },
@@ -107,8 +112,9 @@ export default function PostDetailPage() {
           : 'ux.roleUser',
   );
   const lockedTier = locked?.details?.requiredTierName;
-  const lockedTo = locked?.authorId != null
-    ? `/tiers?creatorId=${encodeURIComponent(locked.authorId)}`
+  const lockedTag = locked?.details?.author?.username || locked?.author?.username || locked?.authorUsername;
+  const lockedTo = lockedTag
+    ? `/tiers?creator=${encodeURIComponent(lockedTag)}`
     : '/tiers';
 
   const startEdit = () => {

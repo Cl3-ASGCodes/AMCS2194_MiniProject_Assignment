@@ -11,14 +11,18 @@ const posts = require('../posts/posts.service');
 router.get('/:creatorId/access', optionalAuth, validate(schema.creatorId), asyncHandler(async (req, res) => {
   res.set('Vary', 'Authorization');
   if (req.user) res.set('Cache-Control', 'private, no-store');
-  res.json({ data: await service.creatorAccess(req.params.creatorId, req.user?.id, req.actor) });
+  const { resolveUserId } = require('../users/userTag');
+  const creatorId = await resolveUserId(req.params.creatorId, req.user?.id);
+  res.json({ data: await service.creatorAccess(creatorId, req.user?.id, req.actor) });
 }));
 
 router.get('/:creatorId/posts', optionalAuth, validate(schema.creatorId), pagination({ sortable: ['createdAt'] }), asyncHandler(async (req, res) => {
   res.set('Vary', 'Authorization');
   if (req.user) res.set('Cache-Control', 'private, no-store');
-  await service.creatorAccess(req.params.creatorId, req.user?.id, req.actor);
-  const { rows, meta } = await posts.list({ authorId: req.params.creatorId }, req.page, req.actor, req.user?.id);
+  const { resolveUserId } = require('../users/userTag');
+  const creatorId = await resolveUserId(req.params.creatorId, req.user?.id);
+  await service.creatorAccess(creatorId, req.user?.id, req.actor);
+  const { rows, meta } = await posts.list({ authorId: creatorId }, req.page, req.actor, req.user?.id);
   if (rows.some((row) => row.locked)) res.set('Cache-Control', 'private, no-store');
   res.json({ data: rows, meta });
 }));

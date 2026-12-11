@@ -203,6 +203,9 @@ const serializeThreads = async (threads, actor, userId = null) => {
 };
 
 const listThreads = async (query, page, actor, userId = null) => {
+  const { resolveUserId } = require('../users/userTag');
+  const creatorParam = query.creator ?? query.creatorId ?? query.authorId;
+  if (creatorParam !== undefined) query = { ...query, creatorId: await resolveUserId(creatorParam, userId ?? actor?.id) };
   const sort = query.sort || page.sort || 'new';
   // `id` is a stable tiebreaker for threads created within the same timestamp.
   const order = sort === 'top' ? TOP_ORDER : sort === 'hot' ? HOT_ORDER : [...page.order, ['id', 'DESC']];

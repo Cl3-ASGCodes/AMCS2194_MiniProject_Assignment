@@ -33,14 +33,14 @@ describe('ReportForm', () => {
   });
 
   it('submits scam reports with an attributed user', async () => {
-    render(<ReportForm targetType="content" targetId={7} reportedUserId={42} variant="inline" />);
+    render(<ReportForm targetType="content" targetId={7} reportedUser="aria_creator" variant="inline" />);
     fireEvent.click(screen.getByRole('button', { name: 'moderation.report' }));
     fireEvent.change(screen.getByLabelText('moderation.reportCategory'), { target: { value: 'scam' } });
     fireEvent.change(screen.getByLabelText('moderation.reportReason'), { target: { value: 'fake storefront' } });
     fireEvent.click(screen.getByRole('button', { name: 'moderation.reportSubmit' }));
 
     await waitFor(() => expect(reports.create).toHaveBeenCalledWith({
-      targetType: 'content', targetId: 7, category: 'scam', reason: 'fake storefront', reportedUserId: 42,
+      targetType: 'content', targetId: 7, category: 'scam', reason: 'fake storefront', reportedUser: 'aria_creator',
     }));
   });
 

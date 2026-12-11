@@ -195,7 +195,7 @@ export default {
       confirmTitle: 'Confirm payment', confirmMessage: 'Pay for {{item}} in {{currency}}? The final charge and payment route are shown before you pay.', confirmPay: 'Confirm payment',
     },
     tips: {
-      title: 'Send a tip', creatorId: 'Creator ID', amount: 'Amount (MYR base)', currency: 'Currency',
+      title: 'Send a tip', creatorId: 'Creator tag (@username)', amount: 'Amount (MYR base)', currency: 'Currency',
       country: 'Country (2 letters)', message: 'Message', send: 'Send tip', success: 'Tip sent', failed: 'Tip payment failed',
       failedText: 'The tip was recorded but did not complete.', self: 'You cannot tip yourself.', ref: 'Payment reference',
       forceFail: 'Force payment failure',
@@ -521,7 +521,7 @@ export default {
       confirmTitle: 'Sahkan pembayaran', confirmMessage: 'Bayar {{item}} dalam {{currency}}? Caj akhir dan laluan pembayaran dipaparkan sebelum anda membayar.', confirmPay: 'Sahkan pembayaran',
     },
     tips: {
-      title: 'Hantar tip', creatorId: 'ID pencipta', amount: 'Jumlah (asio MYR)', currency: 'Mata wang',
+      title: 'Hantar tip', creatorId: 'Tag pencipta (@username)', amount: 'Jumlah (asio MYR)', currency: 'Mata wang',
       country: 'Negara (2 huruf)', message: 'Mesej', send: 'Hantar tip', success: 'Tip dihantar', failed: 'Pembayaran tip gagal',
       failedText: 'Tip direkodkan tetapi tidak selesai.', self: 'Anda tidak boleh memberi tip kepada diri sendiri.', ref: 'Rujukan pembayaran',
       forceFail: 'Paksa pembayaran gagal',
@@ -847,7 +847,7 @@ export default {
       confirmTitle: '确认支付', confirmMessage: '以 {{currency}} 支付 {{item}}？支付前会显示最终扣款和支付路径。', confirmPay: '确认支付',
     },
     tips: {
-      title: '发送打赏', creatorId: '创作者 ID', amount: '金额（MYR 基数）', currency: '货币',
+      title: '发送打赏', creatorId: '创作者标签 (@username)', amount: '金额（MYR 基数）', currency: '货币',
       country: '国家（2 字母）', message: '留言', send: '发送打赏', success: '打赏已发送', failed: '打赏支付失败',
       failedText: '打赏已记录但未完成。', self: '不能打赏自己。', ref: '支付参考号',
       forceFail: '强制支付失败',
@@ -1173,7 +1173,7 @@ export default {
       confirmTitle: '支払いの確認', confirmMessage: '{{item}} を {{currency}} で支払いますか？支払い前に最終金額と決済ルートを表示します。', confirmPay: '支払いを確認',
     },
     tips: {
-      title: 'チップを送る', creatorId: 'クリエイター ID', amount: '金額（MYR 基準）', currency: '通貨',
+      title: 'チップを送る', creatorId: 'クリエイタータグ (@username)', amount: '金額（MYR 基準）', currency: '通貨',
       country: '国（2 文字）', message: 'メッセージ', send: 'チップを送る', success: 'チップを送りました', failed: 'チップ決済失敗',
       failedText: 'チップは記録されましたが決済は完了しませんでした。', self: '自分には送れません。', ref: '決済参照番号',
       forceFail: '失敗を強制',

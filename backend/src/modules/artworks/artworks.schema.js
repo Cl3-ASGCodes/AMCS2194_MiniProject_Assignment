@@ -34,7 +34,8 @@ const query = z.object({
   query: z.object({
     q: z.string().optional(), // Search query
     tags: z.string().optional(), // Filter by tags
-    creatorId: z.string().regex(/^\d+$/).optional(),
+    creator: z.string().trim().min(1).max(51).optional(),
+    creatorId: z.string().trim().min(1).max(51).optional(),
   }),
 });
 

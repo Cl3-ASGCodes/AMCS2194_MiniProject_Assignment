@@ -35,7 +35,7 @@ export function AuthorLink({ author, authorId, username, displayName, avatarUrl,
   const handle = username ?? identity.username;
   const name = displayName ?? identity.displayName ?? handle ?? id;
   const src = avatarUrl ?? identity.avatarUrl;
-  const destination = to || (handle ? `/u/${encodeURIComponent(handle)}` : id != null ? `/posts?authorId=${encodeURIComponent(id)}` : null);
+  const destination = to || (handle ? `/u/${encodeURIComponent(String(handle).replace(/^@+/, ''))}` : null);
   const content = (
     <>
       <Avatar name={name} src={src} size={size} />

@@ -68,7 +68,7 @@ const accessMetadata = (tier) => ({
 });
 
 const creatorAccess = async (creatorId, userId, actor = null) => {
-  const creator = await User.findByPk(creatorId, { attributes: ['id'] });
+  const creator = await User.findByPk(creatorId, { attributes: ['id', 'username'] });
   if (!creator) throw AppError.notFound('Creator not found');
   const tiers = await SubscriptionTier.findAll({ where: { creatorId }, order: [['price', 'ASC'], ['id', 'ASC']] });
   const resolved = await resolveTierAccess(userId, tiers, actor, creatorId);
@@ -78,6 +78,7 @@ const creatorAccess = async (creatorId, userId, actor = null) => {
   ]);
   return {
     creatorId: creator.id,
+    username: creator.username,
     hasAccess: isAdmin(actor) || sameId(userId, creatorId) || tiers.some((tier) => resolved.access.get(String(tier.id))),
     activeTierIds: tiers.filter((tier) => resolved.access.get(String(tier.id))).map((tier) => tier.id),
     maxTierPrice: resolved.maxTierPrice,

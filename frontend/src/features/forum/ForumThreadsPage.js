@@ -23,9 +23,9 @@ export default function ForumThreadsPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryId = searchParams.get('category_id') || '';
-  const creatorParam = searchParams.get('creatorId') || searchParams.get('authorId') || '';
+  const creatorParam = (searchParams.get('creator') || searchParams.get('creatorId') || searchParams.get('authorId') || '').replace(/^@+/, '');
   const isMine = creatorParam === 'self';
-  const creatorId = isMine ? (user?.id ? String(user.id) : '') : creatorParam;
+  const creatorId = isMine ? (user?.username || 'self') : creatorParam;
   const q = searchParams.get('q') || '';
   const requestedSort = searchParams.get('sort');
   const sort = SORTS.includes(requestedSort) ? requestedSort : 'new';
@@ -59,7 +59,7 @@ export default function ForumThreadsPage() {
   const params = useMemo(() => ({
     threads: {
       ...(categoryId ? { category_id: categoryId } : {}),
-      ...(creatorId ? { creatorId } : {}),
+      ...(creatorId ? { creator: creatorId } : {}),
       ...(q ? { q } : {}),
       sort,
       page,
@@ -320,6 +320,7 @@ export default function ForumThreadsPage() {
                                 <ReportLink
                                   targetType="forum_thread"
                                   targetId={row.id}
+                                  reportedUser={row.author?.username}
                                   reportedUserId={row.creatorId}
                                   ownerId={row.creatorId}
                                   className="link"

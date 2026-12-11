@@ -9,8 +9,10 @@ const rate = require('../../middleware/rateLimit');
 const openapi = require('../../utils/openapi');
 const schema = require('./posts.schema');
 const service = require('./posts.service');
+const { resolveTagParam } = require('../users/userTag');
 
 router.get('/', validate(schema.list), pagination({ sortable: ['createdAt'] }), cacheResponse(30), asyncHandler(async (req, res) => {
+  await resolveTagParam(req.validated.query, ['author', 'authorId'], req.user?.id, 'authorId');
   const { rows, meta } = await service.list(req.validated.query, req.page, req.actor, req.user?.id);
   res.json({ data: rows, meta });
 }));

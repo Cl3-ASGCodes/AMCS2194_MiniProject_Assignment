@@ -8,5 +8,5 @@ export function CreatorContentRedirect() {
 export function CreatorManageRedirect({ target }) {
   const { user, status } = useAuth();
   if (status === 'loading' || !user) return null;
-  return <Navigate to={`${target}?creatorId=self&manage=1`} replace />;
+  return <Navigate to={`${target}?creator=self&manage=1`} replace />;
 }

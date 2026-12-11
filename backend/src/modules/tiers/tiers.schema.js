@@ -18,8 +18,9 @@ const create = z.object({
 
 const list = z.object({
   query: z.object({
-    creator_id: z.coerce.number().int().positive().optional(),
-    creatorId: z.coerce.number().int().positive().optional(),
+    creator: z.string().trim().min(1).max(51).optional(),
+    creator_id: z.union([z.coerce.number().int().positive(), z.string().trim().min(1).max(51)]).optional(),
+    creatorId: z.union([z.coerce.number().int().positive(), z.string().trim().min(1).max(51)]).optional(),
     q: z.string().trim().min(1).max(200).optional(),
   }).partial(),
 });

@@ -10,7 +10,7 @@ const schema = require('./items.schema');
 const service = require('./items.service');
 
 router.get('/', validate(schema.list), pagination({ sortable: ['createdAt', 'itemName', 'price'] }), asyncHandler(async (req, res) => {
-  const { rows, meta } = await service.list(req.validated.query, req.page);
+  const { rows, meta } = await service.list(req.validated.query, req.page, req.user?.id);
   res.json({ data: rows, meta });
 }));
 

@@ -97,8 +97,8 @@ describe('MessagesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Bob/ }));
 
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/messages/2?limit=100'));
-    expect(api.get).toHaveBeenCalledWith('/messages/2/state');
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/messages/bob?limit=100'));
+    expect(api.get).toHaveBeenCalledWith('/messages/bob/state');
     expect(await screen.findByText('Hello there')).toBeTruthy();
   });
 

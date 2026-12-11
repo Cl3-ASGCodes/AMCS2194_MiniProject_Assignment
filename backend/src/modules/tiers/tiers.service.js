@@ -8,6 +8,7 @@ const access = require('../access/access.service');
 const users = require('../users/users.serializer');
 const { assertOwnerOrRole } = require('../../utils/ownership');
 const audit = require('../../services/audit');
+const { resolveUserId } = require('../users/userTag');
 
 const escapeLike = (value) => String(value).replace(/[\\%_]/g, '\\$&');
 
@@ -20,8 +21,9 @@ const create = (creatorId, input) => SubscriptionTier.create({
   currency: input.currency,
 });
 
-const list = async (query, page) => {
-  const creatorId = query.creator_id || query.creatorId;
+const list = async (query, page, currentUserId = null) => {
+  const creatorParam = query.creator ?? query.creator_id ?? query.creatorId;
+  const creatorId = creatorParam !== undefined ? await resolveUserId(creatorParam, currentUserId) : undefined;
   const where = creatorId ? { creatorId } : {};
   if (query.q) {
     const pattern = `%${escapeLike(query.q)}%`;

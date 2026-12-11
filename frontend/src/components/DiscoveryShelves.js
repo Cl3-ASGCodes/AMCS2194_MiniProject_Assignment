@@ -113,7 +113,7 @@ export default function DiscoveryShelves({ showActiveAds = false }) {
       {renderSection('tiers', t('links.tiers'), (tier, index) => (
         <DiscoveryCard
           key={tier?.id || `tier-${index}`}
-          to={tier?.creatorId != null ? `/tiers?creatorId=${encodeURIComponent(tier.creatorId)}` : '/tiers'}
+          to={tier?.creator?.username ? `/tiers?creator=${encodeURIComponent(tier.creator.username)}` : '/tiers'}
           image={firstValue(tier, ['imageUrl', 'coverUrl', 'artUrl'])}
           imageAlt={tier?.tierName}
           label={t('links.tiers')}

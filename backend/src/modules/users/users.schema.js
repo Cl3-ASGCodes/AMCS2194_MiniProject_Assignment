@@ -31,6 +31,6 @@ const updateSettings = z.object({
 
 const avatar = z.object({ body: z.object({ key: z.string().max(300) }) });
 const deleteAccount = z.object({ body: z.object({ password: z.string().min(1).max(128) }) });
-const byUsername = z.object({ params: z.object({ username: z.string().min(3).max(50) }) });
+const byUsername = z.object({ params: z.object({ username: z.string().trim().min(1).max(60) }) });
 
 module.exports = { updateProfile, updateSettings, avatar, deleteAccount, byUsername };

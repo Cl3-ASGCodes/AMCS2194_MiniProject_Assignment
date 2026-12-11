@@ -198,14 +198,14 @@ export default function MessagesPage() {
           {conversations.map((conversation) => {
             const partner = conversation.partner || {};
             const lastMessage = conversation.lastMessage || {};
-            const isActive = String(partner.id) === String(activeUserId);
+            const isActive = String(partner.id) === String(activeUserId) || (partner.username && String(partner.username).toLowerCase() === String(activeUserId).replace(/^@+/, '').toLowerCase());
             const name = partner.displayName || partner.username || `User #${partner.id}`;
             return (
               <button
                 type="button"
                 key={partner.id}
                 className={`inbox-item${isActive ? ' active' : ''}`}
-                onClick={() => setSearchParams({ with: String(partner.id) })}
+                onClick={() => setSearchParams({ with: String(partner.username || partner.id) })}
               >
                 <div className="inbox-avatar" aria-hidden="true">
                   {name.slice(0, 1).toUpperCase()}
@@ -255,7 +255,8 @@ export default function MessagesPage() {
               ) : (
                 <ReportForm
                   targetType="user"
-                  targetId={activeUserId}
+                  targetId={String(activeUserId).replace(/^@+/, '')}
+                  reportedUser={!/^\d+$/.test(String(activeUserId)) ? String(activeUserId).replace(/^@+/, '') : undefined}
                   reportedUserId={activeUserId}
                   variant="modal"
                   onDone={() => { setReported(true); refreshState(); }}

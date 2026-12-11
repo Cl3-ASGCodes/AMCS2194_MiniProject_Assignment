@@ -3,6 +3,7 @@ const { paginate } = require('../../db/helpers');
 const { searchModel } = require('../../db/search');
 const storage = require('../../services/storage');
 const { Op } = require('sequelize');
+const { resolveUserId } = require('../users/userTag');
 
 const serialize = async (row) => {
   const art = row.toJSON ? row.toJSON() : { ...row };
@@ -31,13 +32,15 @@ exports.list = async (filters, page, user) => {
   const where = {};
   const include = [{ model: User, as: 'creator', attributes: ['id', 'username', 'displayName', 'avatarUrl'] }];
 
-  if (filters.creatorId) {
-    where.creatorId = filters.creatorId;
+  const creatorParam = filters.creator ?? filters.creatorId;
+  const creatorId = creatorParam !== undefined ? await resolveUserId(creatorParam, user?.id) : undefined;
+  if (creatorId) {
+    where.creatorId = creatorId;
   }
 
   // Owner listing their own artworks sees every visibility (like contents
   // ownList); everyone else only ever sees public rows.
-  const ownList = user && filters.creatorId && String(filters.creatorId) === String(user.id);
+  const ownList = user && creatorId && String(creatorId) === String(user.id);
   if (!ownList) where.visibility = 'public';
 
   if (filters.tags) {

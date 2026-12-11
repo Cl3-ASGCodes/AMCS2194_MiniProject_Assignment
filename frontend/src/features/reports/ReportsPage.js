@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { errorMessage } from '../../api/client';
+import { errorMessage, fieldErrors } from '../../api/client';
 import { moderation, reports as reportsApi } from '../../api/modules';
 import { hasAnyRole, isAdmin, MODERATION_ROLES, useAuth } from '../../auth/AuthContext';
 import Field from '../../components/Field';
@@ -11,16 +11,20 @@ const CATEGORIES = ['inappropriate', 'cyberbullying', 'copyright', 'scam', 'othe
 const SEVERITIES = ['low', 'medium', 'high'];
 
 // Report forms on content pages redirect here with ?targetType=&targetId=
-// (&reportedUserId=&returnTo=). Anything invalid falls back to manual entry.
+// (&reportedUser=@tag&returnTo=). Anything invalid falls back to manual entry.
+// Legacy ?reportedUserId= numeric links are still accepted on read.
 const parseRedirectTarget = (params) => {
   const targetType = params.get('targetType');
-  const targetId = params.get('targetId');
-  if (!TARGETS.includes(targetType) || !/^\d+$/.test(targetId || '') || Number(targetId) <= 0) return null;
-  const reported = params.get('reportedUserId');
+  const rawTargetId = (params.get('targetId') || '').trim().replace(/^@+/, '');
+  if (!TARGETS.includes(targetType) || !rawTargetId) return null;
+  if (targetType !== 'user' && (!/^\d+$/.test(rawTargetId) || Number(rawTargetId) <= 0)) return null;
+  if (targetType === 'user' && /^\d+$/.test(rawTargetId) && Number(rawTargetId) <= 0) return null;
+  const reportedRaw = (params.get('reportedUser') || params.get('reportedUserId') || '').trim().replace(/^@+/, '');
   return {
     targetType,
-    targetId,
-    reportedUserId: /^\d+$/.test(reported || '') && Number(reported) > 0 ? Number(reported) : undefined,
+    targetId: rawTargetId,
+    reportedUser: reportedRaw && !/^\d+$/.test(reportedRaw) ? reportedRaw : undefined,
+    reportedUserId: /^\d+$/.test(reportedRaw) && Number(reportedRaw) > 0 ? Number(reportedRaw) : undefined,
   };
 };
 
@@ -50,6 +54,7 @@ export default function ReportsPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [fieldErrs, setFieldErrs] = useState({});
 
   // Advanced moderation controls state
   const [notes, setNotes] = useState({});
@@ -80,17 +85,27 @@ export default function ReportsPage() {
     e.preventDefault();
     setError('');
     setMessage('');
+    setFieldErrs({});
+    if (form.reason.trim().length < 5) {
+      setFieldErrs({ reason: t('moderation.reportTooShort') });
+      return;
+    }
     try {
       await reportsApi.create({
         ...form,
-        targetId: Number(form.targetId),
-        ...(redirectTarget?.reportedUserId ? { reportedUserId: redirectTarget.reportedUserId } : {}),
+        targetId: form.targetType === 'user'
+          ? String(form.targetId).trim().replace(/^@+/, '')
+          : Number(form.targetId),
+        ...(redirectTarget?.reportedUser ? { reportedUser: redirectTarget.reportedUser } : {}),
+        ...(!redirectTarget?.reportedUser && redirectTarget?.reportedUserId ? { reportedUserId: redirectTarget.reportedUserId } : {}),
       });
       setForm((prev) => ({ ...prev, targetId: lockedTarget ? prev.targetId : '', reason: '' }));
       setMessage(t('reports.submitted'));
       await loadReports();
     } catch (err) {
-      setError(errorMessage(err));
+      const errs = fieldErrors(err);
+      if (Object.keys(errs).length) setFieldErrs(errs);
+      else setError(errorMessage(err));
     }
   };
 
@@ -209,7 +224,7 @@ export default function ReportsPage() {
         <p className="muted">{t('reports.intro')}</p>
         {lockedTarget && (
           <p className="muted">
-            {t('reports.reportingTarget', 'Reporting: {{target}} #{{id}}', { target: t(`reports.targets.${form.targetType}`), id: form.targetId })}
+            {t('reports.reportingTarget', 'Reporting: {{target}} #{{id}}', { target: t(`reports.targets.${form.targetType}`), id: form.targetId })}{redirectTarget?.reportedUser ? ` · @${redirectTarget.reportedUser}` : ''}
             {returnTo && (
               <> · <Link className="link" to={returnTo}>{t('reports.backToContent', 'Back to content')}</Link></>
             )}
@@ -223,7 +238,7 @@ export default function ReportsPage() {
           <Field as="select" label={t('reports.category')} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
             {CATEGORIES.map((category) => <option key={category} value={category}>{t(`reports.categories.${category}`)}</option>)}
           </Field>
-          <Field as="textarea" rows={4} label={t('reports.reason')} value={form.reason} maxLength={2000} autoFocus={lockedTarget} onChange={(e) => setForm({ ...form, reason: e.target.value })} required />
+          <Field as="textarea" rows={4} label={t('reports.reason')} value={form.reason} maxLength={2000} error={fieldErrs.reason} autoFocus={lockedTarget} onChange={(e) => { setForm({ ...form, reason: e.target.value }); setFieldErrs((prev) => ({ ...prev, reason: undefined })); }} required />
           {error && <p className="err">{error}</p>}
           {message && <p className="ok">{message}</p>}
           <button>{t('reports.submit')}</button>
@@ -264,7 +279,7 @@ export default function ReportsPage() {
                   <strong>#{report.id} · {t(`reports.categories.${report.category}`)}</strong>
                   <span className={`pill report-${report.status}`}>{t(`reports.statuses.${report.status}`)}</span>
                 </div>
-                <p>{t('reports.target')}: {t(`reports.targets.${report.targetType}`)} #{report.targetId}</p>
+                <p>{t('reports.target')}: {t(`reports.targets.${report.targetType}`)} #{report.targetId}{report.reportedUser?.username ? ` · @${report.reportedUser.username}` : ''}</p>
                 <p>{report.reason}</p>
                 {report.resolutionNote && <p className="muted">{t('reports.resolution')}: {report.resolutionNote}</p>}
                 {isStaff ? (

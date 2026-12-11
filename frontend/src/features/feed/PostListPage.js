@@ -47,9 +47,9 @@ export default function PostListPage() {
   const { user, hasRole: canRole } = useAuth();
   const { notify } = useToast();
   const [searchParams] = useSearchParams();
-  const authorIdParam = searchParams.get('authorId') || '';
+  const authorIdParam = (searchParams.get('author') || searchParams.get('authorId') || '').replace(/^@+/, '');
   const isMine = authorIdParam === 'self';
-  const authorId = isMine ? (user?.id ? String(user.id) : '') : authorIdParam;
+  const authorId = isMine ? (user?.username || 'self') : authorIdParam;
   const q = searchParams.get('q') || '';
   const sort = searchParams.get('sort') || '';
   const [page, setPage] = useState(1);
@@ -68,7 +68,7 @@ export default function PostListPage() {
   }), []);
   const params = useMemo(() => ({
     posts: {
-      ...(authorId ? { authorId } : {}),
+      ...(authorId ? { author: authorId } : {}),
       ...(q ? { q } : {}),
       ...(sort === 'relevance' ? { sort } : {}),
       page,

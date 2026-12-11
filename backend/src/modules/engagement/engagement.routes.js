@@ -31,11 +31,15 @@ router.delete('/likes', requireAuth, validate(schema.like), asyncHandler(async (
 }));
 
 router.put('/follows/:id', requireAuth, validate(schema.follow), asyncHandler(async (req, res) => {
-  res.json({ data: await service.follow(req.user.id, req.params.id) });
+  const { resolveUserId } = require('../users/userTag');
+  const targetId = await resolveUserId(req.params.id, req.user.id);
+  res.json({ data: await service.follow(req.user.id, targetId) });
 }));
 
 router.delete('/follows/:id', requireAuth, validate(schema.follow), asyncHandler(async (req, res) => {
-  res.json({ data: await service.unfollow(req.user.id, req.params.id) });
+  const { resolveUserId } = require('../users/userTag');
+  const targetId = await resolveUserId(req.params.id, req.user.id);
+  res.json({ data: await service.unfollow(req.user.id, targetId) });
 }));
 
 router.post('/posts/:id/share', requireAuth, requireVerifiedEmail, rate.strict, validate(schema.share), asyncHandler(async (req, res) => {

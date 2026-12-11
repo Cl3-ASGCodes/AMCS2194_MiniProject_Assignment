@@ -45,7 +45,7 @@ describe('PostListPage', () => {
     engagement.share.mockResolvedValue({ data: { shareCount: 1 } });
     engagement.comments.mockResolvedValue({ data: { data: [], meta: {} } });
     engagement.createComment.mockResolvedValue({ data: { id: 55, body: 'row comment', author: { id: 1 } } });
-    useAuth.mockReturnValue({ user: { id: 1, roles: ['moderator'], role: 'user', accountStatus: 'active' } });
+    useAuth.mockReturnValue({ user: { id: 1, username: 'mod1', roles: ['moderator'], role: 'user', accountStatus: 'active' } });
   });
 
   afterEach(() => clearAsyncSectionCache());
@@ -66,10 +66,10 @@ describe('PostListPage', () => {
     expect(screen.getByRole('link', { name: 'report:feed_post:5' })).toBeTruthy();
   });
 
-  it('resolves authorId=self to the signed-in user', async () => {
-    renderPage('/posts?authorId=self');
+  it('resolves author=self to the signed-in user tag', async () => {
+    renderPage('/posts?author=self');
     await screen.findByText('foreign post');
-    expect(posts.list).toHaveBeenCalledWith(expect.objectContaining({ authorId: '1' }), expect.anything());
+    expect(posts.list).toHaveBeenCalledWith(expect.objectContaining({ author: 'mod1' }), expect.anything());
     expect(screen.getByRole('link', { name: 'social.myPosts' })).toBeTruthy();
   });
 

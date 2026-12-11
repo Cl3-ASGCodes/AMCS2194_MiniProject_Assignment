@@ -71,7 +71,7 @@ describe('ContentDetailPage', () => {
     expect(screen.getByText(/What the Tide Keeps/)).toBeTruthy();
     expect(api.get).toHaveBeenCalledWith('/contents/7/read');
     const reportLink = screen.getByRole('link', { name: 'Report' });
-    expect(reportLink.getAttribute('href')).toContain('/reports?targetType=content&targetId=7&reportedUserId=3');
+    expect(reportLink.getAttribute('href')).toContain('/reports?targetType=content&targetId=7&reportedUser=aria_creator');
     expect(reportLink.getAttribute('href')).toContain(`returnTo=${encodeURIComponent('/contents/7')}`);
   });
 

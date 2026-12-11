@@ -30,7 +30,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { clearAsyncSectionCache } from '../../hooks/useAsyncSections';
 
 describe('PostDetailPage envelope handling', () => {
-  const post = { id: 5, authorId: 99, postContent: 'detail body', mediaUrl: '', moderationStatus: 'visible' };
+  const post = { id: 5, authorId: 99, author: { id: 99, username: 'bob99', displayName: 'Bob' }, postContent: 'detail body', mediaUrl: '', moderationStatus: 'visible' };
   const lockedError = (details) => ({
     message: 'This post requires a subscription',
     response: { data: { error: { code: 'CONTENT_LOCKED', message: 'This post requires a subscription', details } } },
@@ -102,7 +102,7 @@ describe('PostDetailPage envelope handling', () => {
 
     const authorLinks = screen.getAllByRole('link', { name: /social.viewProfile/ });
     expect(authorLinks.length).toBeGreaterThan(1);
-    expect(authorLinks.every((link) => link.getAttribute('href') === '/posts?authorId=99')).toBe(true);
+    expect(authorLinks.every((link) => link.getAttribute('href') === '/u/bob99')).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: /social.like/ }));
     await screen.findByRole('button', { name: /social.liked/ });
@@ -138,7 +138,7 @@ describe('PostDetailPage envelope handling', () => {
     expect(await screen.findByText('Gold tier')).toBeTruthy();
 
     expect(screen.queryByText('This post requires a subscription')).toBeNull();
-    expect(screen.getByRole('link', { name: /social.unlock/ }).getAttribute('href')).toBe('/tiers?creatorId=99');
+    expect(screen.getByRole('link', { name: /social.unlock/ }).getAttribute('href')).toBe('/tiers?creator=bob99');
     expect(engagement.comments).not.toHaveBeenCalled();
   });
 
@@ -153,6 +153,6 @@ describe('PostDetailPage envelope handling', () => {
     expect(await screen.findByText('Silver tier')).toBeTruthy();
 
     expect(posts.list).toHaveBeenCalled();
-    expect(screen.getByRole('link', { name: /social.unlock/ }).getAttribute('href')).toBe('/tiers?creatorId=99');
+    expect(screen.getByRole('link', { name: /social.unlock/ }).getAttribute('href')).toBe('/tiers?creator=bob99');
   });
 });

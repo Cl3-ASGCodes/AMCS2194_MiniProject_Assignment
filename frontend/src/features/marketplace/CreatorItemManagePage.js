@@ -44,7 +44,7 @@ export default function CreatorItemManagePage({ embedded = false, onChanged }) {
     },
   }), []);
   const params = useMemo(() => ({
-    list: { userId, query: { ...(!isAdmin || embedded ? { creator_id: userId } : {}), limit, ...(page > 1 ? { page } : {}) } },
+    list: { userId, query: { ...(!isAdmin || embedded ? { creator: user?.username || 'self' } : {}), limit, ...(page > 1 ? { page } : {}) } },
   }), [userId, isAdmin, embedded, page, limit]);
   const { sections, retry, loadAll } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
@@ -125,7 +125,7 @@ export default function CreatorItemManagePage({ embedded = false, onChanged }) {
     { key: 'itemName', label: t('items.itemName'), render: (item) => item.itemName },
     { key: 'itemType', label: t('items.itemType'), render: (item) => <StatusBadge tone="info">{itemTypeLabel(t, item.itemType)}</StatusBadge> },
     { key: 'price', label: t('items.price'), render: (item) => <Money value={item.price} currency="MYR" /> },
-    { key: 'creatorId', label: t('items.creatorId'), render: (item) => item.creatorId },
+    { key: 'creatorId', label: t('items.creatorId'), render: (item) => (item.creator?.username ? `@${item.creator.username}` : '') },
     {
       key: 'actions',
       label: t('common.actions'),

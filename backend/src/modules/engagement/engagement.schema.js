@@ -22,7 +22,7 @@ const commentId = z.object({ params: z.object({ id }) });
 
 const like = z.object({ body: z.object(target) });
 
-const follow = z.object({ params: z.object({ id }) });
+const follow = z.object({ params: z.object({ id: z.string().trim().min(1).max(51) }) });
 
 const share = z.object({
   params: z.object({ id }),

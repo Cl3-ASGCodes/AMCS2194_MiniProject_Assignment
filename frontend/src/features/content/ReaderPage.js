@@ -178,6 +178,7 @@ export default function ReaderPage() {
         <ReportLink
           targetType="content"
           targetId={toc.content?.id ?? contentId}
+          reportedUser={toc.content?.creator?.username}
           reportedUserId={toc.content?.creatorId ?? toc.content?.creator?.id}
           ownerId={toc.content?.creator?.id ?? toc.content?.creatorId}
         />

@@ -142,6 +142,7 @@ export default function ArtworkDetailPage() {
                 <ReportLink
                   targetType="artwork"
                   targetId={artwork.id}
+                  reportedUser={creator?.username || artwork.creator?.username}
                   reportedUserId={artwork.creatorId ?? creator.id}
                   ownerId={creator.id ?? artwork.creatorId}
                 />

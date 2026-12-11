@@ -98,7 +98,8 @@ const updateChapter = z.object({
 const listContent = z.object({
   query: z.object({
     type:   z.enum(['comic', 'manga', 'novel', 'other']).optional(),
-    creatorId: z.coerce.number().int().positive().optional(),
+    creator: z.string().trim().min(1).max(51).optional(),
+    creatorId: z.union([z.coerce.number().int().positive(), z.string().trim().min(1).max(51)]).optional(),
     status: z.enum(['draft', 'published', 'hidden', 'removed']).optional(),
     q:      z.string().max(255).optional(),
     // Comma-separated genre/tag slugs (e.g. genre=fantasy,adventure&tag=isekai).

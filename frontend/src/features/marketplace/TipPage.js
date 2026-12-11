@@ -14,7 +14,7 @@ export default function TipPage() {
         description={t('ux.supportText')}
       />
       <div className="checkout-layout tip-layout">
-        <TipForm creatorId={searchParams.get('creatorId') || ''} />
+        <TipForm creatorId={(searchParams.get('creator') || searchParams.get('creatorId') || '').replace(/^@+/, '')} />
       </div>
     </>
   );

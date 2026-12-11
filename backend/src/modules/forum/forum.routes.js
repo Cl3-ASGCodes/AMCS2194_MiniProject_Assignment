@@ -37,11 +37,15 @@ router.post('/categories/:id/leave', requireAuth, requireVerifiedEmail, validate
 }));
 
 router.post('/categories/:id/moderators', requireAuth, requireVerifiedEmail, validate(schema.moderatorGrant), asyncHandler(async (req, res) => {
-  res.status(201).json({ data: await service.assignModerator(req.params.id, req.body.userId, req.user.id, req) });
+  const { resolveUserId } = require('../users/userTag');
+  const targetId = await resolveUserId(req.body.userTag ?? req.body.userId, req.user.id);
+  res.status(201).json({ data: await service.assignModerator(req.params.id, targetId, req.user.id, req) });
 }));
 
 router.delete('/categories/:id/moderators/:userId', requireAuth, requireVerifiedEmail, validate(schema.moderatorRevoke), asyncHandler(async (req, res) => {
-  res.json({ data: await service.revokeModerator(req.params.id, req.params.userId, req.user.id, req) });
+  const { resolveUserId } = require('../users/userTag');
+  const targetId = await resolveUserId(req.params.userId, req.user.id);
+  res.json({ data: await service.revokeModerator(req.params.id, targetId, req.user.id, req) });
 }));
 
 router.get('/threads', validate(schema.threadList), pagination({ sortable: ['new', 'hot', 'top'], sortMap: { new: 'createdAt', hot: 'createdAt', top: 'createdAt' } }), asyncHandler(async (req, res) => {

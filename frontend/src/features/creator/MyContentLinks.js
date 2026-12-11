@@ -8,10 +8,10 @@ import { Shelf } from '../../components/ui';
 export const MY_CONTENT_TYPES = [
   { value: 'myGallery', countKey: 'gallery', labelKey: 'social.myGallery', fallback: 'My Gallery', to: '/artworks?mine=1' },
   { value: 'myLibrary', countKey: 'library', labelKey: 'social.myContents', fallback: 'My contents', to: '/library?tab=manage' },
-  { value: 'myTiers', countKey: 'tiers', labelKey: 'social.myTiers', fallback: 'My Tiers', to: '/tiers?creatorId=self&manage=1' },
-  { value: 'myItems', countKey: 'items', labelKey: 'social.myItems', fallback: 'My Items', to: '/items?creatorId=self&manage=1' },
-  { value: 'myPosts', countKey: 'posts', labelKey: 'social.myPosts', fallback: 'My Posts', to: '/posts?authorId=self' },
-  { value: 'myThreads', countKey: 'threads', labelKey: 'social.myThreads', fallback: 'My Threads', to: '/forum/threads?creatorId=self' },
+  { value: 'myTiers', countKey: 'tiers', labelKey: 'social.myTiers', fallback: 'My Tiers', to: '/tiers?creator=self&manage=1' },
+  { value: 'myItems', countKey: 'items', labelKey: 'social.myItems', fallback: 'My Items', to: '/items?creator=self&manage=1' },
+  { value: 'myPosts', countKey: 'posts', labelKey: 'social.myPosts', fallback: 'My Posts', to: '/posts?author=self' },
+  { value: 'myThreads', countKey: 'threads', labelKey: 'social.myThreads', fallback: 'My Threads', to: '/forum/threads?creator=self' },
   { value: 'myForums', countKey: 'forums', labelKey: 'social.myForums', fallback: 'My Forums', to: '/forum?mine=1' },
 ];
 
@@ -51,12 +51,12 @@ export function useMyContentCounts(userId, enabled = true) {
     let cancelled = false;
     (async () => {
       const [gallery, library, tiers, items, posts, threads, forums] = await Promise.all([
-        probeTotal('/artworks', { creatorId: userId, limit: 1, page: 1 }, ['rows', 'data']),
-        probeTotal('/contents', { creatorId: userId, limit: 1, page: 1 }, ['data', 'rows']),
-        probeTotal('/tiers', { creator_id: userId, limit: 1, page: 1 }, ['data', 'rows']),
-        probeTotal('/items', { creator_id: userId, limit: 1, page: 1 }, ['data', 'rows']),
-        probeTotal('/posts', { authorId: userId, limit: 1, page: 1 }, ['data', 'rows']),
-        probeTotal('/forum/threads', { creatorId: userId, limit: 1, page: 1 }, ['data', 'rows']),
+        probeTotal('/artworks', { creator: userId, limit: 1, page: 1 }, ['rows', 'data']),
+        probeTotal('/contents', { creator: userId, limit: 1, page: 1 }, ['data', 'rows']),
+        probeTotal('/tiers', { creator: userId, limit: 1, page: 1 }, ['data', 'rows']),
+        probeTotal('/items', { creator: userId, limit: 1, page: 1 }, ['data', 'rows']),
+        probeTotal('/posts', { author: userId, limit: 1, page: 1 }, ['data', 'rows']),
+        probeTotal('/forum/threads', { creator: userId, limit: 1, page: 1 }, ['data', 'rows']),
         probeTotal('/forum/categories', { mine: 1, limit: 1, page: 1 }, ['data', 'rows']),
       ]);
       if (cancelled) return;
@@ -83,7 +83,7 @@ export function buildMyLinks(t, counts) {
 export default function MyContentLinks() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { counts, loaded } = useMyContentCounts(user?.id, Boolean(user));
+  const { counts, loaded } = useMyContentCounts(user?.username || 'self', Boolean(user));
   const links = buildMyLinks(t, counts);
 
   if (!user || !loaded || links.length === 0) return null;

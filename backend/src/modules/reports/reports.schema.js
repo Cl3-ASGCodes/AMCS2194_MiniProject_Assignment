@@ -9,10 +9,11 @@ const id = z.object({ params: z.object({ id: z.coerce.number().int().positive() 
 const create = z.object({
   body: z.object({
     targetType: z.enum(targetTypes),
-    targetId: z.coerce.number().int().positive(),
+    targetId: z.union([z.coerce.number().int().positive(), z.string().trim().min(1).max(51)]),
     category: z.enum(categories).default('inappropriate'),
-    reason: z.string().trim().min(3).max(2000),
-    reportedUserId: z.coerce.number().int().positive().optional(),
+    reason: z.string().trim().min(5).max(2000),
+    reportedUserId: z.union([z.coerce.number().int().positive(), z.string().trim().min(1).max(51)]).optional(),
+    reportedUser: z.string().trim().min(1).max(51).optional(),
   }),
 });
 
