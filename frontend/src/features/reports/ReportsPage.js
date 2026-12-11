@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../api/client';
 import { moderation, reports as reportsApi } from '../../api/modules';
@@ -9,13 +10,40 @@ const TARGETS = ['content', 'artwork', 'feed_post', 'forum_thread', 'user'];
 const CATEGORIES = ['inappropriate', 'cyberbullying', 'copyright', 'scam', 'other'];
 const SEVERITIES = ['low', 'medium', 'high'];
 
+// Report forms on content pages redirect here with ?targetType=&targetId=
+// (&reportedUserId=&returnTo=). Anything invalid falls back to manual entry.
+const parseRedirectTarget = (params) => {
+  const targetType = params.get('targetType');
+  const targetId = params.get('targetId');
+  if (!TARGETS.includes(targetType) || !/^\d+$/.test(targetId || '') || Number(targetId) <= 0) return null;
+  const reported = params.get('reportedUserId');
+  return {
+    targetType,
+    targetId,
+    reportedUserId: /^\d+$/.test(reported || '') && Number(reported) > 0 ? Number(reported) : undefined,
+  };
+};
+
+const parseReturnTo = (value) => (
+  value && value.startsWith('/') && !value.startsWith('//') && value !== '/reports' ? value : null
+);
+
 export default function ReportsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const isStaff = hasAnyRole(user, MODERATION_ROLES);
   const admin = isAdmin(user);
 
-  const [form, setForm] = useState({ targetType: 'feed_post', targetId: '', category: 'inappropriate', reason: '' });
+  const [searchParams] = useSearchParams();
+  const redirectTarget = parseRedirectTarget(searchParams);
+  const returnTo = parseReturnTo(searchParams.get('returnTo'));
+  const lockedTarget = Boolean(redirectTarget);
+
+  const [form, setForm] = useState(() => (
+    redirectTarget
+      ? { targetType: redirectTarget.targetType, targetId: redirectTarget.targetId, category: 'inappropriate', reason: '' }
+      : { targetType: 'feed_post', targetId: '', category: 'inappropriate', reason: '' }
+  ));
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -53,8 +81,12 @@ export default function ReportsPage() {
     setError('');
     setMessage('');
     try {
-      await reportsApi.create({ ...form, targetId: Number(form.targetId) });
-      setForm((prev) => ({ ...prev, targetId: '', reason: '' }));
+      await reportsApi.create({
+        ...form,
+        targetId: Number(form.targetId),
+        ...(redirectTarget?.reportedUserId ? { reportedUserId: redirectTarget.reportedUserId } : {}),
+      });
+      setForm((prev) => ({ ...prev, targetId: lockedTarget ? prev.targetId : '', reason: '' }));
       setMessage(t('reports.submitted'));
       await loadReports();
     } catch (err) {
@@ -175,15 +207,23 @@ export default function ReportsPage() {
       <section className="card">
         <h1>{t('reports.title')}</h1>
         <p className="muted">{t('reports.intro')}</p>
+        {lockedTarget && (
+          <p className="muted">
+            {t('reports.reportingTarget', 'Reporting: {{target}} #{{id}}', { target: t(`reports.targets.${form.targetType}`), id: form.targetId })}
+            {returnTo && (
+              <> · <Link className="link" to={returnTo}>{t('reports.backToContent', 'Back to content')}</Link></>
+            )}
+          </p>
+        )}
         <form onSubmit={submit}>
-          <Field as="select" label={t('reports.targetType')} value={form.targetType} onChange={(e) => setForm({ ...form, targetType: e.target.value })}>
+          <Field as="select" label={t('reports.targetType')} value={form.targetType} disabled={lockedTarget} onChange={(e) => setForm({ ...form, targetType: e.target.value })}>
             {TARGETS.map((type) => <option key={type} value={type}>{t(`reports.targets.${type}`)}</option>)}
           </Field>
-          <Field label={t('reports.targetId')} type="number" min="1" value={form.targetId} onChange={(e) => setForm({ ...form, targetId: e.target.value })} required />
+          <Field label={t('reports.targetId')} type="number" min="1" value={form.targetId} disabled={lockedTarget} onChange={(e) => setForm({ ...form, targetId: e.target.value })} required />
           <Field as="select" label={t('reports.category')} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
             {CATEGORIES.map((category) => <option key={category} value={category}>{t(`reports.categories.${category}`)}</option>)}
           </Field>
-          <Field as="textarea" rows={4} label={t('reports.reason')} value={form.reason} maxLength={2000} onChange={(e) => setForm({ ...form, reason: e.target.value })} required />
+          <Field as="textarea" rows={4} label={t('reports.reason')} value={form.reason} maxLength={2000} autoFocus={lockedTarget} onChange={(e) => setForm({ ...form, reason: e.target.value })} required />
           {error && <p className="err">{error}</p>}
           {message && <p className="ok">{message}</p>}
           <button>{t('reports.submit')}</button>

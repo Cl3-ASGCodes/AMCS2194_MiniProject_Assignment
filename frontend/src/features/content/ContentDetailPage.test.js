@@ -70,6 +70,9 @@ describe('ContentDetailPage', () => {
     expect(screen.getByText(/The Last Train In/)).toBeTruthy();
     expect(screen.getByText(/What the Tide Keeps/)).toBeTruthy();
     expect(api.get).toHaveBeenCalledWith('/contents/7/read');
+    const reportLink = screen.getByRole('link', { name: 'Report' });
+    expect(reportLink.getAttribute('href')).toContain('/reports?targetType=content&targetId=7&reportedUserId=3');
+    expect(reportLink.getAttribute('href')).toContain(`returnTo=${encodeURIComponent('/contents/7')}`);
   });
 
   it('opens the overlay reader when a chapter is pressed', async () => {
@@ -88,5 +91,11 @@ describe('ContentDetailPage', () => {
 
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy());
     expect(api.get).toHaveBeenCalledWith('/contents/7/chapters/2', expect.objectContaining({ signal: expect.anything() }));
+    // Report entry exists both on the detail page and inside the overlay reader.
+    const reportLinks = screen.getAllByRole('link', { name: 'Report' });
+    expect(reportLinks.length).toBeGreaterThanOrEqual(2);
+    reportLinks.forEach((link) => {
+      expect(link.getAttribute('href')).toContain('/reports?targetType=content&targetId=7');
+    });
   });
 });

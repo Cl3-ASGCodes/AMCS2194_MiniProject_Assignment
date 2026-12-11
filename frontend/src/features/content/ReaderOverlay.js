@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../../api/client';
+import ReportLink from '../moderation/ReportLink';
 
 const byNumber = (a, b) => a.chapterNumber - b.chapterNumber;
 
@@ -353,6 +354,12 @@ export default function ReaderOverlay({ contentId, chapterNumber, onClose }) {
                       {toc.content.creator.displayName || toc.content.creator.username}
                     </a>
                   )}
+                  <ReportLink
+                    targetType="content"
+                    targetId={toc?.content?.id ?? contentId}
+                    reportedUserId={toc?.content?.creatorId ?? toc?.content?.creator?.id}
+                    ownerId={toc?.content?.creator?.id ?? toc?.content?.creatorId}
+                  />
                 </div>
 
                 {/* Prev / next */}

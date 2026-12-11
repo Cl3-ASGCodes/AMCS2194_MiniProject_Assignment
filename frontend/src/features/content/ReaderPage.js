@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../api/client';
+import ReportLink from '../moderation/ReportLink';
 
 export default function ReaderPage() {
   const { contentId, chapterNumber } = useParams();
@@ -174,6 +175,12 @@ export default function ReaderPage() {
             {toc.content.creator.displayName || toc.content.creator.username}
           </Link>
         )}
+        <ReportLink
+          targetType="content"
+          targetId={toc.content?.id ?? contentId}
+          reportedUserId={toc.content?.creatorId ?? toc.content?.creator?.id}
+          ownerId={toc.content?.creator?.id ?? toc.content?.creatorId}
+        />
       </div>
 
       <div className="reader-nav" style={{ display: 'flex', justifyContent: 'space-between', margin: '24px 0' }}>

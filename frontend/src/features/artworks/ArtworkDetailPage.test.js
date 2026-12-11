@@ -58,6 +58,41 @@ describe('ArtworkDetailPage', () => {
     expect(api.get).toHaveBeenCalledWith('/artworks/7');
   });
 
+  const artworkPayload = {
+    data: {
+      data: {
+        id: 7,
+        title: 'Skyline',
+        description: 'A city at dusk',
+        mediaUrl: 'https://cdn.example/x.png',
+        tags: 'city',
+        visibility: 'public',
+        createdAt: '2026-01-01T00:00:00Z',
+        creator: { id: 3, username: 'artist', displayName: 'Artist' },
+      },
+    },
+  };
+
+  it('links non-owners to the prefilled report form', async () => {
+    useAuth.mockReturnValue({ user: { id: 99 } });
+    api.get.mockResolvedValue(artworkPayload);
+
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: 'Report' });
+    expect(link.getAttribute('href')).toContain('/reports?targetType=artwork&targetId=7&reportedUserId=3');
+  });
+
+  it('hides the report link from the artwork owner', async () => {
+    useAuth.mockReturnValue({ user: { id: 3 } });
+    api.get.mockResolvedValue(artworkPayload);
+
+    renderPage();
+
+    expect(await screen.findAllByText('Skyline')).toHaveLength(2);
+    expect(screen.queryByRole('link', { name: 'Report' })).toBeNull();
+  });
+
   it('shows a not-found state for a missing artwork', async () => {
     api.get.mockRejectedValue({ response: { status: 404, data: { error: { code: 'NOT_FOUND' } } } });
 

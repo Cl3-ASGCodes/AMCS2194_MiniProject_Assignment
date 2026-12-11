@@ -5,6 +5,7 @@ import api, { errorCode, errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import PageState from '../../components/PageState';
 import { Avatar, PageHeader, StatePage, formatDate } from '../../components/ui';
+import ReportLink from '../moderation/ReportLink';
 import ArtworkModal from './ArtworkModal';
 import { onArtworkImageError } from './artworkPlaceholder';
 
@@ -133,6 +134,17 @@ export default function ArtworkDetailPage() {
                 <button type="button" className="link" style={{ color: 'var(--bad)' }} disabled={deleting} onClick={remove}>
                   {deleting ? t('common.busy') : t('delete', 'Delete')}
                 </button>
+              </div>
+            )}
+
+            {!isOwner && (
+              <div className="form-actions">
+                <ReportLink
+                  targetType="artwork"
+                  targetId={artwork.id}
+                  reportedUserId={artwork.creatorId ?? creator.id}
+                  ownerId={creator.id ?? artwork.creatorId}
+                />
               </div>
             )}
           </div>

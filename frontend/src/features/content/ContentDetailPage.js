@@ -8,6 +8,7 @@ import { AuthorLink, PageHeader, StatePage, StatusBadge, formatDate } from '../.
 import { contentGenres, contentTagObjects } from './ContentCard';
 import { contentPlaceholder } from './contentPlaceholder';
 import { genreLabel } from './genres';
+import ReportLink from '../moderation/ReportLink';
 import ReaderOverlay from './ReaderOverlay';
 
 const isNotFound = (err) => errorCode(err) === 'NOT_FOUND' || err?.response?.status === 404;
@@ -153,6 +154,12 @@ export default function ContentDetailPage() {
                       {t('content.readNow', 'Read now')}
                     </button>
                     <Link className="btn ghost" to={`/read/${content.id}`}>{t('content.openReader', 'Open full reader')}</Link>
+                    <ReportLink
+                      targetType="content"
+                      targetId={content.id}
+                      reportedUserId={content.creatorId ?? content.creator?.id}
+                      ownerId={content.creator?.id ?? content.creatorId}
+                    />
                   </div>
                 </div>
               </div>
