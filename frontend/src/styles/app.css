@@ -546,6 +546,14 @@ th { color:var(--mut); font-size:12px; font-weight:700; }
 .lib-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-width: 0; }
 .lib-tag { font-size: 11px; font-weight: 600; background: var(--line); color: var(--mut); padding: 2px 7px; border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-tag-more { color: var(--fg); }
+.lib-tag-button, .lib-tag-link { font: inherit; border: 1px solid transparent; cursor: pointer; text-decoration: none; }
+.lib-tag-button:hover, .lib-tag-link:hover { border-color: var(--line); color: var(--text); }
+.lib-genres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-width: 0; }
+.lib-genre { font-size: 11px; font-weight: 700; letter-spacing: .02em; background: var(--acc); color: var(--text); padding: 2px 8px; border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-genre-button, .lib-genre-link { font: inherit; border: 1px solid transparent; cursor: pointer; text-decoration: none; }
+.lib-genre-button:hover, .lib-genre-link:hover { border-color: var(--acc); }
+.lib-genre-more { color: var(--fg); }
+.genre-picker { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; }
 .lib-creator { font-size: 12px; color: var(--mut); min-width: 0; }
 
 /* Content detail (/contents/:contentId) */

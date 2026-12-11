@@ -8,6 +8,8 @@ const sanitize = require('../../utils/sanitize');
 const AppError = require('../../utils/AppError');
 const logger = require('../../utils/logger');
 const uploads = require('../uploads/uploads.service');
+const tagsSvc = require('../../services/tags');
+const { GENRES, resolveGenres } = require('./genres');
 
 async function loadOwnedOrAdmin(contentId, actor) {
   const content = await Content.findByPk(contentId);
@@ -30,16 +32,27 @@ async function assertCanRead(content, user) {
 exports.createContent = async (req, actor, body) => {
   if (body.coverKey) await uploads.assertOwnedKey({ id: actor.id }, body.coverKey, 'cover');
 
-  const content = await Content.create({
-    creatorId: actor.id,
-    title: sanitize.plain(body.title, 255),
-    description: body.description ? sanitize.plain(body.description, 5000) : null,
-    contentType: body.contentType,
-    coverImage: body.coverKey || null,
-    status: body.status || 'draft',
-    isMature: body.isMature ?? false,
+  const content = await sequelize.transaction(async (transaction) => {
+    const created = await Content.create({
+      creatorId: actor.id,
+      title: sanitize.plain(body.title, 255),
+      description: body.description ? sanitize.plain(body.description, 5000) : null,
+      contentType: body.contentType,
+      coverImage: body.coverKey || null,
+      status: body.status || 'draft',
+      isMature: body.isMature ?? false,
+    }, { transaction });
+
+    if (body.genres) {
+      await tagsSvc.setTags('content', created.id, resolveGenres(body.genres), { type: 'genre', transaction });
+    }
+    if (body.tags) {
+      await tagsSvc.setTags('content', created.id, body.tags, { type: 'tag', transaction });
+    }
+    return created;
   });
 
+  await attachTags([content]);
   await audit.record(req, 'content.create', 'content', content.id);
   return content;
 };
@@ -95,25 +108,29 @@ async function attachChapterCounts(rows) {
   return rows;
 }
 
-// Associated tags (polymorphic taggings) — one query per page of results.
+// Associated genres/tags (polymorphic taggings, typed Tag rows) — one query
+// per page of results. Genres (type 'genre') and free-form tags are bucketed
+// separately; legacy non-genre rows keep showing as tags for compatibility.
 async function attachTags(rows) {
   const ids = rows.map((row) => row.id);
   if (!ids.length) return rows;
 
-  const taggings = await Tagging.findAll({
-    where: { taggableType: 'content', taggableId: { [Op.in]: ids } },
-    include: [{ model: Tag, attributes: ['id', 'name', 'slug'] }],
-    order: [[Tag, 'name', 'ASC']],
-  });
+  const byContent = await tagsSvc.getTags('content', ids);
+  const byName = (a, b) => a.name.localeCompare(b.name);
 
-  const byContent = new Map(ids.map((id) => [String(id), []]));
-  taggings.forEach((tagging) => {
-    const tag = tagging.Tag;
-    if (!tag) return;
-    const list = byContent.get(String(tagging.taggableId));
-    if (list) list.push({ id: tag.id, name: tag.name, slug: tag.slug });
+  rows.forEach((row) => {
+    const attached = byContent.get(row.id) || [];
+    const genres = attached
+      .filter((tag) => tag.type === 'genre')
+      .map(({ id, name, slug }) => ({ id, name, slug }))
+      .sort(byName);
+    const tags = attached
+      .filter((tag) => tag.type !== 'genre')
+      .map(({ id, name, slug }) => ({ id, name, slug }))
+      .sort(byName);
+    row.setDataValue('genres', genres);
+    row.setDataValue('tags', tags);
   });
-  rows.forEach((row) => row.setDataValue('tags', byContent.get(String(row.id)) || []));
   return rows;
 }
 
@@ -145,6 +162,66 @@ const applyFilters = (query) => {
   return where;
 };
 
+const parseSlugList = (value) => String(value || '')
+  .split(',')
+  .map((slug) => slug.trim())
+  .filter(Boolean);
+
+// Genre/tag filters resolve through the taggings table and narrow `where.id`.
+// idsByTags returns null (no filter), [] (nothing can match), or matching ids.
+async function applyTaxonomyFilters(where, query) {
+  const [genreIds, tagIds] = await Promise.all([
+    tagsSvc.idsByTags('content', parseSlugList(query.genre), { match: 'any', type: 'genre' }),
+    tagsSvc.idsByTags('content', parseSlugList(query.tag), { match: 'any', type: 'tag' }),
+  ]);
+
+  let ids = null;
+  [genreIds, tagIds].forEach((list) => {
+    if (list === null) return;
+    ids = ids === null ? list.map(String) : ids.filter((id) => list.map(String).includes(id));
+  });
+  if (ids !== null) where.id = { [Op.in]: ids };
+  return where;
+}
+
+// Filter facets for the library page: every canonical genre (with published
+// usage counts, zeros included so chips stay stable) plus the most-used tags.
+exports.getFacets = async () => {
+  const published = await Content.findAll({
+    where: { status: 'published' },
+    attributes: ['id'],
+    raw: true,
+  });
+  const publishedIds = published.map((row) => row.id);
+
+  const counts = async (type, slugs) => {
+    if (!publishedIds.length) return new Map();
+    const rows = await Tagging.findAll({
+      attributes: ['tagId', [sequelize.fn('COUNT', sequelize.col('Tagging.tagging_id')), 'uses']],
+      where: { taggableType: 'content', taggableId: { [Op.in]: publishedIds } },
+      include: [{
+        model: Tag,
+        where: { type, ...(slugs ? { slug: { [Op.in]: slugs } } : {}) },
+        attributes: ['name', 'slug'],
+      }],
+      group: ['Tagging.tag_id', 'Tag.tag_id'],
+      order: [[sequelize.literal('uses'), 'DESC']],
+      raw: false,
+    });
+    return new Map(rows.map((row) => [row.Tag.slug, { name: row.Tag.name, slug: row.Tag.slug, count: Number(row.get('uses')) || 0 }]));
+  };
+
+  const [genreCounts, tagCounts] = await Promise.all([
+    counts('genre', GENRES.map((genre) => genre.slug)),
+    counts('tag'),
+  ]);
+
+  return {
+    genres: GENRES.map((genre) => ({ ...genre, count: genreCounts.get(genre.slug)?.count || 0 })),
+    tags: [...tagCounts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 30),
+  };
+};
+
 exports.listContent = async (query, user) => {
   const where = applyFilters(query);
   if (query.status) {
@@ -152,6 +229,7 @@ exports.listContent = async (query, user) => {
   } else if (!user || (user.role !== 'admin' && user.role !== 'moderator')) {
     where.status = 'published';
   }
+  await applyTaxonomyFilters(where, query);
   return contentPage(where, query);
 };
 
@@ -198,6 +276,7 @@ exports.listLibrary = async (query, user) => {
     status: 'published',
     creatorId: { [Op.in]: [...creatorIds] },
   };
+  await applyTaxonomyFilters(where, query);
   return contentPage(where, query);
 };
 
@@ -271,7 +350,16 @@ exports.updateContent = async (req, actor, contentId, body) => {
     patch.coverImage = body.coverKey;
   }
 
-  await content.update(patch);
+  await sequelize.transaction(async (transaction) => {
+    await content.update(patch, { transaction });
+    if ('genres' in body) {
+      await tagsSvc.setTags('content', content.id, resolveGenres(body.genres), { type: 'genre', transaction });
+    }
+    if ('tags' in body) {
+      await tagsSvc.setTags('content', content.id, body.tags, { type: 'tag', transaction });
+    }
+  });
+  await attachTags([content]);
   await audit.record(req, 'content.update', 'content', content.id);
   return content;
 };
@@ -322,6 +410,7 @@ exports.deleteContent = async (req, actor, contentId) => {
   });
 
   const coverKey = content.coverImage;
+  await tagsSvc.detach('content', content.id); // taggings have no FK on the polymorphic side
   await content.destroy(); // FKs cascade to chapters → chapter_pages
 
   if (coverKey) storage.remove(coverKey).catch((e) => logger.warn('cover cleanup failed', { err: e.message }));

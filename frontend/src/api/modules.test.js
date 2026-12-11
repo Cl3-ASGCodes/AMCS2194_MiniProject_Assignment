@@ -63,7 +63,7 @@ describe('module API helpers', () => {
     expect(api.put).toHaveBeenCalledWith(
       'https://storage.example.com/posts/post.png',
       file,
-      { headers: { 'Content-Type': 'image/png' } },
+      { headers: { 'Content-Type': 'image/png' }, withCredentials: false },
     );
     expect(result).toBe(response);
   });

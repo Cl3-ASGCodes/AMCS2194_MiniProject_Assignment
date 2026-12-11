@@ -73,11 +73,27 @@ backend/                   Express API (src/modules = one folder per module)
   tests/                   Jest suites (unit + DB-backed integration)
 docker-compose.dev.yml     Local dev stack
 docker-compose.prod.yml    Production stack (Caddy TLS + frontend + api + worker + MySQL + Redis)
+docker-compose.local-prod.yml  Production images + local RustFS (no AWS) for a localhost demo
 docs/                      Canonical documentation (start here)
 Documentation/archive/     Historical planning/handoff documents (superseded)
 scripts/dev.sh             Dev-stack helper (up/down/logs/health/reset/…)
 caddy/                     Production reverse-proxy config
 ```
+
+## Local production-like demo (no AWS)
+
+Run the production images with local MySQL/Redis and RustFS instead of S3:
+
+```bash
+docker compose -f docker-compose.prod.yml -f docker-compose.local-prod.yml --env-file .env up -d
+```
+
+Frontend: `LOCAL_PUBLIC_ORIGIN` (default http://localhost:3000) · API:
+http://localhost:5000 · RustFS console: http://localhost:9001. To upload from a
+phone, set `LOCAL_PUBLIC_ORIGIN` to the LAN/Tailscale origin you open and use
+that same URL on every device — uploads are proxied same-origin through the
+frontend. See [Construction](docs/CONSTRUCTION.md#local-production-like-stack-no-aws)
+for migrations, seeding and details.
 
 ## Production notes
 
@@ -86,3 +102,15 @@ development-only tester API/page under `/dev`, the login-page dev role switcher,
 and home-page debug surfaces are **not available in production builds**
 (`NODE_ENV=production`). See the full checklist in
 [Construction](docs/CONSTRUCTION.md#production-deployment).
+
+### EC2 full stack (this deployment)
+
+The live deployment runs the whole app on one EC2 instance (Caddy on HTTP
+:80, no domain/HTTPS in the Learner Lab): SPA at
+http://ec2-34-228-175-28.compute-1.amazonaws.com with same-origin `/api` and
+`/socket.io`; managed RDS MySQL for data; S3 for media (instance role, no
+static keys); backend port 5000 also exposed so the S3-hosted static frontend
+keeps working as a fallback. Start it with
+`docker compose -f docker-compose.prod.yml -f docker-compose.rds.yml -f docker-compose.ec2.yml --env-file .env up -d`.
+Runbook, bucket CORS, and one-off-image transfer (EC2 disk is small) are in
+[Construction](docs/CONSTRUCTION.md#ec2-full-stack-deployment).

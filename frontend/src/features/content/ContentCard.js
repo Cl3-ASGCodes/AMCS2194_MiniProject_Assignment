@@ -11,18 +11,30 @@ const typeLabel = (t, value) => {
 };
 
 // Associated tags arrive as tag objects ({ id, name, slug }), plain strings,
-// or a comma-separated string (artwork-style) — normalize to name strings.
-export const contentTags = (content) => {
-  const raw = content?.tags;
+// or a comma-separated string (artwork-style) — normalize to { name, slug }.
+export const contentTagObjects = (content, field = 'tags') => {
+  const raw = content?.[field];
   const list = Array.isArray(raw)
     ? raw
     : (typeof raw === 'string' ? raw.split(',') : []);
+  const seen = new Set();
   return list
-    .map((tag) => (typeof tag === 'string' ? tag.trim() : String(tag?.name || tag?.slug || '').trim()))
-    .filter(Boolean);
+    .map((tag) => {
+      if (typeof tag === 'string') {
+        const name = tag.trim();
+        return { name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') };
+      }
+      const name = String(tag?.name || tag?.slug || '').trim();
+      return { name, slug: String(tag?.slug || name).trim() };
+    })
+    .filter((tag) => tag.name && tag.slug && !seen.has(tag.slug) && seen.add(tag.slug));
 };
 
-export default function ContentCard({ content, showStatus = false, onOpen }) {
+export const contentTags = (content) => contentTagObjects(content).map((tag) => tag.name);
+
+export const contentGenres = (content) => contentTagObjects(content, 'genres');
+
+export default function ContentCard({ content, showStatus = false, onOpen, onTagClick, onGenreClick }) {
   const { t } = useTranslation();
   const href = `/contents/${content.id}`;
   const handleOpen = (event) => {
@@ -37,7 +49,8 @@ export default function ContentCard({ content, showStatus = false, onOpen }) {
     ? `${chapters} ${t('content.chapters', 'chapters')}`
     : null;
   const [hovered, setHovered] = useState(false);
-  const tags = contentTags(content);
+  const tags = contentTagObjects(content);
+  const genres = contentGenres(content);
 
   return (
     <article
@@ -76,10 +89,41 @@ export default function ContentCard({ content, showStatus = false, onOpen }) {
           {content.isMature && <span> · {t('content.mature', 'Mature')}</span>}
         </p>
 
+        {genres.length > 0 && (
+          <div className="lib-genres" aria-label={t('content.genres', 'Genres')}>
+            {genres.slice(0, 2).map((genre) => (
+              onGenreClick ? (
+                <button
+                  key={genre.slug}
+                  type="button"
+                  className="lib-genre lib-genre-button"
+                  onClick={() => onGenreClick(genre)}
+                >
+                  {genre.name}
+                </button>
+              ) : (
+                <span key={genre.slug} className="lib-genre">{genre.name}</span>
+              )
+            ))}
+            {genres.length > 2 && <span className="lib-genre lib-genre-more">+{genres.length - 2}</span>}
+          </div>
+        )}
+
         {tags.length > 0 && (
           <div className="lib-tags" aria-label={t('content.tags', 'Tags')}>
             {tags.slice(0, 3).map((tag) => (
-              <span key={tag} className="lib-tag">#{tag}</span>
+              onTagClick ? (
+                <button
+                  key={tag.slug}
+                  type="button"
+                  className="lib-tag lib-tag-button"
+                  onClick={() => onTagClick(tag)}
+                >
+                  #{tag.name}
+                </button>
+              ) : (
+                <span key={tag.slug} className="lib-tag">#{tag.name}</span>
+              )
             ))}
             {tags.length > 3 && <span className="lib-tag lib-tag-more">+{tags.length - 3}</span>}
           </div>

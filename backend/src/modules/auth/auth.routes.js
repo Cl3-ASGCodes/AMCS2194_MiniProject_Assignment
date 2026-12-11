@@ -12,31 +12,31 @@ const ser = require('../users/users.serializer');
 const meta = (req) => ({ ip: req.ip, userAgent: req.headers['user-agent'] });
 
 // Sets the refresh cookie and returns { accessToken, user }. The refresh token itself never appears in the body.
-const session = (res, status) => async ({ user, accessToken, refresh }) => {
-  tokens.setRefreshCookie(res, refresh.token, refresh.expiresAt);
+const session = (req, res, status) => async ({ user, accessToken, refresh }) => {
+  tokens.setRefreshCookie(req, res, refresh.token, refresh.expiresAt);
   res.status(status).json({ data: { accessToken, user: await ser.own(user) } });
 };
 
 router.post('/register', rate.auth, validate(schema.register), asyncHandler(async (req, res) =>
-  session(res, 201)(await service.register(req.body, meta(req)))));
+  session(req, res, 201)(await service.register(req.body, meta(req)))));
 
 router.post('/login', rate.auth, validate(schema.login), asyncHandler(async (req, res) =>
-  session(res, 200)(await service.login(req.body, meta(req), req))));
+  session(req, res, 200)(await service.login(req.body, meta(req), req))));
 
 router.post('/refresh', rate.auth, asyncHandler(async (req, res) => {
-  try { await session(res, 200)(await service.refresh(req.cookies[tokens.REFRESH_COOKIE], meta(req))); }
-  catch (e) { tokens.clearRefreshCookie(res); throw e; }
+  try { await session(req, res, 200)(await service.refresh(req.cookies[tokens.REFRESH_COOKIE], meta(req))); }
+  catch (e) { tokens.clearRefreshCookie(req, res); throw e; }
 }));
 
 router.post('/logout', asyncHandler(async (req, res) => {
   await tokens.revokeRefresh(req.cookies[tokens.REFRESH_COOKIE]);
-  tokens.clearRefreshCookie(res);
+  tokens.clearRefreshCookie(req, res);
   res.json({ data: { loggedOut: true } });
 }));
 
 router.post('/logout-all', requireAuth, asyncHandler(async (req, res) => {
   await tokens.revokeAllForUser(req.user.id);
-  tokens.clearRefreshCookie(res);
+  tokens.clearRefreshCookie(req, res);
   res.json({ data: { loggedOut: true } });
 }));
 
@@ -56,12 +56,12 @@ router.post('/forgot-password', rate.auth, validate(schema.forgot), asyncHandler
 
 router.post('/reset-password', rate.auth, validate(schema.reset), asyncHandler(async (req, res) => {
   await service.resetPassword(req.body.token, req.body.password);
-  tokens.clearRefreshCookie(res);
+  tokens.clearRefreshCookie(req, res);
   res.json({ data: { reset: true } });
 }));
 
 router.post('/change-password', requireAuth, rate.auth, validate(schema.changePassword), asyncHandler(async (req, res) =>
-  session(res, 200)(await service.changePassword(req.user.id, req.body, meta(req)))));
+  session(req, res, 200)(await service.changePassword(req.user.id, req.body, meta(req)))));
 
 const reg = (path, summary, request, auth = false) => openapi.register({ method: 'post', path: `/auth${path}`, tag: 'auth', summary, auth, request });
 reg('/register', 'Create an account (sends a verification email, signs in)', schema.register);

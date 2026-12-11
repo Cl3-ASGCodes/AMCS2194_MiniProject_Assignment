@@ -35,21 +35,29 @@ async function ensureArtwork(models, creator, title, defaults) {
   return artwork;
 }
 
-async function ensureTag(models, name) {
+async function ensureTag(models, name, type = 'tag') {
   const slug = slugify(name);
-  const [tag] = await models.Tag.findOrCreate({ where: { slug }, defaults: { name, type: 'tag' } });
+  const [tag] = await models.Tag.findOrCreate({ where: { type, slug }, defaults: { name } });
   return tag;
 }
 
-async function tagContent(models, content, tagNames) {
-  for (const name of tagNames) {
+async function tagContent(models, content, names, type = 'tag') {
+  for (const name of names) {
     // eslint-disable-next-line no-await-in-loop
-    const tag = await ensureTag(models, name);
+    const tag = await ensureTag(models, name, type);
     // eslint-disable-next-line no-await-in-loop
     await models.Tagging.findOrCreate({
       where: { tagId: tag.id, taggableType: 'content', taggableId: content.id },
     });
   }
+}
+
+// Re-sync a content's genre/tag set to the spec (idempotent): clears stale
+// taggings left by older seeds, then attaches the spec's genres and tags.
+async function syncContentTaxonomy(models, content, spec) {
+  await models.Tagging.destroy({ where: { taggableType: 'content', taggableId: content.id } });
+  await tagContent(models, content, spec.genres || [], 'genre');
+  await tagContent(models, content, spec.tags || [], 'tag');
 }
 
 async function ensureContent(models, creator, spec) {
@@ -60,7 +68,7 @@ async function ensureContent(models, creator, spec) {
       contentType: spec.contentType, coverImage: spec.coverImage, status: 'published',
     });
   }
-  await tagContent(models, content, spec.tags);
+  await syncContentTaxonomy(models, content, spec);
   for (const chapterSpec of spec.chapters) {
     // eslint-disable-next-line no-await-in-loop
     let chapter = await models.Chapter.findOne({
@@ -179,7 +187,8 @@ module.exports = async (models) => {
     description: 'When the sky trains stop, harbor smuggler Mina Vell inherits a lighthouse, a debt, and a crew that refuses to let either go. A harbor-noir comic about found family, smuggled cargo, and the last train into port.',
     contentType: 'comic',
     coverImage: 'https://picsum.photos/seed/demo-skyline/480/720',
-    tags: ['harbor-noir', 'found-family', 'ongoing', 'drama'],
+    genres: ['Mystery', 'Drama'],
+    tags: ['harbor-noir', 'found-family', 'ongoing'],
     chapters: [
       {
         chapterNumber: 1, title: 'The Last Train In',
@@ -200,7 +209,8 @@ module.exports = async (models) => {
     description: 'A serialized novel companion to Skyline Harbor: every light on the coast is logged, and someone has been falsifying the ledger for years. New chapter the first Sunday of each month.',
     contentType: 'novel',
     coverImage: 'https://picsum.photos/seed/demo-ledger/480/720',
-    tags: ['harbor-noir', 'mystery', 'serialized'],
+    genres: ['Mystery', 'Drama'],
+    tags: ['harbor-noir', 'serialized'],
     chapters: [
       {
         chapterNumber: 1, title: 'Chapter One — The Ledger',
@@ -223,7 +233,8 @@ module.exports = async (models) => {
     description: 'In a country stitched together by toll roads, the Starwoven Guild keeps the maps — and decides which roads are remembered. Apprentice mapwright Aiko must redraw a road that rewrites itself every midnight, before the guild forgets it exists. A weekly fantasy manga.',
     contentType: 'manga',
     coverImage: 'https://picsum.photos/seed/demo-starwoven/480/720',
-    tags: ['fantasy', 'manga', 'guild', 'ongoing'],
+    genres: ['Fantasy', 'Adventure'],
+    tags: ['guild', 'ongoing'],
     chapters: [
       {
         chapterNumber: 1, title: 'The Apprentice’s First Knot',

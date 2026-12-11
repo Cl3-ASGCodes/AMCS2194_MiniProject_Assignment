@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import NotificationBell from '../features/notifications/NotificationBell';
+import NotificationBell, { resolveSocketUrl } from '../features/notifications/NotificationBell';
 
 jest.mock('socket.io-client', () => ({
   __esModule: true,
@@ -29,8 +29,15 @@ describe('NotificationBell', () => {
   let handlers;
   let disconnect;
 
+  afterEach(() => {
+    delete process.env.REACT_APP_SOCKET_URL;
+    delete process.env.REACT_APP_API_URL;
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
+    delete process.env.REACT_APP_SOCKET_URL;
+    delete process.env.REACT_APP_API_URL;
     handlers = {};
     disconnect = jest.fn();
     io.mockImplementation(() => ({
@@ -113,5 +120,26 @@ describe('NotificationBell', () => {
     expect(await screen.findByText('read failed')).toBeTruthy();
     expect(notifications.markRead).toHaveBeenCalledWith({});
     expect(screen.getByText('2')).toBeTruthy();
+  });
+
+  it('connects to REACT_APP_SOCKET_URL when configured', async () => {
+    process.env.REACT_APP_SOCKET_URL = 'http://ec2.example:5000';
+    render(<NotificationBell />);
+    await screen.findByText('2');
+    expect(io).toHaveBeenCalledWith(
+      'http://ec2.example:5000',
+      expect.objectContaining({ auth: expect.any(Function) }),
+    );
+  });
+
+  it('derives the socket origin from an absolute API URL', () => {
+    process.env.REACT_APP_API_URL = 'http://ec2.example:5000/api/v1';
+    expect(resolveSocketUrl()).toBe('http://ec2.example:5000');
+  });
+
+  it('prefers the explicit socket URL over the API origin', () => {
+    process.env.REACT_APP_SOCKET_URL = 'http://socket.example:5000';
+    process.env.REACT_APP_API_URL = 'http://api.example/api/v1';
+    expect(resolveSocketUrl()).toBe('http://socket.example:5000');
   });
 });

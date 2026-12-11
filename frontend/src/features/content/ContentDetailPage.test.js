@@ -35,6 +35,7 @@ const tocPayload = {
     coverUrl: null,
     creatorId: 3,
     creator: { id: 3, username: 'aria_creator', displayName: 'Aria Vance' },
+    genres: [{ id: 4, name: 'Mystery', slug: 'mystery' }],
     tags: [{ id: 1, name: 'harbor-noir', slug: 'harbor-noir' }, { id: 2, name: 'ongoing', slug: 'ongoing' }],
     updatedAt: '2026-12-01T00:00:00Z',
   },
@@ -64,6 +65,8 @@ describe('ContentDetailPage', () => {
     expect(await screen.findByText('A harbor-noir about found family.')).toBeTruthy();
     expect(screen.getByText('#harbor-noir')).toBeTruthy();
     expect(screen.getByText('#ongoing')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Mystery' }).getAttribute('href')).toBe('/library?genre=mystery');
+    expect(screen.getByRole('link', { name: '#harbor-noir' }).getAttribute('href')).toBe('/library?tag=harbor-noir');
     expect(screen.getByText(/The Last Train In/)).toBeTruthy();
     expect(screen.getByText(/What the Tide Keeps/)).toBeTruthy();
     expect(api.get).toHaveBeenCalledWith('/contents/7/read');

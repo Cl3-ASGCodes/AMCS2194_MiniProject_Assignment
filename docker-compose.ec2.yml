@@ -1,0 +1,11 @@
+# EC2 full-server deployment: Caddy serves the SPA over HTTP :80 and proxies
+# /api + /socket.io through the frontend nginx container (same-origin).
+# Backend port 5000 stays public for the existing S3-hosted fallback.
+services:
+  caddy:
+    environment:
+      # :80 keeps Caddy in HTTP-only mode (no ACME/HTTPS for an EC2 public hostname).
+      DOMAIN: ":80"
+  backend:
+    ports:
+      - "5000:5000"

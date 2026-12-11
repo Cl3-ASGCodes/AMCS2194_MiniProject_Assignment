@@ -17,6 +17,11 @@ const page = z.object({
   height: z.number().int().positive().optional(),
 });
 
+// Genres are canonical (see genres.js) but accepted by slug or display name;
+// unknown values are dropped by the service. Tags are free-form.
+const genreInput = z.array(z.string().trim().min(1).max(60)).max(5);
+const tagInput = z.array(z.string().trim().min(1).max(60)).max(20);
+
 const createContent = z.object({
   body: z.object({
     title:       z.string().trim().min(1).max(255),
@@ -25,6 +30,8 @@ const createContent = z.object({
     coverKey:    z.string().max(300).nullable().optional(),
     status:      z.enum(['draft', 'published', 'hidden', 'removed']).optional(),
     isMature:    z.boolean().optional(),
+    genres:      genreInput.optional(),
+    tags:        tagInput.optional(),
   }),
 });
 
@@ -37,6 +44,8 @@ const updateContent = z.object({
     coverKey:    z.string().max(300).nullable(),
     status:      z.enum(['draft', 'published', 'hidden', 'removed']),
     isMature:    z.boolean(),
+    genres:      genreInput,
+    tags:        tagInput,
   }).partial().refine((b) => Object.keys(b).length > 0, 'Nothing to update'),
 });
 
@@ -69,6 +78,9 @@ const listContent = z.object({
     type:   z.enum(['comic', 'manga', 'novel', 'other']).optional(),
     status: z.enum(['draft', 'published', 'hidden', 'removed']).optional(),
     q:      z.string().max(255).optional(),
+    // Comma-separated genre/tag slugs (e.g. genre=fantasy,adventure&tag=isekai).
+    genre:  z.string().max(300).optional(),
+    tag:    z.string().max(500).optional(),
     page:   z.coerce.number().int().min(1).default(1),
     limit:  z.coerce.number().int().min(1).max(50).default(20),
   }).partial(),

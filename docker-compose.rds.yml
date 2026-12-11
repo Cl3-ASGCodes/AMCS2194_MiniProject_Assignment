@@ -1,0 +1,18 @@
+# Use managed RDS instead of the bundled mysql service.
+# The bundled mysql container still starts (as a fallback) but the app connects to RDS.
+#   docker compose -f docker-compose.prod.yml -f docker-compose.rds.yml up -d
+services:
+  backend:
+    environment:
+      DB_HOST: ${DB_HOST:?set DB_HOST}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:?set DB_NAME}
+      DB_USER: ${DB_USER:?set DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+  worker:
+    environment:
+      DB_HOST: ${DB_HOST:?set DB_HOST}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:?set DB_NAME}
+      DB_USER: ${DB_USER:?set DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}

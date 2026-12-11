@@ -2,6 +2,7 @@ const { Server } = require('socket.io');
 const { createAdapter } = require('@socket.io/redis-adapter');
 const jwt = require('jsonwebtoken');
 const env = require('../config/env');
+const corsOptions = require('../config/cors');
 const logger = require('../utils/logger');
 const { createConnection } = require('../services/cache');
 
@@ -11,7 +12,7 @@ const handlers = []; // modules (chat, ...) register (io, socket) => void
 const registerHandler = (fn) => { handlers.push(fn); };
 
 const init = (httpServer) => {
-  io = new Server(httpServer, { cors: { origin: env.FRONTEND_URL, credentials: true } });
+  io = new Server(httpServer, { cors: { origin: corsOptions.origins, credentials: true } });
   io.adapter(createAdapter(createConnection(), createConnection())); // lets several API instances share rooms
 
   io.use((socket, next) => {

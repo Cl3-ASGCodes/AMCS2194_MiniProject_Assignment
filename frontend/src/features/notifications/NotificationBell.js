@@ -9,6 +9,16 @@ import { InlineAlert } from '../../components/ui';
 
 const keyFor = (item) => (item?.id != null ? String(item.id) : JSON.stringify(item));
 
+// Same-origin by default (Caddy/nginx proxy /socket.io). For the S3-hosted fallback,
+// set REACT_APP_SOCKET_URL, or derive it from an absolute REACT_APP_API_URL.
+export const resolveSocketUrl = () => {
+  const explicit = process.env.REACT_APP_SOCKET_URL;
+  if (explicit) return explicit;
+  const apiUrl = process.env.REACT_APP_API_URL;
+  if (!apiUrl || !/^https?:\/\//i.test(apiUrl)) return undefined;
+  try { return new URL(apiUrl).origin; } catch (_) { return undefined; }
+};
+
 export default function NotificationBell() {
   const { user } = useAuth();
   const { t } = useTranslation();
@@ -33,7 +43,9 @@ export default function NotificationBell() {
   useEffect(() => {
     if (!userId) return undefined;
     loadCount();
-    const socket = io({ auth: (cb) => cb({ token: getAccessToken() }) });
+    const options = { auth: (cb) => cb({ token: getAccessToken() }) };
+    const socketUrl = resolveSocketUrl();
+    const socket = socketUrl ? io(socketUrl, options) : io(options);
     socket.on('notification', (n) => {
       const key = keyFor(n);
       if (!n || seen.current.has(key)) return;

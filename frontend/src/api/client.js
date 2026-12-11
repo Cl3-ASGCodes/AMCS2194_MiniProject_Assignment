@@ -18,8 +18,13 @@ export const setDevBypass = (enabled) => {
 };
 
 api.interceptors.request.use((cfg) => {
-  if (accessToken) cfg.headers.Authorization = `Bearer ${accessToken}`;
-  if (devBypass) cfg.headers['X-Dev-Bypass'] = '1';
+  // Absolute URLs point at storage (presigned S3/RustFS uploads), not our API.
+  // Never leak the app token or dev header to a third-party origin.
+  const external = /^https?:\/\//i.test(cfg.url || '');
+  if (!external) {
+    if (accessToken) cfg.headers.Authorization = `Bearer ${accessToken}`;
+    if (devBypass) cfg.headers['X-Dev-Bypass'] = '1';
+  }
   return cfg;
 });
 

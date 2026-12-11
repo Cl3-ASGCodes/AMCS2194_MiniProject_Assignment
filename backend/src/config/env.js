@@ -10,8 +10,8 @@ alias('JWT_ACCESS_SECRET', 'JWT_SECRET', 'ACCESS_TOKEN_SECRET');
 alias('ALLOW_DB_WIPE', 'DB_WIPE_ALLOWED', 'ACG_ALLOW_DB_WIPE');
 alias('S3_ACCESS_KEY', 'S3_ACCESS_KEY_ID', 'AWS_ACCESS_KEY_ID', 'RUSTFS_ACCESS_KEY');
 alias('S3_SECRET_KEY', 'S3_SECRET_ACCESS_KEY', 'AWS_SECRET_ACCESS_KEY', 'RUSTFS_SECRET_KEY');
+alias('S3_SESSION_TOKEN', 'AWS_SESSION_TOKEN');
 alias('S3_PUBLIC_ENDPOINT', 'S3_ENDPOINT');
-alias('FRONTEND_URL', 'CORS_ORIGIN');
 alias('PLATFORM_FEE_PERCENT', 'STRIPE_PLATFORM_FEE_PERCENT');
 alias('FIREBASE_SERVICE_ACCOUNT_JSON', 'FCM_SERVICE_ACCOUNT_JSON');
 
@@ -21,6 +21,9 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(4000),
   FRONTEND_URL: z.string().default('http://localhost:3000'),
+  // Comma-separated browser origins allowed to call the API and Socket.io.
+  // Defaults to FRONTEND_URL when unset.
+  CORS_ORIGIN: z.string().optional(),
 
   DB_HOST: z.string().default('mysql'),
   DB_PORT: z.coerce.number().default(3306),
@@ -41,8 +44,11 @@ const schema = z.object({
   S3_REGION: z.string().default('us-east-1'),
   S3_BUCKET: z.string(),
   MEDIA_BASE_URL: z.string().optional(), // public CDN/bucket base URL; if empty, presigned GET URLs are used
-  S3_ACCESS_KEY: z.string(),
-  S3_SECRET_KEY: z.string(),
+  // Leave both blank on EC2 to use the instance role (LabRole) via IMDS.
+  // Set both (plus S3_SESSION_TOKEN for temporary ASIA credentials) for static keys.
+  S3_ACCESS_KEY: z.string().optional(),
+  S3_SECRET_KEY: z.string().optional(),
+  S3_SESSION_TOKEN: z.string().optional(),
 
   SMTP_HOST: z.string().default('mailpit'),
   SMTP_PORT: z.coerce.number().default(1025),

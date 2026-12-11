@@ -2,6 +2,10 @@ import { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage, fieldErrors } from '../../api/client';
 import Field from '../../components/Field';
+import { GENRES, genreLabel } from './genres';
+
+const slugOf = (value) => (typeof value === 'string' ? value : value?.slug || '');
+const nameOf = (value) => (typeof value === 'string' ? value : value?.name || value?.slug || '');
 
 export default function ContentModal({ content, onClose, onSave }) {
   const { t } = useTranslation();
@@ -15,6 +19,17 @@ export default function ContentModal({ content, onClose, onSave }) {
     isMature: content?.isMature || false,
     coverKey: content?.coverUrl || '', // Note: Backend serializer returns coverUrl, but expects coverKey on save
   });
+
+  const [selectedGenres, setSelectedGenres] = useState(
+    () => (content?.genres || []).map(slugOf).filter(Boolean),
+  );
+  const [tagsText, setTagsText] = useState(
+    () => (content?.tags || []).map(nameOf).filter(Boolean).join(', '),
+  );
+
+  const toggleGenre = (slug) => setSelectedGenres((prev) => (
+    prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
+  ));
   
   const [errors, setErrors] = useState({});
   const [uploading, setUploading] = useState(false);
@@ -38,7 +53,11 @@ export default function ContentModal({ content, onClose, onSave }) {
   const handleSubmit = async (e) => {
     e.preventDefault(); setSaving(true); setErrors({});
     try {
-      const payload = { ...form };
+      const payload = {
+        ...form,
+        genres: selectedGenres,
+        tags: tagsText.split(',').map((s) => s.trim()).filter(Boolean),
+      };
       if (!payload.coverKey) payload.coverKey = null;
       
       if (isEditing) await api.patch(`/contents/${content.id}`, payload);
@@ -72,6 +91,30 @@ export default function ContentModal({ content, onClose, onSave }) {
               <option value="hidden">Hidden</option>
             </Field>
           </div>
+
+          <div className="field">
+            <span>{t('content.genres', 'Genres')}</span>
+            <div className="genre-picker">
+              {GENRES.map((genre) => (
+                <label key={genre.slug} className="check">
+                  <input
+                    type="checkbox"
+                    checked={selectedGenres.includes(genre.slug)}
+                    onChange={() => toggleGenre(genre.slug)}
+                  />
+                  {genreLabel(t, genre)}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <Field
+            label={t('content.tags', 'Tags')}
+            value={tagsText}
+            onChange={(e) => setTagsText(e.target.value)}
+            placeholder={t('content.tagsHint', 'Comma-separated themes, e.g. found-family, ongoing')}
+            error={errors.tags}
+          />
 
           <label className="check">
             <input type="checkbox" checked={form.isMature} onChange={(e) => setForm({ ...form, isMature: e.target.checked })} /> 

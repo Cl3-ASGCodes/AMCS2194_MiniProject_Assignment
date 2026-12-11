@@ -5,8 +5,9 @@ import api, { errorCode, errorMessage } from '../../api/client';
 import MediaFrame from '../../components/MediaFrame';
 import PageState from '../../components/PageState';
 import { AuthorLink, PageHeader, StatePage, StatusBadge, formatDate } from '../../components/ui';
-import { contentTags } from './ContentCard';
+import { contentGenres, contentTagObjects } from './ContentCard';
 import { contentPlaceholder } from './contentPlaceholder';
+import { genreLabel } from './genres';
 import ReaderOverlay from './ReaderOverlay';
 
 const isNotFound = (err) => errorCode(err) === 'NOT_FOUND' || err?.response?.status === 404;
@@ -45,7 +46,8 @@ export default function ContentDetailPage() {
     load();
   }, [load]);
 
-  const tags = useMemo(() => contentTags(content || {}), [content]);
+  const tags = useMemo(() => contentTagObjects(content || {}), [content]);
+  const genres = useMemo(() => contentGenres(content || {}), [content]);
   const firstChapter = chapters[0] || null;
 
   const typeLabel = (value) => {
@@ -103,10 +105,30 @@ export default function ContentDetailPage() {
                     </div>
                   )}
 
+                  {genres.length > 0 && (
+                    <div className="lib-genres content-detail-genres" aria-label={t('content.genres', 'Genres')}>
+                      {genres.map((genre) => (
+                        <Link
+                          key={genre.slug}
+                          className="lib-genre lib-genre-link"
+                          to={`/library?genre=${encodeURIComponent(genre.slug)}`}
+                        >
+                          {genreLabel(t, genre)}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+
                   {tags.length > 0 && (
                     <div className="lib-tags content-detail-tags" aria-label={t('content.tags', 'Tags')}>
                       {tags.map((tag) => (
-                        <span key={tag} className="lib-tag">#{tag}</span>
+                        <Link
+                          key={tag.slug}
+                          className="lib-tag lib-tag-link"
+                          to={`/library?tag=${encodeURIComponent(tag.slug)}`}
+                        >
+                          #{tag.name}
+                        </Link>
                       ))}
                     </div>
                   )}

@@ -11,11 +11,14 @@ import { ChipFilter, EmptyState, PageHeader, Tabs } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
 import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 import ContentCard from './ContentCard';
+import { GENRES, genreLabel } from './genres';
 
 const TYPES = ['comic', 'manga', 'novel', 'other'];
 const SKELETONS = Array.from({ length: 8 }, (_, index) => index);
 
 const typeLabel = (t, value) => t(`content.type.${value}`, value.charAt(0).toUpperCase() + value.slice(1));
+
+const parseTags = (value) => [...new Set(String(value || '').split(',').map((s) => s.trim()).filter(Boolean))];
 
 export default function LibraryPage() {
   const { t } = useTranslation();
@@ -25,6 +28,8 @@ export default function LibraryPage() {
   const tab = searchParams.get('tab') === 'mine' ? 'mine' : 'browse';
   const q = searchParams.get('q') || '';
   const type = TYPES.includes(searchParams.get('type')) ? searchParams.get('type') : '';
+  const genre = searchParams.get('genre') || '';
+  const selectedTags = useMemo(() => parseTags(searchParams.get('tag')), [searchParams]);
   const page = Math.max(Number(searchParams.get('page')) || 1, 1);
 
   // Library covers are compact posters, so more of them fit per row.
@@ -41,6 +46,36 @@ export default function LibraryPage() {
   const [query, setQuery] = useState(q);
 
   useEffect(() => { setQuery(q); }, [q]);
+
+  // Genre/tag filter options with usage counts. Falls back to the canonical
+  // genre list (and tags already in the URL) when facets are unavailable.
+  const [facets, setFacets] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve(api.get('/contents/facets'))
+      .then((response) => { if (!cancelled) setFacets(response?.data?.data || null); })
+      .catch(() => { if (!cancelled) setFacets(null); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const genreOptions = useMemo(() => {
+    const fromFacets = (facets?.genres || []).filter((g) => g.count > 0);
+    const base = fromFacets.length ? fromFacets : GENRES;
+    const merged = new Map(base.map((g) => [g.slug, g]));
+    if (genre && !merged.has(genre)) {
+      const canonical = GENRES.find((g) => g.slug === genre);
+      merged.set(genre, canonical || { slug: genre, name: genre });
+    }
+    return [...merged.values()];
+  }, [facets, genre]);
+
+  const tagOptions = useMemo(() => {
+    const merged = new Map((facets?.tags || []).map((tag) => [tag.slug, tag]));
+    selectedTags.forEach((slug) => {
+      if (!merged.has(slug)) merged.set(slug, { slug, name: slug });
+    });
+    return [...merged.values()];
+  }, [facets, selectedTags]);
 
   const updateParams = (patch, { resetPage = false } = {}) => {
     const next = new URLSearchParams(searchParams);
@@ -67,18 +102,20 @@ export default function LibraryPage() {
       query: {
         ...(q ? { q } : {}),
         ...(type ? { type } : {}),
+        ...(genre ? { genre } : {}),
+        ...(selectedTags.length ? { tag: selectedTags.join(',') } : {}),
         page,
         limit,
       },
       skip: tab === 'mine' && !user,
     },
-  }), [tab, q, type, page, limit, user]);
+  }), [tab, q, type, genre, selectedTags, page, limit, user]);
 
   const { sections, retry } = useAsyncSections(loaders, params);
   const section = sections.items;
   const rows = section.data || [];
   const total = Number(section.meta?.total || 0);
-  const hasFilters = Boolean(q || type);
+  const hasFilters = Boolean(q || type || genre || selectedTags.length);
   const refreshing = section.loading && rows.length > 0;
 
   const applySearch = () => updateParams({ q: query.trim() }, { resetPage: true });
@@ -88,7 +125,13 @@ export default function LibraryPage() {
   };
   const clearFilters = () => {
     setQuery('');
-    updateParams({ q: '', type: '' }, { resetPage: true });
+    updateParams({ q: '', type: '', genre: '', tag: '' }, { resetPage: true });
+  };
+  const toggleTag = (slug) => {
+    const next = selectedTags.includes(slug)
+      ? selectedTags.filter((s) => s !== slug)
+      : [...selectedTags, slug];
+    updateParams({ tag: next.join(',') }, { resetPage: true });
   };
 
   const tabLabel = tab === 'mine' ? t('library.mine', 'My library') : t('library.browse', 'Browse');
@@ -137,6 +180,30 @@ export default function LibraryPage() {
                 ...TYPES.map((value) => ({ value, label: typeLabel(t, value) })),
               ]}
             />
+            <ChipFilter
+              label={t('content.genreLabel', 'Genre')}
+              value={genre}
+              onChange={(value) => updateParams({ genre: value }, { resetPage: true })}
+              options={[
+                { value: '', label: t('common.all', 'All') },
+                ...genreOptions.map((g) => ({ value: g.slug, label: genreLabel(t, g) })),
+              ]}
+            />
+            {tagOptions.length > 0 && (
+              <div className="chip-row ui-chip-row" role="group" aria-label={t('content.tags', 'Tags')}>
+                {tagOptions.map((tag) => (
+                  <button
+                    key={tag.slug}
+                    type="button"
+                    className={selectedTags.includes(tag.slug) ? 'chip active' : 'chip'}
+                    aria-pressed={selectedTags.includes(tag.slug)}
+                    onClick={() => toggleTag(tag.slug)}
+                  >
+                    #{tag.name}
+                  </button>
+                ))}
+              </div>
+            )}
             {hasFilters && (
               <button type="button" className="ghost" onClick={clearFilters}>
                 {t('common.reset', 'Reset')}
@@ -176,7 +243,12 @@ export default function LibraryPage() {
               </p>
               <div className="lib-grid">
                 {rows.map((content) => (
-                  <ContentCard key={content.id} content={content} />
+                  <ContentCard
+                    key={content.id}
+                    content={content}
+                    onGenreClick={(g) => updateParams({ genre: g.slug }, { resetPage: true })}
+                    onTagClick={(tag) => toggleTag(tag.slug)}
+                  />
                 ))}
               </div>
               <Pagination meta={section.meta} onChange={({ page: nextPage }) => updateParams({ page: nextPage })} />

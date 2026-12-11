@@ -42,7 +42,9 @@ export const users = {
 
 export const uploads = {
   presign: (body) => unwrap(api.post('/uploads/presign', body)),
-  upload: ({ uploadUrl, headers = {}, file }) => api.put(uploadUrl, file, { headers }),
+  // Presigned storage URLs are cross-origin and authenticate via the signature
+  // in the URL, so send no cookies and no Authorization header.
+  upload: ({ uploadUrl, headers = {}, file }) => api.put(uploadUrl, file, { headers, withCredentials: false }),
 };
 
 export const notifications = {

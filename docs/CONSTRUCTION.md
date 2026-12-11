@@ -77,6 +77,69 @@ Helper script (wraps the dev compose file):
 Typical first run: `up` → wait for frontend at http://localhost:3000 → seed
 demo data (below) → log in as a demo account.
 
+## Local production-like stack (no AWS)
+
+Use this when you want to run the **production images** locally without any
+AWS/RDS/S3 dependency. It uses the bundled MySQL/Redis containers and a local
+S3-compatible store (RustFS) for uploads:
+
+```bash
+docker compose \
+  -f docker-compose.prod.yml \
+  -f docker-compose.local-prod.yml \
+  --env-file .env up -d
+```
+
+| Service | URL |
+|---|---|
+| Frontend | `LOCAL_PUBLIC_ORIGIN` (default http://localhost:3000) |
+| Backend API | http://localhost:5000 (`GET /health`) |
+| RustFS S3 API | http://localhost:9000 (loopback/debug only) |
+| RustFS console | http://localhost:9001 (`acgdevkey` / `acgdevsecret123`) |
+
+Set `LOCAL_PUBLIC_ORIGIN` in `.env` to the URL you actually open in the
+browser. Leave it at `http://localhost:3000` for desktop-only use, or set your
+LAN/Tailscale origin to upload from a phone:
+
+```env
+LOCAL_PUBLIC_ORIGIN=http://100.75.101.24:3000
+```
+
+Use that same origin on every device. It is used for CORS/Socket.io and for
+signing upload URLs, so mixing `localhost` and the IP breaks realtime features.
+
+What the override changes:
+
+- `S3_ENDPOINT` → `http://rustfs:9000` (server-to-server).
+- `S3_PUBLIC_ENDPOINT` → `LOCAL_PUBLIC_ORIGIN` (browser presigned URLs).
+- The frontend nginx (`frontend/nginx.local-prod.conf`) proxies
+  `/acg-local/` → `rustfs:9000`, preserving the browser `Host` header so the
+  S3 signature validates. Uploads and media GETs are therefore **same-origin**
+  and work from localhost, LAN or Tailscale without exposing port 9000.
+- `S3_BUCKET` → `acg-local`; access/secret keys → local RustFS credentials.
+- CORS/API origins → `LOCAL_PUBLIC_ORIGIN`.
+- Caddy is put behind a profile and is **not** started locally.
+
+The nginx location hardcodes the `acg-local` bucket path. Keep the default
+`S3_LOCAL_BUCKET` (`acg-local`) when using this stack, or update
+`frontend/nginx.local-prod.conf` to match.
+
+`docker-compose.prod.yml` still reads the `S3_*` values from `.env` for
+interpolation, but the local stack never calls AWS. Data lives in the
+`rustfs_data_local` Docker volume; media uploads work without any cloud
+credentials.
+
+First run (or after a schema change):
+
+```bash
+DC="docker compose -f docker-compose.prod.yml -f docker-compose.local-prod.yml --env-file .env"
+$DC run --rm backend npm run migrate
+$DC run --rm -e DEMO_SEED=1 backend npm run db:seed
+```
+
+Stop it with `$DC down` (add `-v` only if you also want to delete the local
+database and media volumes).
+
 ## Database: migrations, reset, seeding
 
 Migrations (Umzug, SQL in `backend/src/db/migrations/`):
@@ -181,6 +244,49 @@ Production runs the same images via `docker-compose.prod.yml` behind Caddy
    blocked when `NODE_ENV=production`; demo seeders skip unless `DEMO_SEED=1`;
    debug UI flags are off in production frontend builds.
 
+### EC2 full-stack deployment
+
+The current production deployment is a single EC2 instance
+(`ec2-34-228-175-28.compute-1.amazonaws.com`, project `/opt/acg-platform`).
+CloudFront is unavailable in the Learner Lab, so Caddy serves HTTP on port 80
+(no TLS/domain); the security group allows 80/443 and 5000.
+
+| Piece | Choice |
+|---|---|
+| Entry | Caddy `:80` (`DOMAIN=:80` via `docker-compose.ec2.yml`) → `frontend:8080` (nginx SPA + `/api` and `/socket.io` proxy, same-origin) |
+| App | `docker-compose.prod.yml` + `docker-compose.rds.yml` + `docker-compose.ec2.yml`; backend also publishes `5000` so the S3-hosted static frontend remains a working fallback |
+| Database | Managed RDS MySQL (`acg-prod-db…`), selected by `docker-compose.rds.yml` (`DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD` from `.env`). The bundled `mysql` container still runs as a fallback. |
+| Media | S3 bucket `acg-platform-media-prod-…`, **instance role only** (`LabRole` via IMDS): leave `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` blank and set `S3_REGION=us-east-1` (virtual-hosted style). `S3_SESSION_TOKEN` is supported if temporary keys are ever used. |
+| CORS | `CORS_ORIGIN` is a comma-separated list: EC2 IP, EC2 DNS name, and the S3 website origin. The media bucket allows `GET/PUT/HEAD` from those origins (`AllowedHeaders: *`, expose `ETag`). |
+| Sessions | Refresh cookie follows the request protocol (`Secure` only over HTTPS), so same-origin HTTP keeps sessions across reloads; `JWT_ACCESS_TTL=12h` keeps the S3 fallback (cross-origin, `Secure` cookie dropped by the browser) usable within a session. |
+
+```bash
+# on EC2, in /opt/acg-platform
+docker compose -f docker-compose.prod.yml -f docker-compose.rds.yml -f docker-compose.ec2.yml --env-file .env up -d
+```
+
+First-time database setup (migrations are not automatic):
+
+```bash
+docker compose -f docker-compose.prod.yml -f docker-compose.rds.yml run --rm backend npm run migrate
+# demo data only, idempotent:
+docker compose -f docker-compose.prod.yml -f docker-compose.rds.yml run --rm -e DEMO_SEED=1 backend npm run db:seed
+```
+
+EC2 disk is small (~1 GB free). Build images on a workstation and stream them
+in instead of building on the instance:
+
+```bash
+docker compose -f docker-compose.prod.yml build frontend backend   # locally
+docker save acg-backend:prod <frontend-image>:latest | gzip | ssh ubuntu@<ec2> 'gunzip | docker load'
+docker image prune -a -f && docker builder prune -f                                # on EC2, reclaim cache
+```
+
+Do **not** build on EC2: the 6.7 GB root disk fills during the frontend build.
+Verify with: SPA `GET /` 200, login + `POST /auth/refresh` (cookie survives
+reload), presigned avatar PUT → `GET` 200, `GET /socket.io/?EIO=4&transport=polling` 200,
+and the S3 website fallback still serving.
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -190,3 +296,6 @@ Production runs the same images via `docker-compose.prod.yml` behind Caddy
 | File changes not picked up (WSL) | Project must be on the Linux filesystem; otherwise `WATCH_POLLING=true`. |
 | Login fails for a demo user | Re-run `npm run db:seed` (idempotent; repairs stale password hashes) and confirm you used the `DEMO_PASSWORD` from seeding. |
 | `db:reset` refuses to run | Destructive resets are guarded by `ALLOW_DB_WIPE` — set it only when you intend to wipe that database. |
+| Profile/artwork upload says “NetworkError” locally | Use the local production override so uploads go to RustFS, not AWS S3. The presigned URL host must equal the browser origin (`LOCAL_PUBLIC_ORIGIN`); confirm it starts with that origin and path `/acg-local/`. Test the proxy with a presigned GET/PUT through the frontend origin, not port 9000. |
+| Uploads work on the host but fail from a phone | The phone cannot reach `localhost`. Set `LOCAL_PUBLIC_ORIGIN` to the LAN/Tailscale origin (e.g. `http://100.75.101.24:3000`), recreate `frontend backend worker`, and open that same URL on the phone. |
+| Images/realtime break after changing `LOCAL_PUBLIC_ORIGIN` | Recreate the affected containers and use one origin everywhere; CORS, Socket.io and presigned URLs are all signed against `LOCAL_PUBLIC_ORIGIN`. |

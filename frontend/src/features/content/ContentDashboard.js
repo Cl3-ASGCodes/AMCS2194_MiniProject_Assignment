@@ -5,6 +5,8 @@ import api, { errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import ContentModal from './ContentModal';
 import ChapterModal from './ChapterModal';
+import { contentGenres, contentTagObjects } from './ContentCard';
+import { genreLabel } from './genres';
 
 export default function ContentDashboard() {
   const { user } = useAuth();
@@ -44,21 +46,40 @@ export default function ContentDashboard() {
 
       {loading ? <p className="muted">Loading...</p> : contents.length === 0 ? <p className="muted">No content yet.</p> : (
         <div className="dash-list">
-          {contents.map(c => (
-            <div key={c.id} className="dash-row">
-              {c.coverUrl ? <img src={c.coverUrl} alt="" /> : <div className="lib-cover" style={{ width: 60, height: 90 }} />}
-              <div className="dash-row-info">
-                <h3>{c.title} <span className="pill">{c.status}</span></h3>
-                <div className="muted">{c.contentType} · {c.isMature ? 'Mature' : 'Safe'}</div>
-                <div className="dash-row-actions" style={{ marginTop: 8 }}>
-                  <button className="link" onClick={() => setContentModal({ open: true, data: c })}>{t('edit', 'Edit')}</button>
-                  <Link to={`/read/${c.id}`} className="link">{t('view', 'View')}</Link>
-                  <button className="link" onClick={() => setChapterModal({ open: true, contentId: c.id, contentType: c.contentType, chapter: null, nextNum: (c.chapterCount || 0) + 1 })}>+ Chapter</button>
-                  <button className="link" style={{ color: 'var(--bad)' }} onClick={() => handleDelete(c.id)}>{t('delete', 'Delete')}</button>
+          {contents.map((c) => {
+            const genres = contentGenres(c);
+            const tags = contentTagObjects(c);
+            return (
+              <div key={c.id} className="dash-row">
+                {c.coverUrl ? <img src={c.coverUrl} alt="" /> : <div className="lib-cover" style={{ width: 60, height: 90 }} />}
+                <div className="dash-row-info">
+                  <h3>{c.title} <span className="pill">{c.status}</span></h3>
+                  <div className="muted">{c.contentType} · {c.isMature ? 'Mature' : 'Safe'}</div>
+                  {genres.length > 0 && (
+                    <div className="lib-genres" aria-label={t('content.genres', 'Genres')}>
+                      {genres.map((genre) => (
+                        <span key={genre.slug} className="lib-genre">{genreLabel(t, genre)}</span>
+                      ))}
+                    </div>
+                  )}
+                  {tags.length > 0 && (
+                    <div className="lib-tags" aria-label={t('content.tags', 'Tags')}>
+                      {tags.slice(0, 5).map((tag) => (
+                        <span key={tag.slug} className="lib-tag">#{tag.name}</span>
+                      ))}
+                      {tags.length > 5 && <span className="lib-tag lib-tag-more">+{tags.length - 5}</span>}
+                    </div>
+                  )}
+                  <div className="dash-row-actions" style={{ marginTop: 8 }}>
+                    <button className="link" onClick={() => setContentModal({ open: true, data: c })}>{t('edit', 'Edit')}</button>
+                    <Link to={`/read/${c.id}`} className="link">{t('view', 'View')}</Link>
+                    <button className="link" onClick={() => setChapterModal({ open: true, contentId: c.id, contentType: c.contentType, chapter: null, nextNum: (c.chapterCount || 0) + 1 })}>+ Chapter</button>
+                    <button className="link" style={{ color: 'var(--bad)' }} onClick={() => handleDelete(c.id)}>{t('delete', 'Delete')}</button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

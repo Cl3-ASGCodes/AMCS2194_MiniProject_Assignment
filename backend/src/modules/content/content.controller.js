@@ -27,6 +27,10 @@ exports.library = async (req, res) => {
   });
 };
 
+exports.facets = async (req, res) => {
+  res.json({ data: await service.getFacets() });
+};
+
 exports.metadata = async (req, res) => {
   const content = await service.getMetadata(Number(req.params.contentId), req.user);
   res.json({ data: await ser.summary(content) });

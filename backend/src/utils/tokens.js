@@ -39,11 +39,15 @@ const revokeRefresh = async (rawToken) => {
 const revokeAllForUser = (userId) =>
   RefreshToken.update({ revokedAt: new Date() }, { where: { userId, revokedAt: null } });
 
-const setRefreshCookie = (res, token, expiresAt) =>
+// Follow the actual request protocol (behind Caddy/nginx with trust proxy) so the
+// same-origin HTTP EC2 deployment can keep its refresh cookie across reloads.
+// HTTPS deployments still get Secure automatically.
+const setRefreshCookie = (req, res, token, expiresAt) =>
   res.cookie(REFRESH_COOKIE, token, {
-    httpOnly: true, sameSite: 'lax', secure: env.NODE_ENV === 'production', expires: expiresAt, path: '/api/v1/auth',
+    httpOnly: true, sameSite: 'lax', secure: Boolean(req && req.secure), expires: expiresAt, path: '/api/v1/auth',
   });
-const clearRefreshCookie = (res) => res.clearCookie(REFRESH_COOKIE, { path: '/api/v1/auth' });
+const clearRefreshCookie = (req, res) =>
+  res.clearCookie(REFRESH_COOKIE, { path: '/api/v1/auth', sameSite: 'lax', secure: Boolean(req && req.secure) });
 
 // ---- single-purpose signed tokens: email verification, password reset ----
 const signPurposeToken = (userId, purpose, expiresIn = '1d') =>

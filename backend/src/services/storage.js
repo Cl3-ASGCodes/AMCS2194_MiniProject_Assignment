@@ -2,10 +2,21 @@ const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, HeadO
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const env = require('../config/env');
 
+// Static keys are optional: on EC2 leave both blank and the SDK falls back to the
+// instance role (LabRole) via IMDS. Temporary ASIA credentials also need a session token.
+const staticCredentials = env.S3_ACCESS_KEY && env.S3_SECRET_KEY
+  ? {
+      accessKeyId: env.S3_ACCESS_KEY,
+      secretAccessKey: env.S3_SECRET_KEY,
+      ...(env.S3_SESSION_TOKEN ? { sessionToken: env.S3_SESSION_TOKEN } : {}),
+    }
+  : undefined;
+
 const base = {
   region: env.S3_REGION,
-  forcePathStyle: true, // required for RustFS / MinIO style endpoints
-  credentials: { accessKeyId: env.S3_ACCESS_KEY, secretAccessKey: env.S3_SECRET_KEY },
+  // Path-style is required for RustFS/MinIO. AWS S3 uses virtual-hosted style.
+  forcePathStyle: Boolean(env.S3_ENDPOINT) && !/amazonaws\.com/i.test(env.S3_ENDPOINT),
+  ...(staticCredentials ? { credentials: staticCredentials } : {}),
 };
 // Backend talks to the internal endpoint; presigned URLs must be signed for the browser-facing one.
 const internal = new S3Client({ ...base, endpoint: env.S3_ENDPOINT });
