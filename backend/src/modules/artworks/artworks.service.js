@@ -27,17 +27,18 @@ exports.create = async (user, data) => {
   return serialize(artwork);
 };
 
-exports.list = async (filters, page) => {
+exports.list = async (filters, page, user) => {
   const where = {};
   const include = [{ model: User, as: 'creator', attributes: ['id', 'username', 'displayName', 'avatarUrl'] }];
-
-  // Basic visibility rule: only show public to everyone.
-  // (In a full app, you'd check if the requester is a subscriber/follower for other visibilities)
-  where.visibility = 'public';
 
   if (filters.creatorId) {
     where.creatorId = filters.creatorId;
   }
+
+  // Owner listing their own artworks sees every visibility (like contents
+  // ownList); everyone else only ever sees public rows.
+  const ownList = user && filters.creatorId && String(filters.creatorId) === String(user.id);
+  if (!ownList) where.visibility = 'public';
 
   if (filters.tags) {
     where.tags = { [Op.like]: `%${filters.tags}%` };

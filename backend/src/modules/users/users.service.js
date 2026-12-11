@@ -25,6 +25,18 @@ exports.getPublic = async (username) => {
   return u;
 };
 
+exports.becomeCreator = async (req, userId) => {
+  const u = await exports.getMe(userId);
+  const roles = require('../roles/roles.service');
+  const actor = await roles.loadActor(userId);
+  const already = actor?.roles?.includes('creator') || actor?.roles?.includes('admin');
+  if (!already) {
+    await roles.grantRole({ userId, roleName: 'creator', assignedBy: userId });
+    await audit.record(req, 'creator.self_enrol', 'user', userId);
+  }
+  return u;
+};
+
 exports.getAgeAccess = async (userId) => {
   const u = await exports.getMe(userId);
   const minimumAge = ageGate.minAgeForCountry(u.country);

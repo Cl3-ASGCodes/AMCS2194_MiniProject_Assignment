@@ -57,6 +57,30 @@ describeDb('Artworks gallery', () => {
     expect(detail.body.data.title).toBe(title);
   });
 
+  test('owner listing own artworks sees private rows; anonymous and other users do not', async () => {
+    const title = `Private artwork ${Date.now()}`;
+    const create = await request(app).post('/api/v1/artworks').set('Authorization', bearer(creator))
+      .send({ title, mediaUrl: 'https://example.com/private.png', tags: 'test', visibility: 'private' });
+    expect(create.status).toBe(201);
+    const target = create.body.data;
+    const other = await makeUser('user');
+
+    try {
+      const own = await request(app).get(`/api/v1/artworks?creatorId=${creator.id}`).set('Authorization', bearer(creator));
+      expect(own.status).toBe(200);
+      expect(own.body.rows.some((row) => row.id === target.id)).toBe(true);
+
+      const anon = await request(app).get(`/api/v1/artworks?creatorId=${creator.id}`);
+      expect(anon.body.rows.some((row) => row.id === target.id)).toBe(false);
+
+      const stranger = await request(app).get(`/api/v1/artworks?creatorId=${creator.id}`).set('Authorization', bearer(other));
+      expect(stranger.body.rows.some((row) => row.id === target.id)).toBe(false);
+    } finally {
+      await Artwork.destroy({ where: { id: target.id } });
+      await cleanupUsers([other]);
+    }
+  });
+
   test('editing with a long signed media URL keeps the stored key instead of 400', async () => {
     const key = `artworks/edit-${Date.now()}.png`;
     const create = await request(app).post('/api/v1/artworks').set('Authorization', bearer(creator))

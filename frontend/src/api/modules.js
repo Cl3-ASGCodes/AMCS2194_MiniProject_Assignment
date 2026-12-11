@@ -38,6 +38,7 @@ export const users = {
   updateSettings: (body) => unwrap(api.patch('/users/me/settings', body)),
   changePassword: (body) => auth.changePassword(body),
   deleteAccount: (body) => unwrap(api.delete('/users/me', { data: body })),
+  becomeCreator: (options = {}) => unwrap(api.post('/users/me/creator', {}, options)),
 };
 
 export const uploads = {

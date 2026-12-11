@@ -2,7 +2,7 @@ const router = require('express').Router();
 const asyncHandler = require('../../utils/asyncHandler');
 const validate = require('../../middleware/validate');
 const { requireAuth } = require('../../middleware/auth');
-const { requireNotBanned } = require('../../middleware/guards');
+const { requireVerifiedEmail, requireNotBanned } = require('../../middleware/guards');
 const rate = require('../../middleware/rateLimit');
 const openapi = require('../../utils/openapi');
 const tokens = require('../../utils/tokens');
@@ -27,6 +27,9 @@ router.patch('/me/settings', me, validate(schema.updateSettings), asyncHandler(a
 router.put('/me/avatar', me, rate.strict, validate(schema.avatar), asyncHandler(async (req, res) => {
   res.json({ data: await ser.own(await service.setAvatar(req.user, req.body.key)) });
 }));
+router.post('/me/creator', requireAuth, requireVerifiedEmail, rate.strict, asyncHandler(async (req, res) => {
+  res.json({ data: await ser.own(await service.becomeCreator(req, req.user.id)) });
+}));
 router.delete('/me', me, rate.auth, validate(schema.deleteAccount), asyncHandler(async (req, res) => {
   await service.deleteAccount(req, req.user.id, req.body.password);
   tokens.clearRefreshCookie(req, res);
@@ -44,6 +47,7 @@ reg('get', '/users/me/age-access', 'Check mature-content age eligibility');
 reg('patch', '/users/me', 'Update profile (display name, bio, skin, landing page)', schema.updateProfile);
 reg('patch', '/users/me/settings', 'Update language, country, birth date, tutorial flag and default landing page', schema.updateSettings);
 reg('put', '/users/me/avatar', 'Set avatar from an uploaded key', schema.avatar);
+reg('post', '/users/me/creator', 'Become a creator (self-grant creator role)');
 reg('delete', '/users/me', 'Delete my account (password required)', schema.deleteAccount);
 reg('get', '/users/:username', 'Public profile', schema.byUsername, false);
 

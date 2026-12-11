@@ -6,7 +6,7 @@ exports.create = async (req, res) => {
 };
 
 exports.list = async (req, res) => {
-  const result = await service.list(req.query, req.page);
+  const result = await service.list(req.query, req.page, req.user);
   res.json(result);
 };
 

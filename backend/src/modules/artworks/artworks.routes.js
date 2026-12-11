@@ -1,14 +1,14 @@
 const router = require('express').Router();
 const asyncHandler = require('../../utils/asyncHandler');
 const validate = require('../../middleware/validate');
-const { requireAuth } = require('../../middleware/auth');
+const { requireAuth, optionalAuth } = require('../../middleware/auth');
 const pagination = require('../../middleware/pagination'); // Assuming you have this based on paginate helper
 const openapi = require('../../utils/openapi');
 const schema = require('./artworks.schema');
 const c = require('./artworks.controller');
 
 // Public routes
-router.get('/', validate(schema.query), pagination(), asyncHandler(c.list));
+router.get('/', optionalAuth, validate(schema.query), pagination(), asyncHandler(c.list));
 openapi.register({ method: 'get', path: '/artworks', tag: 'artworks', summary: 'List and search artworks', request: schema.query, responses: { 200: { description: 'OK' } } });
 
 router.get('/:id', asyncHandler(c.get));

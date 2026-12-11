@@ -9,11 +9,12 @@ import Field from '../../components/Field';
 import PagedState from '../../components/PagedState';
 import { DataTable, EntityForm, FilterPagedTable, FormNotice, Money, PageHeader, StatusBadge, itemTypeLabel, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import BecomeCreatorPrompt from '../creator/BecomeCreatorPrompt';
 import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 const emptyForm = { itemName: '', description: '', price: '', itemType: 'other', mediaUrl: '' };
 
-export default function CreatorItemManagePage() {
+export default function CreatorItemManagePage({ embedded = false, onChanged }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const userId = user?.id;
@@ -44,8 +45,8 @@ export default function CreatorItemManagePage() {
     },
   }), []);
   const params = useMemo(() => ({
-    list: { userId, query: { ...(!isAdmin ? { creator_id: userId } : {}), limit, ...(page > 1 ? { page } : {}) } },
-  }), [userId, isAdmin, page, limit]);
+    list: { userId, query: { ...(!isAdmin || embedded ? { creator_id: userId } : {}), limit, ...(page > 1 ? { page } : {}) } },
+  }), [userId, isAdmin, embedded, page, limit]);
   const { sections, retry, loadAll } = useAsyncSections(loaders, params, { formatError: errorMessage });
 
   const rows = pagedRows(sections.list.data);
@@ -96,6 +97,7 @@ export default function CreatorItemManagePage() {
       setEditingId(null);
       setForm({ ...emptyForm });
       loadAll(true);
+      if (onChanged) onChanged();
     } catch (err) {
       setErrors(fieldErrors(err));
       setError(errorMessage(err));
@@ -111,6 +113,7 @@ export default function CreatorItemManagePage() {
       await items.remove(id);
       setMsg(t('items.deleted'));
       loadAll(true);
+      if (onChanged) onChanged();
     } catch (err) {
       setErrors(fieldErrors(err));
       setError(errorMessage(err));
@@ -143,8 +146,10 @@ export default function CreatorItemManagePage() {
   ];
 
   return (
+    <>
+      <BecomeCreatorPrompt />
     <FilterPagedTable
-      header={(
+      header={embedded ? null : (
         <PageHeader
           eyebrow={t('ux.manage')}
           title={t('items.manageTitle')}
@@ -191,5 +196,6 @@ export default function CreatorItemManagePage() {
         </section>
       )}
     />
+    </>
   );
 }

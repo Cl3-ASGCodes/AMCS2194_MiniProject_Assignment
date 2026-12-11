@@ -10,11 +10,12 @@ import PagedState from '../../components/PagedState';
 import { useToast } from '../../components/Toast';
 import { ConfirmDialog, DataTable, EntityForm, FilterPagedTable, FormNotice, Money, PageHeader, StatusBadge, TierCard, pagedMeta, pagedRows } from '../../components/ui';
 import useAsyncSections from '../../hooks/useAsyncSections';
+import BecomeCreatorPrompt from '../creator/BecomeCreatorPrompt';
 import useResponsivePageSize from '../../hooks/useResponsivePageSize';
 
 const emptyForm = { tierName: '', price: '', benefits: '', billingCycle: 'monthly', currency: 'MYR' };
 
-export default function CreatorTierManagePage() {
+export default function CreatorTierManagePage({ embedded = false, onChanged }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { notify } = useToast();
@@ -108,6 +109,7 @@ export default function CreatorTierManagePage() {
       setEditingId(null);
       setForm({ ...emptyForm });
       loadAll(true);
+      if (onChanged) onChanged();
     } catch (err) {
       const message = errorMessage(err);
       setErrors(fieldErrors(err));
@@ -130,6 +132,7 @@ export default function CreatorTierManagePage() {
       notify(successMessage, 'success');
       setDeleteTarget(null);
       loadAll(true);
+      if (onChanged) onChanged();
     } catch (err) {
       const message = errorCode(err) === 'CONFLICT' ? t('tiers.cannotDelete') : errorMessage(err);
       setErrors(fieldErrors(err));
@@ -168,8 +171,10 @@ export default function CreatorTierManagePage() {
   ];
 
   return (
+    <>
+      <BecomeCreatorPrompt />
     <FilterPagedTable
-      header={(
+      header={embedded ? null : (
         <PageHeader
           eyebrow={t('ux.manage')}
           title={t('tiers.manageTitle')}
@@ -237,5 +242,6 @@ export default function CreatorTierManagePage() {
         busy={busyId === deleteTarget?.id}
       />
     </FilterPagedTable>
+    </>
   );
 }

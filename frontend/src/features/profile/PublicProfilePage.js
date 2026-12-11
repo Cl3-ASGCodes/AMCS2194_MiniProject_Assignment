@@ -15,6 +15,7 @@ import SubscribeDialog from '../marketplace/SubscribeDialog';
 import TipModal from '../marketplace/TipModal';
 import ProfileEditPanel from './ProfileEditPanel';
 import ReportForm from '../moderation/ReportForm';
+import { MyContentPanel, buildMyTabs, useMyContentCounts } from '../creator/MyContentTabs';
 import useAsyncSections from '../../hooks/useAsyncSections';
 
 const isNotFound = (err) => errorCode(err) === 'NOT_FOUND' || err?.response?.status === 404;
@@ -114,6 +115,15 @@ export default function PublicProfilePage({ self = false }) {
   const canFollow = canAct && !isSelf && profile?.id;
   const canTip = canAct && !isSelf && Boolean(profile?.id);
   const canSubscribeTier = (tier) => canAct && !isSelf && String(tier.creatorId ?? profile?.id) !== String(user?.id);
+  const { counts: myCounts, loaded: myCountsLoaded, refresh: refreshMyCounts } = useMyContentCounts(user?.id, Boolean(user));
+  const myTabs = isSelf ? buildMyTabs(t, myCounts) : [];
+  const isMyTab = myTabs.some((entry) => entry.value === tab);
+
+  useEffect(() => {
+    if (myCountsLoaded && isSelf && tab.startsWith('my') && !myTabs.some((entry) => entry.value === tab)) {
+      setTab('posts');
+    }
+  }, [myCountsLoaded, isSelf, tab, myTabs]);
 
   const toggleFollow = async () => {
     if (!profile?.id || !canFollow || followBusy) return;
@@ -238,11 +248,13 @@ export default function PublicProfilePage({ self = false }) {
             label={t('nav.profile')}
             value={tab}
             onChange={setTab}
-            tabs={[
-              { value: 'posts', label: t('links.posts') },
-              { value: 'tiers', label: t('links.tiers') },
-              { value: 'items', label: t('links.items') },
-            ]}
+            tabs={isSelf
+              ? [{ value: 'posts', label: t('links.posts') }, ...myTabs]
+              : [
+                { value: 'posts', label: t('links.posts') },
+                { value: 'tiers', label: t('links.tiers') },
+                { value: 'items', label: t('links.items') },
+              ]}
           />
           {tab === 'posts' && (
             <Shelf
@@ -363,6 +375,7 @@ export default function PublicProfilePage({ self = false }) {
               </PageState>
             </Shelf>
           )}
+          {isSelf && isMyTab && <MyContentPanel tab={tab} onChanged={refreshMyCounts} />}
           <SubscribeDialog
             open={Boolean(pendingTier)}
             tier={pendingTier}
