@@ -54,6 +54,7 @@ export default function PostListPage() {
   const [rows, setRows] = useState(EMPTY_ROWS);
   const [editing, setEditing] = useState(null);
   const [edit, setEdit] = useState(EMPTY_EDIT);
+  const [editMediaOriginal, setEditMediaOriginal] = useState('');
   const [editErrors, setEditErrors] = useState({});
   const [editError, setEditError] = useState('');
   const [busyKey, setBusyKey] = useState('');
@@ -128,6 +129,7 @@ export default function PostListPage() {
   const startEdit = (row) => {
     setEditing(row.id);
     setEdit({ postContent: row.postContent || '', mediaUrl: row.mediaUrl || '' });
+    setEditMediaOriginal(row.mediaUrl || '');
     setEditErrors({});
     setEditError('');
   };
@@ -146,10 +148,10 @@ export default function PostListPage() {
     setEditErrors({});
     setEditError('');
     try {
-      const updated = await posts.update(editing, {
-        postContent: edit.postContent,
-        mediaUrl: edit.mediaUrl || null,
-      });
+      // row.mediaUrl is the serializer's signed URL; omit it when unchanged.
+      const payload = { postContent: edit.postContent };
+      if ((edit.mediaUrl || '') !== editMediaOriginal) payload.mediaUrl = edit.mediaUrl || null;
+      const updated = await posts.update(editing, payload);
       applyRowUpdate(updated);
       setEditing(null);
       notify(t('posts.updated'), 'success');
@@ -219,7 +221,7 @@ export default function PostListPage() {
           <Field
             label={t('posts.mediaUrl')}
             value={edit.mediaUrl}
-            maxLength={500}
+            maxLength={2048}
             onChange={(event) => setEdit({ ...edit, mediaUrl: event.target.value })}
             error={editErrors.mediaUrl}
           />

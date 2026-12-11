@@ -328,7 +328,7 @@ export default function AdminAdsPage() {
           <div>
             <Field label={t('admin.adTitle')} value={form.adTitle} onChange={set('adTitle')} error={fields.adTitle} required maxLength={255} />
             <Field as="textarea" rows={3} label={t('admin.adContent')} value={form.adContent} onChange={set('adContent')} error={fields.adContent} maxLength={5000} />
-            <Field label={t('admin.mediaUrl')} value={form.mediaUrl} onChange={set('mediaUrl')} error={fields.mediaUrl} maxLength={500} />
+            <Field label={t('admin.mediaUrl')} value={form.mediaUrl} onChange={set('mediaUrl')} error={fields.mediaUrl} maxLength={2048} />
             <Field label={t('admin.targetAudience')} value={form.targetAudience} onChange={set('targetAudience')} error={fields.targetAudience} maxLength={255} />
             <Field label={t('admin.frequency')} type="number" min={1} max={100} value={form.frequency} onChange={set('frequency')} error={fields.frequency} required />
             <Field as="select" label={t('admin.status')} value={form.status} onChange={set('status')} error={fields.status}>

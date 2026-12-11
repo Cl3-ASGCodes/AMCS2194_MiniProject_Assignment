@@ -54,6 +54,7 @@ export default function FeedPage() {
   const [items, setItems] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [edit, setEdit] = useState(EMPTY_EDIT);
+  const [editMediaOriginal, setEditMediaOriginal] = useState('');
   const [editErrors, setEditErrors] = useState({});
   const [editError, setEditError] = useState('');
   const [busyKey, setBusyKey] = useState('');
@@ -144,6 +145,7 @@ export default function FeedPage() {
   const startEdit = (post) => {
     setEditingId(post.id);
     setEdit({ postContent: post.postContent || '', mediaUrl: post.mediaUrl || '' });
+    setEditMediaOriginal(post.mediaUrl || '');
     setEditErrors({});
     setEditError('');
   };
@@ -165,10 +167,11 @@ export default function FeedPage() {
     setEditErrors({});
     setEditError('');
     try {
-      const updated = await posts.update(editingId, {
-        postContent: edit.postContent,
-        mediaUrl: edit.mediaUrl || null,
-      });
+      // post.mediaUrl here is the serializer's signed URL; resubmitting it
+      // unchanged can exceed limits — omit mediaUrl unless it was changed.
+      const payload = { postContent: edit.postContent };
+      if ((edit.mediaUrl || '') !== editMediaOriginal) payload.mediaUrl = edit.mediaUrl || null;
+      const updated = await posts.update(editingId, payload);
       applyPostUpdate(updated);
       setEditingId(null);
       notify(t('posts.updated'), 'success');
@@ -241,7 +244,7 @@ export default function FeedPage() {
               <Field
                 label={t('posts.mediaUrl')}
                 value={edit.mediaUrl}
-                maxLength={500}
+                maxLength={2048}
                 onChange={(event) => setEdit({ ...edit, mediaUrl: event.target.value })}
                 error={editErrors.mediaUrl}
               />

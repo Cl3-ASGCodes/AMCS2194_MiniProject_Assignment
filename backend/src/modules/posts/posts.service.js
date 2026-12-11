@@ -112,7 +112,17 @@ const update = async (id, user, input, actor = null) => {
     patch.postContent = sanitize.plain(input.postContent, 500);
     await moderation.assertCleanText(patch.postContent);
   }
-  if ('mediaUrl' in input || 'mediaKey' in input) patch.mediaUrl = await resolveMediaUrl(input, user);
+  if ('mediaUrl' in input || 'mediaKey' in input) {
+    // Edit forms initialise mediaUrl from the serializer's signed URL.
+    // Resubmitting it unchanged would store an expiring link over the key —
+    // keep the stored value when the incoming URL merely wraps it.
+    const incoming = input.mediaUrl;
+    const signedResubmit = input.mediaKey == null
+      && typeof incoming === 'string' && /^https?:\/\//.test(incoming)
+      && post.mediaUrl && !/^https?:\/\//.test(post.mediaUrl)
+      && incoming.includes(post.mediaUrl);
+    if (!signedResubmit) patch.mediaUrl = await resolveMediaUrl(input, user);
+  }
   if ('requiredTierId' in input) {
     await assertTierOwner(input.requiredTierId, post.authorId, actor);
     patch.requiredTierId = input.requiredTierId || null;

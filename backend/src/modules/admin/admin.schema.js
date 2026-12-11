@@ -15,7 +15,7 @@ const adCreate = z.object({
   body: z.object({
     adTitle: z.string().trim().min(1).max(255),
     adContent: z.string().max(5000).optional(),
-    mediaUrl: z.string().max(500).optional(),
+    mediaUrl: z.string().max(2048).optional(),
     targetAudience: z.string().max(255).optional(),
     frequency: z.number().int().min(1).max(100).default(1),
     status: status.default('draft'),
@@ -29,7 +29,7 @@ const adUpdate = z.object({
   body: z.object({
     adTitle: z.string().trim().min(1).max(255).optional(),
     adContent: z.string().max(5000).nullable().optional(),
-    mediaUrl: z.string().max(500).nullable().optional(),
+    mediaUrl: z.string().max(2048).nullable().optional(),
     targetAudience: z.string().max(255).nullable().optional(),
     frequency: z.number().int().min(1).max(100).optional(),
     status: status.optional(),

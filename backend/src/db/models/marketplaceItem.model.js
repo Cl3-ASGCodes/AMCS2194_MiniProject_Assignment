@@ -7,5 +7,5 @@ module.exports = (sequelize, DataTypes) =>
     description: DataTypes.TEXT,
     price: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
     itemType: { type: DataTypes.STRING(50), allowNull: false },
-    mediaUrl: DataTypes.STRING(500),
+    mediaUrl: DataTypes.STRING(2048),
   }, { tableName: 'marketplace_items', pk: 'item_id' });

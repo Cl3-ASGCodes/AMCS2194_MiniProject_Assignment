@@ -4,7 +4,7 @@ const create = z.object({
   body: z.object({
     title: z.string().min(1).max(255),
     description: z.string().optional(),
-    mediaUrl: z.string().min(1).max(500),
+    mediaUrl: z.string().min(1).max(2048),
     tags: z.string().max(500).optional(),
     visibility: z.enum(['public', 'followers', 'subscribers', 'private']).optional(),
     frameSize: z.string().optional(),

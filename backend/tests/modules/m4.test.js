@@ -164,6 +164,26 @@ describeDb('M4 tiers, subscriptions, purchases and tips', () => {
     expect(await MarketplaceItem.findByPk(item.id)).toBeNull();
   });
 
+  test('item edit with a long signed media URL keeps the stored key; long external URL is stored', async () => {
+    const key = `items/${creator.id}/e2e-${Date.now()}.png`;
+    const item = await createItem(bearer(creator), { mediaUrl: key });
+    try {
+      const signed = `https://bucket.example.com/${key}?sig=${'y'.repeat(600)}`;
+      const patched = await request(app).put(`/api/v1/items/${item.id}`).set('Authorization', bearer(creator))
+        .send({ mediaUrl: signed });
+      expect(patched.status).toBe(200);
+      expect((await MarketplaceItem.findByPk(item.id)).mediaUrl).toBe(key);
+
+      const longUrl = `https://cdn.example.com/banner.png?campaign=${'z'.repeat(600)}`;
+      const patched2 = await request(app).put(`/api/v1/items/${item.id}`).set('Authorization', bearer(creator))
+        .send({ mediaUrl: longUrl });
+      expect(patched2.status).toBe(200);
+      expect((await MarketplaceItem.findByPk(item.id)).mediaUrl).toBe(longUrl);
+    } finally {
+      await MarketplaceItem.destroy({ where: { id: item.id } });
+    }
+  });
+
   test('items expose creator summaries in list and public detail responses', async () => {
     const item = await createItem(bearer(creator), { itemName: 'Detailed item' });
     const list = await request(app).get(`/api/v1/items?creator_id=${creator.id}`);

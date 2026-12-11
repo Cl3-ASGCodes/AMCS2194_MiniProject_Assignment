@@ -5,7 +5,7 @@ module.exports = (sequelize, DataTypes) => {
     chapterNumber: { type: DataTypes.INTEGER, allowNull: false, field: 'chapter_number' },
     title:         { type: DataTypes.STRING(255) },
     contentBody:   { type: DataTypes.TEXT('medium'), field: 'content_body' },
-    mediaUrl:      { type: DataTypes.STRING(500), field: 'media_url' },
+    mediaUrl:      { type: DataTypes.STRING(2048), field: 'media_url' },
     publishedAt:   { type: DataTypes.DATE, field: 'published_at' },
   }, {
     tableName: 'chapters',

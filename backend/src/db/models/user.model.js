@@ -9,7 +9,7 @@ module.exports = (sequelize, DataTypes) =>
     bio: DataTypes.TEXT,
     profileSkin: DataTypes.STRING(100),
     landingPageConfig: DataTypes.JSON,
-    avatarUrl: DataTypes.STRING(500), // holds a storage KEY (see uploads), not a URL
+    avatarUrl: DataTypes.STRING(2048), // holds a storage KEY (see uploads), not a URL
     role: { type: DataTypes.ENUM('user', 'admin'), allowNull: false, defaultValue: 'user' },
     accountStatus: { type: DataTypes.ENUM('pending', 'active', 'suspended', 'banned', 'deleted'), allowNull: false, defaultValue: 'pending' },
     language: { type: DataTypes.STRING(5), allowNull: false, defaultValue: 'en' },

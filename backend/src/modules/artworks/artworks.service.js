@@ -83,11 +83,9 @@ exports.update = async (id, userId, data) => {
   }
   const patch = { ...data };
   // Clients editing an artwork may resubmit the serializer's signed media URL
-  // instead of the stored key. Never persist that (it expires and can exceed
-  // the 500-char column): keep the stored value when the incoming URL merely
-  // wraps it, or is too long to store at all.
-  if (patch.mediaUrl && patch.mediaUrl.length > 500) delete patch.mediaUrl;
-  else if (
+  // instead of the stored key. Never persist that (it expires): keep the
+  // stored value when the incoming URL merely wraps it.
+  if (
     patch.mediaUrl
     && artwork.mediaUrl
     && !/^https?:\/\//.test(artwork.mediaUrl)

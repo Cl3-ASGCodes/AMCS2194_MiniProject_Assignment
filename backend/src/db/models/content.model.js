@@ -5,7 +5,7 @@ module.exports = (sequelize, DataTypes) => {
     title:       { type: DataTypes.STRING(255), allowNull: false },
     description: { type: DataTypes.TEXT },
     contentType: { type: DataTypes.ENUM('comic', 'manga', 'novel', 'other'), allowNull: false, defaultValue: 'comic', field: 'content_type' },
-    coverImage:  { type: DataTypes.STRING(500), field: 'cover_image' },
+    coverImage:  { type: DataTypes.STRING(2048), field: 'cover_image' },
     status:      { type: DataTypes.ENUM('draft', 'published', 'hidden', 'removed'), allowNull: false, defaultValue: 'draft' },
     isMature:    { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: 'is_mature' },
   }, {

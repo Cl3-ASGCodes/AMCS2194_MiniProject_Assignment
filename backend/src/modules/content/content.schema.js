@@ -17,6 +17,15 @@ const page = z.object({
   height: z.number().int().positive().optional(),
 });
 
+// Update forms may resubmit a serializer signed URL instead of the stored
+// page key, so the update schema accepts up to 2048 chars (the service maps
+// a signed URL wrapping a known page key back to that key).
+const pageUpdate = z.object({
+  key:    z.string().min(1).max(2048),
+  width:  z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+});
+
 // Genres are canonical (see genres.js) but accepted by slug or display name;
 // unknown values are dropped by the service. Tags are free-form.
 const genreInput = z.array(z.string().trim().min(1).max(60)).max(5);
@@ -76,9 +85,9 @@ const updateChapter = z.object({
   body: z.object({
     title:       z.string().trim().max(255).nullable(),
     contentBody: z.string().max(500_000).nullable(),
-    mediaKey:    z.string().max(300).nullable(),
-    pdfKey:      z.string().max(300).nullable(),
-    pages:       z.array(page).max(500),
+    mediaKey:    z.string().max(2048).nullable(),
+    pdfKey:      z.string().max(2048).nullable(),
+    pages:       z.array(pageUpdate).max(500),
     publishedAt: z.string().datetime().nullable(),
   }).partial()
     .refine((b) => Object.keys(b).length > 0, 'Nothing to update')

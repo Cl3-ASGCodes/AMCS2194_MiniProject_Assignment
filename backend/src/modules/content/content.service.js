@@ -453,24 +453,36 @@ exports.updateChapter = async (req, actor, contentId, chapterNumber, body) => {
   if ('contentBody' in body) patch.contentBody = body.contentBody;
   if ('publishedAt' in body) patch.publishedAt = body.publishedAt ? new Date(body.publishedAt) : null;
 
-  if ('mediaKey' in body) {
+  // Signed-URL resubmission guards (same pattern as coverKey above): an
+  // edit form may hold the serializer's signed URL instead of the stored
+  // key. A mediaKey/pdfKey URL keeps the current value; a page URL wrapping
+  // a known page key maps back to that key.
+  const isUrl = (v) => typeof v === 'string' && /^https?:\/\//.test(v);
+  if ('mediaKey' in body && !isUrl(body.mediaKey)) {
     if (body.mediaKey) await uploads.assertOwnedKey({ id: actor.id }, body.mediaKey, 'page');
     patch.mediaUrl = body.mediaKey;
   }
-  if (body.pdfKey) await uploads.assertOwnedKey({ id: actor.id }, body.pdfKey, 'pdf');
+  const pdfKey = isUrl(body.pdfKey) ? null : body.pdfKey;
+  if (pdfKey) await uploads.assertOwnedKey({ id: actor.id }, pdfKey, 'pdf');
+  let mappedPages;
   if (Array.isArray(body.pages)) {
-    for (const p of body.pages) await uploads.assertOwnedKey({ id: actor.id }, p.key, 'page');
+    mappedPages = body.pages.map((p) => {
+      if (!isUrl(p.key)) return p;
+      const hit = existingPageKeys.find((k) => p.key.includes(k));
+      return hit ? { ...p, key: hit } : p;
+    });
+    for (const p of mappedPages) await uploads.assertOwnedKey({ id: actor.id }, p.key, 'page');
   }
 
   let generatedPages = [];
   let replacementPages;
   try {
-    if (body.pdfKey) {
-      generatedPages = await convertPdfUpload(actor, body.pdfKey);
+    if (pdfKey) {
+      generatedPages = await convertPdfUpload(actor, pdfKey);
       replacementPages = generatedPages;
       patch.contentBody = null;
-    } else if (Array.isArray(body.pages)) {
-      replacementPages = body.pages;
+    } else if (mappedPages) {
+      replacementPages = mappedPages;
       patch.contentBody = null;
     }
 
@@ -485,11 +497,11 @@ exports.updateChapter = async (req, actor, contentId, chapterNumber, body) => {
     });
   } catch (err) {
     await removeStorageKeys(generatedPages.map((p) => p.key));
-    if (body.pdfKey) await removeStorageKeys([body.pdfKey]);
+    if (pdfKey) await removeStorageKeys([pdfKey]);
     throw err;
   }
 
-  if (body.pdfKey) await removeStorageKeys([body.pdfKey]);
+  if (pdfKey) await removeStorageKeys([pdfKey]);
   if (replacementPages) {
     const retained = new Set(replacementPages.map((p) => p.key));
     await removeStorageKeys(existingPageKeys.filter((key) => !retained.has(key)));

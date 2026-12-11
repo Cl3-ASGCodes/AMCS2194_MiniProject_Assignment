@@ -72,6 +72,21 @@ describeDb('M5 posts and feed', () => {
     expect(await FeedPost.findByPk(post.id)).toBeNull();
   });
 
+  test('editing with a long signed media URL keeps the stored key instead of 400', async () => {
+    const key = `post/${author.id}/e2e-${Date.now()}.png`;
+    const post = await createPost(bearer(author), { mediaUrl: key });
+    try {
+      const signed = `https://bucket.s3.us-east-1.amazonaws.com/${key}?X-Amz-Signature=${'x'.repeat(600)}`;
+      const updated = await request(app).put(`/api/v1/posts/${post.id}`).set('Authorization', bearer(author))
+        .send({ postContent: 'Edited media', mediaUrl: signed });
+      expect(updated.status).toBe(200);
+      const row = await FeedPost.findByPk(post.id);
+      expect(row.mediaUrl).toBe(key);
+    } finally {
+      await FeedPost.destroy({ where: { id: post.id } });
+    }
+  });
+
   test('feed pagination is bounded and entries are newest first', async () => {
     const p1 = await createPost(bearer(author));
     const p2 = await createPost(bearer(stranger));

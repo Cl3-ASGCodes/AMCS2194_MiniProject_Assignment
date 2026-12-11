@@ -113,7 +113,7 @@ const createEvidenceForReport = async (report, actorId, input = {}, options = {}
     kind: input.kind || 'text_snapshot',
     title: input.title ? sanitize.plain(input.title, 255) : `${report.category} snapshot`,
     contentSnapshot: JSON.stringify(snapshot),
-    storageKey: input.storageKey ? sanitize.plain(input.storageKey, 512) : null,
+    storageKey: input.storageKey ? sanitize.plain(input.storageKey, 2048) : null,
     sha256: hashJson(snapshot),
     capturedBy: actorId || null,
     capturedAt: new Date(),

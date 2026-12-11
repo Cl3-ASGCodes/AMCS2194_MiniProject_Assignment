@@ -47,7 +47,7 @@ const evidenceCreate = z.object({
   body: z.object({
     kind: z.enum(['text_snapshot', 'media_reference', 'url', 'document_reference']).optional(),
     title: z.string().trim().max(255).optional(),
-    storageKey: z.string().trim().max(512).optional(),
+    storageKey: z.string().trim().max(2048).optional(),
     note: z.string().trim().max(2000).optional(),
   }).partial(),
 });

@@ -174,7 +174,7 @@ export default function CreatorItemManagePage() {
             <option value="tip">{t('items.tipType')}</option>
             <option value="other">{t('items.other')}</option>
           </Field>
-          <ClearableInput label={t('items.mediaUrl')} value={form.mediaUrl} maxLength={500} onChange={(e) => setField('mediaUrl', e.target.value)} onClear={() => setField('mediaUrl', '')} error={errors.mediaUrl} />
+          <ClearableInput label={t('items.mediaUrl')} value={form.mediaUrl} maxLength={2048} onChange={(e) => setField('mediaUrl', e.target.value)} onClear={() => setField('mediaUrl', '')} error={errors.mediaUrl} />
           <FormNotice message={msg} />
         </EntityForm>
       ) : null}

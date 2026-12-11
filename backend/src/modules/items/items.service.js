@@ -49,7 +49,15 @@ const update = async (id, user, input) => {
   if ('description' in input) patch.description = input.description === null ? null : sanitize.plain(input.description, 5000);
   if ('price' in input) patch.price = input.price;
   if ('itemType' in input) patch.itemType = input.itemType;
-  if ('mediaUrl' in input) patch.mediaUrl = input.mediaUrl === null ? null : input.mediaUrl;
+  if ('mediaUrl' in input) {
+    // Same signed-URL resubmission guard as artworks/posts: never persist an
+    // expiring signed URL that merely wraps the stored key.
+    const value = input.mediaUrl;
+    const signedResubmit = typeof value === 'string' && /^https?:\/\//.test(value)
+      && item.mediaUrl && !/^https?:\/\//.test(item.mediaUrl)
+      && value.includes(item.mediaUrl);
+    if (!signedResubmit) patch.mediaUrl = value === null ? null : value;
+  }
   return item.update(patch);
 };
 

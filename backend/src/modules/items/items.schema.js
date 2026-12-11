@@ -12,7 +12,7 @@ const create = z.object({
     description: z.string().max(5000).optional(),
     price: z.number().nonnegative(),
     itemType,
-    mediaUrl: z.string().max(500).optional(),
+    mediaUrl: z.string().max(2048).optional(),
   }),
 });
 
@@ -31,7 +31,7 @@ const update = z.object({
     description: z.string().max(5000).nullable().optional(),
     price: z.number().nonnegative().optional(),
     itemType: itemType.optional(),
-    mediaUrl: z.string().max(500).nullable().optional(),
+    mediaUrl: z.string().max(2048).nullable().optional(),
   }).refine((b) => Object.keys(b).length > 0, 'Nothing to update'),
 });
 

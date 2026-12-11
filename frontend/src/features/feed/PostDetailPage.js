@@ -126,7 +126,10 @@ export default function PostDetailPage() {
     setFormError('');
     setErrors({});
     try {
-      const updated = await posts.update(id, { postContent: form.postContent, mediaUrl: form.mediaUrl || null });
+      // post.mediaUrl is the serializer's signed URL; omit it when unchanged.
+      const payload = { postContent: form.postContent };
+      if ((form.mediaUrl || '') !== (post.mediaUrl || '')) payload.mediaUrl = form.mediaUrl || null;
+      const updated = await posts.update(id, payload);
       const next = updated?.data !== undefined ? updated.data : updated;
       setEditedPost({ id, value: next });
       setEditing(false);
@@ -246,7 +249,7 @@ export default function PostDetailPage() {
                   {canManage && editing && (
                     <form className="inline-edit" onSubmit={save}>
                       <Field as="textarea" rows={4} label={t('posts.postContent')} value={form.postContent} maxLength={500} onChange={(e) => setForm({ ...form, postContent: e.target.value })} error={errors.postContent} required />
-                      <Field label={t('posts.mediaUrl')} value={form.mediaUrl} maxLength={500} onChange={(e) => setForm({ ...form, mediaUrl: e.target.value })} error={errors.mediaUrl} />
+                      <Field label={t('posts.mediaUrl')} value={form.mediaUrl} maxLength={2048} onChange={(e) => setForm({ ...form, mediaUrl: e.target.value })} error={errors.mediaUrl} />
                       {formError && <InlineAlert tone="error">{formError}</InlineAlert>}
                       <div className="actions">
                         <button disabled={busyKey === 'save'}>{busyKey === 'save' ? t('common.saving') : t('common.save')}</button>

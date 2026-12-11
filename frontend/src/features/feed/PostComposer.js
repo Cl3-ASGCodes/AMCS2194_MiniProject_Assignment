@@ -138,7 +138,7 @@ export default function PostComposer({ onCreated, compact = false, disabled = fa
       <Field
         label={t('posts.mediaUrl')}
         value={form.mediaUrl}
-        maxLength={500}
+        maxLength={2048}
         onChange={update('mediaUrl')}
         error={errors.mediaUrl}
         disabled={disabled || busy}

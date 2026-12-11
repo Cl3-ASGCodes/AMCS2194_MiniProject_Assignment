@@ -51,6 +51,21 @@ describeDb('M8 admin ads and user status', () => {
     expect(badUpdate.status).toBe(400);
   });
 
+  test('ad mediaUrl accepts URLs longer than 500 chars on create and update', async () => {
+    const longUrl = `https://cdn.example.com/ads/banner.png?campaign=${'a'.repeat(600)}`;
+    const ad = await createAd({ mediaUrl: longUrl, status: 'paused' });
+    try {
+      expect(ad.mediaUrl).toBe(longUrl);
+      const longerUrl = `https://cdn.example.com/ads/banner2.png?campaign=${'b'.repeat(700)}`;
+      const updated = await request(app).put(`/api/v1/admin/ads/${ad.id}`).set('Authorization', bearer(admin))
+        .send({ mediaUrl: longerUrl });
+      expect(updated.status).toBe(200);
+      expect((await AdPost.findByPk(ad.id)).mediaUrl).toBe(longerUrl);
+    } finally {
+      await AdPost.destroy({ where: { id: ad.id } });
+    }
+  });
+
   test('public ads show only active ads inside the date window', async () => {
     const live = await createAd();
     const paused = await createAd({ status: 'paused' });

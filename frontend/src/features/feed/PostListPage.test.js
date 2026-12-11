@@ -94,7 +94,8 @@ describe('PostListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
 
     expect(await screen.findByText('edited body')).toBeTruthy();
-    expect(posts.update).toHaveBeenCalledWith(5, { postContent: 'edited body', mediaUrl: null });
+    // Unchanged mediaUrl (serializer signed URL) is omitted from the payload.
+    expect(posts.update).toHaveBeenCalledWith(5, { postContent: 'edited body' });
   });
 
   it('hides management from ordinary users but keeps reporting', async () => {

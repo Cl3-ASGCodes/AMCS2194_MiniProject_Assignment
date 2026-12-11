@@ -7,7 +7,7 @@ module.exports = (sequelize, DataTypes) =>
     artworkId: DataTypes.BIGINT.UNSIGNED,
     requiredTierId: DataTypes.BIGINT.UNSIGNED,
     postContent: DataTypes.TEXT,
-    mediaUrl: DataTypes.STRING(500),
+    mediaUrl: DataTypes.STRING(2048),
     moderationStatus: { type: DataTypes.ENUM('visible', 'hidden', 'removed'), allowNull: false, defaultValue: 'visible' },
     isPinned: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     isLocked: DataTypes.BOOLEAN,

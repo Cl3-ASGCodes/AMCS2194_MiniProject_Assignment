@@ -71,6 +71,10 @@ describe('PostDetailPage envelope handling', () => {
 
   it('uses the envelope returned by an inline edit', async () => {
     useAuth.mockReturnValue({ user: { id: 99, roles: ['user'], role: 'user', accountStatus: 'active' } });
+    // Serializer signed URL (>500 chars): editing text alone must not resubmit it.
+    const signed = `https://bucket.example.com/post/99/a.png?sig=${'x'.repeat(600)}`;
+    posts.get.mockResolvedValue({ data: { ...post, mediaUrl: signed } });
+    posts.list.mockResolvedValue({ rows: [{ ...post, mediaUrl: signed }] });
     renderPage();
     await screen.findByText('detail body');
 
@@ -79,7 +83,7 @@ describe('PostDetailPage envelope handling', () => {
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
 
     expect(await screen.findByText('edited body')).toBeTruthy();
-    expect(posts.update).toHaveBeenCalledWith('5', { postContent: 'edited body', mediaUrl: null });
+    expect(posts.update).toHaveBeenCalledWith('5', { postContent: 'edited body' });
   });
 
   it('shows a load error with retry and a not-found state', async () => {
